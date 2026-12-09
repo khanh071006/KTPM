@@ -1,6 +1,6 @@
 # Thiết kế CSDL – khoản thu, thu phí, đóng góp, nhân khẩu
 
-> Issue #2 · Người viết: Phương (Backend chính) · Phiên bản: v1.0 – 09/12/2026 · Trạng thái: **chờ nhóm chốt (họp 21h 09/12)**
+> Issue #2 · Người viết: Phương (Backend chính) · Phiên bản: v1.0 – 09/12/2026 · Trạng thái: **đã chốt (họp 21h 09/12)** – xem mục 6
 >
 > Dùng cho: code Sprint 1–2 (#7, #8, #9, #10, #12, #15, #17, #13, #14) và báo cáo bài 7.4.
 > Tên bảng / cột / lớp dưới đây **giống hệt trong code** – ai vẽ UML, viết báo cáo, test thì dùng đúng tên này.
@@ -160,7 +160,7 @@ Khi sinh hàng loạt: `amount = unit_price × area` (PER_M2) hoặc `unit_price
 | `bill_id` | BIGINT | NULL, **UNIQUE**, FK → `bills.id` | Hóa đơn được thanh toán (khoản bắt buộc). NULL với đóng góp tự nguyện |
 | `apartment_number` | VARCHAR(255) | NOT NULL, FK → `apartments.apartment_number` | Hộ nộp |
 | `payer_name` | VARCHAR(255) | NOT NULL | Người nộp |
-| `amount` | DOUBLE | NOT NULL, > 0 | Số tiền nộp. Khoản bắt buộc: phải bằng số tiền hóa đơn |
+| `amount` | DOUBLE | NOT NULL, > 0 | Số tiền nộp. Khoản bắt buộc: phải bằng số tiền hóa đơn (nộp đủ một lần) |
 | `paid_date` | DATE | NOT NULL | Ngày nộp, không được sau hôm nay |
 | `collected_by` | VARCHAR(100) | NOT NULL | Tài khoản Ban quản trị ghi nhận (lấy từ JWT) |
 | `note` | VARCHAR(500) | NULL | Ghi chú |
@@ -230,8 +230,12 @@ WHERE b.fee_id = :feeId AND b.billing_period = :period AND b.status = 'UNPAID';
 
 Enum: `FeeType`, `CalculationMethod`, `FeeCycle`, `SystemFee` (gói `com.example.demo.enums`).
 
-## 6. Cần nhóm chốt trong buổi họp
+## 6. Quyết định của nhóm (họp 09/12/2026)
 
-1. Đồng ý "hộ" = căn hộ (không tạo bảng hộ khẩu riêng)?
-2. Khoản bắt buộc nộp **đủ một lần** (số tiền nộp = số tiền hóa đơn), chưa hỗ trợ nộp thiếu / nộp nhiều lần?
-3. Các cột nhân khẩu mới ở 3.4, 3.5 – Tùng xem có cần thêm gì không.
+| # | Vấn đề | Quyết định |
+|---|---|---|
+| 1 | "Hộ" là gì? | **Hộ = căn hộ** (`apartments`). Không tạo bảng hộ khẩu riêng. |
+| 2 | Nộp khoản bắt buộc | **Nộp đủ một lần**: số tiền nộp phải bằng số tiền hóa đơn, mỗi hóa đơn chỉ có 1 khoản nộp. Chưa hỗ trợ nộp thiếu / nộp nhiều lần. |
+| 3 | Cột nhân khẩu (3.4, 3.5) | **Giữ nguyên như đề xuất**, Tùng code theo thiết kế này (#12, #17). |
+
+Hướng mở rộng (sau khi hệ thống chạy ổn định): cho phép nộp nhiều lần cho một hóa đơn – bỏ UNIQUE ở `payments.bill_id`, hóa đơn chỉ chuyển `PAID` khi tổng `payments.amount` ≥ `bills.amount`. Thiết kế hiện tại đổi sang được mà không phải sửa các bảng khác.
