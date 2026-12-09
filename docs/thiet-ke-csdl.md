@@ -1,6 +1,6 @@
 # Thiết kế CSDL – khoản thu, thu phí, đóng góp, nhân khẩu
 
-> Issue #2 · Người viết: Phương (Backend chính) · Phiên bản: v1.0 – 09/12/2026 · Trạng thái: **đã chốt (họp 21h 09/12)** – xem mục 6
+> Issue #2 · Người viết: Phương (Backend chính) · Phiên bản: v1.0 – 09/12/2026 · Trạng thái: **đã chốt (09/12)** – xem mục 6
 >
 > Dùng cho: code Sprint 1–2 (#7, #8, #9, #10, #12, #15, #17, #13, #14) và báo cáo bài 7.4.
 > Tên bảng / cột / lớp dưới đây **giống hệt trong code** – ai vẽ UML, viết báo cáo, test thì dùng đúng tên này.
@@ -102,34 +102,34 @@ erDiagram
 
 Bội số quan hệ (ghi lên ERD/biểu đồ lớp trong báo cáo):
 
-| Quan hệ | Bội số | Giải thích |
-|---|---|---|
-| `fees` – `bills` | 1 – 0..* | Một khoản thu bắt buộc sinh nhiều hóa đơn (mỗi căn hộ × mỗi kỳ). Khoản tự nguyện không sinh hóa đơn. |
-| `apartments` – `bills` | 1 – 0..* | |
-| `bills` – `payments` | 1 – 0..1 | Một hóa đơn được thanh toán tối đa 1 lần (UNIQUE `bill_id`). |
-| `fees` – `payments` | 1 – 0..* | Mọi khoản nộp (kể cả đóng góp) đều biết thuộc khoản thu nào ⇒ thống kê theo quỹ chỉ cần `GROUP BY fee_id`. |
-| `apartments` – `payments` | 1 – 0..* | |
-| `residents` – `resident_changes` | 1 – 0..* | Lịch sử biến đổi nhân khẩu. |
+| Quan hệ                          | Bội số   | Giải thích                                                                                                 |
+| -------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `fees` – `bills`                 | 1 – 0..* | Một khoản thu bắt buộc sinh nhiều hóa đơn (mỗi căn hộ × mỗi kỳ). Khoản tự nguyện không sinh hóa đơn.       |
+| `apartments` – `bills`           | 1 – 0..* |                                                                                                            |
+| `bills` – `payments`             | 1 – 0..1 | Một hóa đơn được thanh toán tối đa 1 lần (UNIQUE `bill_id`).                                               |
+| `fees` – `payments`              | 1 – 0..* | Mọi khoản nộp (kể cả đóng góp) đều biết thuộc khoản thu nào ⇒ thống kê theo quỹ chỉ cần `GROUP BY fee_id`. |
+| `apartments` – `payments`        | 1 – 0..* |                                                                                                            |
+| `residents` – `resident_changes` | 1 – 0..* | Lịch sử biến đổi nhân khẩu.                                                                                |
 
 ## 3. Mức vật lý – mô tả từng bảng
 
 ### 3.1 `fees` – Khoản thu (MỚI) · lớp `Fee`
 
-| Cột | Kiểu | Ràng buộc | Mô tả |
-|---|---|---|---|
-| `id` | BIGINT | PK, AUTO_INCREMENT | |
-| `name` | VARCHAR(255) | NOT NULL, UNIQUE | Tên khoản thu, VD "Phí dịch vụ", "Quỹ vì người nghèo 2026" |
-| `fee_type` | VARCHAR(20) | NOT NULL | `MANDATORY` (bắt buộc) / `VOLUNTARY` (tự nguyện) |
-| `calculation_method` | VARCHAR(20) | NOT NULL | `PER_M2` (đơn giá × diện tích) / `FIXED` (cố định mỗi hộ) / `FREE_AMOUNT` (hộ tự nhập – chỉ cho tự nguyện) |
-| `unit_price` | BIGINT | NULL | Đơn giá (đ/m²/kỳ hoặc đ/hộ/kỳ). Bắt buộc > 0 khi `PER_M2`/`FIXED`; NULL khi `FREE_AMOUNT` |
-| `cycle` | VARCHAR(20) | NOT NULL | `MONTHLY` (thu hằng tháng) / `ONE_TIME` (thu một đợt) |
-| `due_day_of_month` | INT | NULL | Hạn nộp = ngày này của tháng thuộc kỳ (1–28). Bắt buộc khi khoản bắt buộc + `MONTHLY` |
-| `start_date` | DATE | NULL | Ngày bắt đầu thu / bắt đầu đợt đóng góp |
-| `end_date` | DATE | NULL | Hạn nộp (khoản bắt buộc `ONE_TIME`) hoặc ngày kết thúc đợt đóng góp. Phải ≥ `start_date` |
-| `system_fee` | VARCHAR(20) | NULL, UNIQUE | `SERVICE` = Phí dịch vụ, `MANAGEMENT` = Phí quản lý (2 khoản hệ thống tạo sẵn, không xóa được); NULL với khoản do người dùng tạo |
-| `description` | VARCHAR(1000) | NULL | Mô tả |
-| `active` | BOOLEAN | NOT NULL, mặc định TRUE | FALSE = ngừng áp dụng (thay cho xóa khi đã có hóa đơn) |
-| `created_at` / `updated_at` | DATETIME | NOT NULL | |
+| Cột                         | Kiểu          | Ràng buộc               | Mô tả                                                                                                                            |
+| --------------------------- | ------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | BIGINT        | PK, AUTO_INCREMENT      |                                                                                                                                  |
+| `name`                      | VARCHAR(255)  | NOT NULL, UNIQUE        | Tên khoản thu, VD "Phí dịch vụ", "Quỹ vì người nghèo 2026"                                                                       |
+| `fee_type`                  | VARCHAR(20)   | NOT NULL                | `MANDATORY` (bắt buộc) / `VOLUNTARY` (tự nguyện)                                                                                 |
+| `calculation_method`        | VARCHAR(20)   | NOT NULL                | `PER_M2` (đơn giá × diện tích) / `FIXED` (cố định mỗi hộ) / `FREE_AMOUNT` (hộ tự nhập – chỉ cho tự nguyện)                       |
+| `unit_price`                | BIGINT        | NULL                    | Đơn giá (đ/m²/kỳ hoặc đ/hộ/kỳ). Bắt buộc > 0 khi `PER_M2`/`FIXED`; NULL khi `FREE_AMOUNT`                                        |
+| `cycle`                     | VARCHAR(20)   | NOT NULL                | `MONTHLY` (thu hằng tháng) / `ONE_TIME` (thu một đợt)                                                                            |
+| `due_day_of_month`          | INT           | NULL                    | Hạn nộp = ngày này của tháng thuộc kỳ (1–28). Bắt buộc khi khoản bắt buộc + `MONTHLY`                                            |
+| `start_date`                | DATE          | NULL                    | Ngày bắt đầu thu / bắt đầu đợt đóng góp                                                                                          |
+| `end_date`                  | DATE          | NULL                    | Hạn nộp (khoản bắt buộc `ONE_TIME`) hoặc ngày kết thúc đợt đóng góp. Phải ≥ `start_date`                                         |
+| `system_fee`                | VARCHAR(20)   | NULL, UNIQUE            | `SERVICE` = Phí dịch vụ, `MANAGEMENT` = Phí quản lý (2 khoản hệ thống tạo sẵn, không xóa được); NULL với khoản do người dùng tạo |
+| `description`               | VARCHAR(1000) | NULL                    | Mô tả                                                                                                                            |
+| `active`                    | BOOLEAN       | NOT NULL, mặc định TRUE | FALSE = ngừng áp dụng (thay cho xóa khi đã có hóa đơn)                                                                           |
+| `created_at` / `updated_at` | DATETIME      | NOT NULL                |                                                                                                                                  |
 
 Quy tắc nghiệp vụ (kiểm tra ở `FeeService`, báo lỗi tiếng Việt):
 
@@ -143,53 +143,53 @@ Quy tắc nghiệp vụ (kiểm tra ở `FeeService`, báo lỗi tiếng Việt)
 
 Giữ nguyên các cột cũ của template (`apartment_number`, `bill_type`, `amount`, `due_date`, `description`, `status`, `created_at`, `qr_code_url`, …) để không vỡ các màn hình đang có. Thêm:
 
-| Cột | Kiểu | Ràng buộc | Mô tả |
-|---|---|---|---|
-| `fee_id` | BIGINT | NULL, FK → `fees.id` | Khoản thu sinh ra hóa đơn. NULL với hóa đơn tạo tay kiểu cũ |
-| `billing_period` | VARCHAR(10) | NULL | Kỳ thu: `yyyy-MM` (VD `2026-12`) với khoản hằng tháng, `ONCE` với khoản một đợt |
-| — | — | **UNIQUE(`fee_id`, `billing_period`, `apartment_number`)** | Chặn tạo trùng hóa đơn cùng khoản thu, cùng kỳ, cùng căn hộ (kể cả khi 2 người bấm cùng lúc) |
+| Cột              | Kiểu        | Ràng buộc                                                  | Mô tả                                                                                        |
+| ---------------- | ----------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `fee_id`         | BIGINT      | NULL, FK → `fees.id`                                       | Khoản thu sinh ra hóa đơn. NULL với hóa đơn tạo tay kiểu cũ                                  |
+| `billing_period` | VARCHAR(10) | NULL                                                       | Kỳ thu: `yyyy-MM` (VD `2026-12`) với khoản hằng tháng, `ONCE` với khoản một đợt              |
+| —                | —           | **UNIQUE(`fee_id`, `billing_period`, `apartment_number`)** | Chặn tạo trùng hóa đơn cùng khoản thu, cùng kỳ, cùng căn hộ (kể cả khi 2 người bấm cùng lúc) |
 
 Khi sinh hàng loạt: `amount = unit_price × area` (PER_M2) hoặc `unit_price` (FIXED), làm tròn đến đồng; chỉ sinh cho căn hộ có người ở (`status` ≠ `VACANT`).
 
 ### 3.3 `payments` – Khoản tiền nộp (MỚI) · lớp `Payment`
 
-| Cột | Kiểu | Ràng buộc | Mô tả |
-|---|---|---|---|
-| `id` | BIGINT | PK, AUTO_INCREMENT | |
-| `fee_id` | BIGINT | NOT NULL, FK → `fees.id` | Nộp cho khoản thu nào |
-| `bill_id` | BIGINT | NULL, **UNIQUE**, FK → `bills.id` | Hóa đơn được thanh toán (khoản bắt buộc). NULL với đóng góp tự nguyện |
-| `apartment_number` | VARCHAR(255) | NOT NULL, FK → `apartments.apartment_number` | Hộ nộp |
-| `payer_name` | VARCHAR(255) | NOT NULL | Người nộp |
-| `amount` | DOUBLE | NOT NULL, > 0 | Số tiền nộp. Khoản bắt buộc: phải bằng số tiền hóa đơn (nộp đủ một lần) |
-| `paid_date` | DATE | NOT NULL | Ngày nộp, không được sau hôm nay |
-| `collected_by` | VARCHAR(100) | NOT NULL | Tài khoản Ban quản trị ghi nhận (lấy từ JWT) |
-| `note` | VARCHAR(500) | NULL | Ghi chú |
-| `created_at` | DATETIME | NOT NULL | |
+| Cột                | Kiểu         | Ràng buộc                                    | Mô tả                                                                   |
+| ------------------ | ------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
+| `id`               | BIGINT       | PK, AUTO_INCREMENT                           |                                                                         |
+| `fee_id`           | BIGINT       | NOT NULL, FK → `fees.id`                     | Nộp cho khoản thu nào                                                   |
+| `bill_id`          | BIGINT       | NULL, **UNIQUE**, FK → `bills.id`            | Hóa đơn được thanh toán (khoản bắt buộc). NULL với đóng góp tự nguyện   |
+| `apartment_number` | VARCHAR(255) | NOT NULL, FK → `apartments.apartment_number` | Hộ nộp                                                                  |
+| `payer_name`       | VARCHAR(255) | NOT NULL                                     | Người nộp                                                               |
+| `amount`           | DOUBLE       | NOT NULL, > 0                                | Số tiền nộp. Khoản bắt buộc: phải bằng số tiền hóa đơn (nộp đủ một lần) |
+| `paid_date`        | DATE         | NOT NULL                                     | Ngày nộp, không được sau hôm nay                                        |
+| `collected_by`     | VARCHAR(100) | NOT NULL                                     | Tài khoản Ban quản trị ghi nhận (lấy từ JWT)                            |
+| `note`             | VARCHAR(500) | NULL                                         | Ghi chú                                                                 |
+| `created_at`       | DATETIME     | NOT NULL                                     |                                                                         |
 
 Ghi nhận nộp khoản bắt buộc = 1 giao dịch: tạo `payments` + đổi `bills.status` sang `PAID`. Hủy phiếu thu (nhập nhầm) = xóa `payments` + trả hóa đơn về `UNPAID`.
 
 ### 3.4 `residents` – Nhân khẩu (CÓ SẴN, đề xuất thêm cột) · lớp `Resident` · **Tùng code (#12)**
 
-| Cột mới | Kiểu | Ràng buộc | Mô tả |
-|---|---|---|---|
-| `date_of_birth` | DATE | NULL | Ngày sinh (thay dần cột `age`) |
-| `citizen_id` | VARCHAR(12) | NULL, UNIQUE | Số CCCD (12 chữ số) |
-| `household_head` | BOOLEAN | NOT NULL, mặc định FALSE | Là chủ hộ của căn hộ |
-| `relationship_to_head` | VARCHAR(50) | NULL | Quan hệ với chủ hộ: "Chủ hộ", "Vợ", "Chồng", "Con", … |
+| Cột mới                | Kiểu        | Ràng buộc                | Mô tả                                                 |
+| ---------------------- | ----------- | ------------------------ | ----------------------------------------------------- |
+| `date_of_birth`        | DATE        | NULL                     | Ngày sinh (thay dần cột `age`)                        |
+| `citizen_id`           | VARCHAR(12) | NULL, UNIQUE             | Số CCCD (12 chữ số)                                   |
+| `household_head`       | BOOLEAN     | NOT NULL, mặc định FALSE | Là chủ hộ của căn hộ                                  |
+| `relationship_to_head` | VARCHAR(50) | NULL                     | Quan hệ với chủ hộ: "Chủ hộ", "Vợ", "Chồng", "Con", … |
 
 ### 3.5 `resident_changes` – Biến đổi nhân khẩu (MỚI, đề xuất) · lớp `ResidentChange` · **Tùng code (#17)**
 
-| Cột | Kiểu | Ràng buộc | Mô tả |
-|---|---|---|---|
-| `id` | BIGINT | PK | |
-| `resident_id` | BIGINT | NOT NULL, FK → `residents.id` | |
-| `apartment_number` | VARCHAR(255) | NOT NULL, FK → `apartments.apartment_number` | |
-| `change_type` | VARCHAR(30) | NOT NULL | `MOVE_IN` (chuyển đến), `MOVE_OUT` (chuyển đi), `TEMPORARY_RESIDENCE` (tạm trú), `TEMPORARY_ABSENCE` (tạm vắng) |
-| `start_date` | DATE | NOT NULL | |
-| `end_date` | DATE | NULL | Bắt buộc với tạm trú / tạm vắng, ≥ `start_date` |
-| `reason` | VARCHAR(500) | NULL | |
-| `created_by` | VARCHAR(100) | NOT NULL | |
-| `created_at` | DATETIME | NOT NULL | |
+| Cột                | Kiểu         | Ràng buộc                                    | Mô tả                                                                                                           |
+| ------------------ | ------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `id`               | BIGINT       | PK                                           |                                                                                                                 |
+| `resident_id`      | BIGINT       | NOT NULL, FK → `residents.id`                |                                                                                                                 |
+| `apartment_number` | VARCHAR(255) | NOT NULL, FK → `apartments.apartment_number` |                                                                                                                 |
+| `change_type`      | VARCHAR(30)  | NOT NULL                                     | `MOVE_IN` (chuyển đến), `MOVE_OUT` (chuyển đi), `TEMPORARY_RESIDENCE` (tạm trú), `TEMPORARY_ABSENCE` (tạm vắng) |
+| `start_date`       | DATE         | NOT NULL                                     |                                                                                                                 |
+| `end_date`         | DATE         | NULL                                         | Bắt buộc với tạm trú / tạm vắng, ≥ `start_date`                                                                 |
+| `reason`           | VARCHAR(500) | NULL                                         |                                                                                                                 |
+| `created_by`       | VARCHAR(100) | NOT NULL                                     |                                                                                                                 |
+| `created_at`       | DATETIME     | NOT NULL                                     |                                                                                                                 |
 
 ### 3.6 Bảng có sẵn, giữ nguyên
 
@@ -219,23 +219,23 @@ WHERE b.fee_id = :feeId AND b.billing_period = :period AND b.status = 'UNPAID';
 
 ## 5. Ánh xạ sang code (để vẽ biểu đồ lớp 7.5 / 8.1)
 
-| Bảng | Entity | Repository | Service | Controller (REST) |
-|---|---|---|---|---|
-| `fees` | `Fee` | `FeeRepository` | `FeeService` | `FeeController` – `/api/admin/fees` |
-| (cấu hình đơn giá) | — | — | `FeeService` | `FeeConfigController` – `/api/admin/fee-config` |
-| `bills` | `Bill` | `BillRepository` | `BillGenerationService` | `FeeController` – `/api/admin/fees/{id}/bills` |
-| `payments` | `Payment` | `PaymentRepository` | `PaymentService` | `PaymentController` – `/api/admin/payments` |
-| `residents` | `Resident` | `ResidentRepository` | `ResidentService` | (Tùng) |
-| `resident_changes` | `ResidentChange` | `ResidentChangeRepository` | `ResidentChangeService` | (Tùng) |
+| Bảng               | Entity           | Repository                 | Service                 | Controller (REST)                               |
+| ------------------ | ---------------- | -------------------------- | ----------------------- | ----------------------------------------------- |
+| `fees`             | `Fee`            | `FeeRepository`            | `FeeService`            | `FeeController` – `/api/admin/fees`             |
+| (cấu hình đơn giá) | —                | —                          | `FeeService`            | `FeeConfigController` – `/api/admin/fee-config` |
+| `bills`            | `Bill`           | `BillRepository`           | `BillGenerationService` | `FeeController` – `/api/admin/fees/{id}/bills`  |
+| `payments`         | `Payment`        | `PaymentRepository`        | `PaymentService`        | `PaymentController` – `/api/admin/payments`     |
+| `residents`        | `Resident`       | `ResidentRepository`       | `ResidentService`       | (Tùng)                                          |
+| `resident_changes` | `ResidentChange` | `ResidentChangeRepository` | `ResidentChangeService` | (Tùng)                                          |
 
 Enum: `FeeType`, `CalculationMethod`, `FeeCycle`, `SystemFee` (gói `com.example.demo.enums`).
 
 ## 6. Quyết định của nhóm (họp 09/12/2026)
 
-| # | Vấn đề | Quyết định |
-|---|---|---|
-| 1 | "Hộ" là gì? | **Hộ = căn hộ** (`apartments`). Không tạo bảng hộ khẩu riêng. |
-| 2 | Nộp khoản bắt buộc | **Nộp đủ một lần**: số tiền nộp phải bằng số tiền hóa đơn, mỗi hóa đơn chỉ có 1 khoản nộp. Chưa hỗ trợ nộp thiếu / nộp nhiều lần. |
-| 3 | Cột nhân khẩu (3.4, 3.5) | **Giữ nguyên như đề xuất**, Tùng code theo thiết kế này (#12, #17). |
+| #   | Vấn đề                   | Quyết định                                                                                                                        |
+| --- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | "Hộ" là gì?              | **Hộ = căn hộ** (`apartments`). Không tạo bảng hộ khẩu riêng.                                                                     |
+| 2   | Nộp khoản bắt buộc       | **Nộp đủ một lần**: số tiền nộp phải bằng số tiền hóa đơn, mỗi hóa đơn chỉ có 1 khoản nộp. Chưa hỗ trợ nộp thiếu / nộp nhiều lần. |
+| 3   | Cột nhân khẩu (3.4, 3.5) | **Giữ nguyên như đề xuất**, Tùng code theo thiết kế này (#12, #17).                                                               |
 
 Hướng mở rộng (sau khi hệ thống chạy ổn định): cho phép nộp nhiều lần cho một hóa đơn – bỏ UNIQUE ở `payments.bill_id`, hóa đơn chỉ chuyển `PAID` khi tổng `payments.amount` ≥ `bills.amount`. Thiết kế hiện tại đổi sang được mà không phải sửa các bảng khác.
