@@ -2,6 +2,7 @@ package com.example.demo.exception;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -55,6 +56,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiErrorResponse> handleConflictWithMessage(ConflictException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiErrorResponse.of(ex.getMessage()));
+    }
+
+    /** Khóa CSDL / deadlock khi nhiều người thao tác cùng lúc: giao dịch đã hủy, người dùng thử lại là được. */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleConcurrency(ConcurrencyFailureException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiErrorResponse.of(
+                "Dữ liệu đang được người khác cập nhật, vui lòng tải lại trang và thử lại"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

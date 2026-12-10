@@ -9,6 +9,7 @@ import com.example.demo.enums.SystemFee;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.repository.BillRepository;
 import com.example.demo.repository.FeeRepository;
+import com.example.demo.repository.PaymentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,9 @@ class FeeServiceTest {
 
     @Mock
     private BillRepository billRepository;
+
+    @Mock
+    private PaymentRepository paymentRepository;
 
     @InjectMocks
     private FeeService feeService;
