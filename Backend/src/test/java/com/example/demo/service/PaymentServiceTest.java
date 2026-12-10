@@ -21,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -169,5 +170,42 @@ class PaymentServiceTest {
     void searchRejectsInvertedDateRange() {
         assertThatThrownBy(() -> service.search(null, null, LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1)))
                 .hasMessage("Ngày kết thúc phải sau hoặc trùng ngày bắt đầu");
+    }
+
+    @Test
+    void recordRejectsPaidDateBeforeBillingPeriod() {
+        when(billRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(bill));
+        when(paymentRepository.findByBillId(10L)).thenReturn(Optional.empty());
+        request.setPaidDate(LocalDate.of(1900, 1, 1));
+
+        assertThatThrownBy(() -> service.record(request, "admin"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Ngày nộp không được trước ngày 01/12/2026 (ngày đầu kỳ thu của hóa đơn)");
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    void recordAcceptsFirstDayOfBillingPeriod() {
+        when(billRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(bill));
+        when(paymentRepository.findByBillId(10L)).thenReturn(Optional.empty());
+        when(feeRepository.findAllById(any())).thenReturn(List.of(fee(52L, "Phí dịch vụ")));
+        request.setPaidDate(LocalDate.of(2026, 12, 1));
+
+        service.record(request, "admin");
+
+        verify(paymentRepository).save(any(Payment.class));
+    }
+
+    @Test
+    void oneTimeBillUsesCreationDateAsEarliestPaidDate() {
+        bill.setBillingPeriod("ONCE");
+        bill.setCreatedAt(LocalDateTime.of(2026, 12, 8, 9, 30));
+        when(billRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(bill));
+        when(paymentRepository.findByBillId(10L)).thenReturn(Optional.empty());
+        request.setPaidDate(LocalDate.of(2026, 12, 7));
+
+        assertThatThrownBy(() -> service.record(request, "admin"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Ngày nộp không được trước ngày 08/12/2026 (ngày lập hóa đơn)");
     }
 }

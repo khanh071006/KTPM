@@ -28,6 +28,7 @@ public class HomeSecurity {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**", "/user/**").permitAll()
                 .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
+                .requestMatchers("/api/bills/**").hasAuthority("ROLE_ADMIN")
                 .requestMatchers("/api/parking-rentals/**").permitAll()
                     .requestMatchers("/api/contribution-types/**").permitAll()
                     .requestMatchers("/api/contribution-types/admin/**").hasAuthority("ROLE_ADMIN")
