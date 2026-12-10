@@ -12,6 +12,8 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -60,13 +62,53 @@ public class ResidentService {
         return true;
     }
 
+    public void validateResidentRules(Long excludeId, ResidentDTO dto) {
+        String citizenId = dto.getCitizenId() != null ? dto.getCitizenId().trim() : null;
+        if (citizenId != null && !citizenId.isEmpty()) {
+            residentRepository.findByCitizenId(citizenId).ifPresent(existing -> {
+                if (excludeId == null || !existing.getId().equals(excludeId)) {
+                    throw new IllegalArgumentException("Số CCCD đã tồn tại trong hệ thống.");
+                }
+            });
+        }
+
+        String relationship = dto.getRelationshipToHead() != null ? dto.getRelationshipToHead().trim() : "";
+        boolean isHead = Boolean.TRUE.equals(dto.getHouseholdHead())
+                || "chủ hộ".equalsIgnoreCase(relationship);
+        if (isHead && dto.getApartmentNumbers() != null) {
+            for (String aptNumber : dto.getApartmentNumbers()) {
+                if (aptNumber != null && !aptNumber.trim().isEmpty()) {
+                    if (residentRepository.existsHeadInApartment(aptNumber.trim(), excludeId)) {
+                        throw new IllegalArgumentException("Căn hộ " + aptNumber + " đã có chủ hộ. Mỗi hộ chỉ được có một chủ hộ.");
+                    }
+                }
+            }
+        }
+    }
+
     public boolean updateResident(Long id, ResidentDTO user) {
         Resident resident = residentRepository.findById(id).orElse(null);
         if (resident == null) {
             return false;
         }
+        validateResidentRules(id, user);
         resident.setFullName(user.getFullName());
-        resident.setAge(user.getAge());
+        resident.setGender(user.getGender());
+        resident.setDateOfBirth(user.getDateOfBirth());
+        if (user.getDateOfBirth() != null) {
+            resident.setAge((long) Period.between(user.getDateOfBirth(), LocalDate.now()).getYears());
+        } else {
+            resident.setAge(user.getAge());
+        }
+
+        String citizenId = user.getCitizenId() != null ? user.getCitizenId().trim() : null;
+        resident.setCitizenId((citizenId != null && !citizenId.isEmpty()) ? citizenId : null);
+
+        String relationship = user.getRelationshipToHead() != null ? user.getRelationshipToHead().trim() : null;
+        boolean isHead = Boolean.TRUE.equals(user.getHouseholdHead())
+                || (relationship != null && "chủ hộ".equalsIgnoreCase(relationship));
+        resident.setHouseholdHead(isHead);
+        resident.setRelationshipToHead(isHead ? "Chủ hộ" : ((relationship != null && !relationship.isEmpty()) ? relationship : null));
         resident.setPhone(user.getPhone());
         resident.setApartmentNumbers(user.getApartmentNumbers());
         resident.setStatus(user.getStatus());

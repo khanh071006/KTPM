@@ -167,6 +167,11 @@ public class ResidentController {
                 combinedInfo.put("email", resident.getEmail());
                 combinedInfo.put("phone", resident.getPhone());
                 combinedInfo.put("age", resident.getAge());
+                combinedInfo.put("gender", resident.getGender());
+                combinedInfo.put("dateOfBirth", resident.getDateOfBirth());
+                combinedInfo.put("citizenId", resident.getCitizenId());
+                combinedInfo.put("householdHead", resident.isHouseholdHead());
+                combinedInfo.put("relationshipToHead", resident.getRelationshipToHead());
                 combinedInfo.put("status", resident.getStatus());
 
                 String apartmentStr = resident.getApartmentNumbers() != null ? 
