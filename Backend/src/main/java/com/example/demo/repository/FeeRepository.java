@@ -20,6 +20,8 @@ public interface FeeRepository extends JpaRepository<Fee, Long> {
 
     Optional<Fee> findBySystemFee(SystemFee systemFee);
 
+    Optional<Fee> findByNameIgnoreCase(String name);
+
     /** Tìm kiếm khoản thu theo từ khóa (tên/mô tả), loại và trạng thái; tham số null thì bỏ qua. */
     @Query("SELECT f FROM Fee f WHERE "
             + "(:keyword IS NULL OR LOWER(f.name) LIKE LOWER(CONCAT('%', :keyword, '%')) "
