@@ -10,7 +10,6 @@ import com.example.demo.enums.ApartmentStatus;
 import com.example.demo.enums.ApartmentType;
 import com.example.demo.enums.BillStatus;
 import com.example.demo.enums.BillType;
-import com.example.demo.enums.SystemFee;
 import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.repository.BillRepository;
 import com.example.demo.repository.ResidentRepository;
@@ -35,7 +34,7 @@ public class ApartmentService {
     @Autowired
     private ResidentRepository residentRepository;
     @Autowired
-    private FeeService feeService;
+    private BillGenerationService billGenerationService;
 
     // Lấy danh sách tất cả các căn hộ
     public List<Apartment> getAllApartments() {
@@ -138,9 +137,9 @@ public class ApartmentService {
                 if (apartment.getStatus() == ApartmentStatus.RENT) {
                     billService.saveApartmentBill(apartment, "phí thuê căn hộ " + apartment.getApartmentNumber(), apartmentFeeUnit.getApartmentPricePerM2());
                 }
-                // Đơn giá lấy từ cấu hình (khoản thu hệ thống), không gán cứng trong code
-                billService.saveApartmentBill(apartment, "phí dịch vụ căn hộ" + apartment.getApartmentNumber(), feeService.getSystemFeePrice(SystemFee.SERVICE));
-                billService.saveApartmentBill(apartment, "phí quản lý căn hộ" + apartment.getApartmentNumber(), feeService.getSystemFeePrice(SystemFee.MANAGEMENT));
+                // Phí dịch vụ / phí quản lý: lấy đơn giá từ cấu hình, gắn khoản thu + kỳ
+                // để lần tạo hóa đơn hàng loạt cùng kỳ không tạo trùng
+                billGenerationService.createMoveInBills(apartment);
             }
         }
     }

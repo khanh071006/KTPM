@@ -18,6 +18,14 @@ import java.util.Set;
 @Repository
 public interface BillRepository extends JpaRepository<Bill, Long>, JpaSpecificationExecutor<Bill> {
     Set<Bill> findByIdIn(Set<Long> billIds);
+
+    /** Căn hộ đã có hóa đơn của khoản thu trong kỳ này (để không tạo trùng). */
+    @Query("SELECT b.apartmentNumber FROM Bill b WHERE b.feeId = :feeId AND b.billingPeriod = :period")
+    Set<String> findApartmentNumbersByFeeIdAndBillingPeriod(@Param("feeId") Long feeId, @Param("period") String period);
+
+    boolean existsByFeeIdAndBillingPeriodAndApartmentNumber(Long feeId, String billingPeriod, String apartmentNumber);
+
+    boolean existsByFeeId(Long feeId);
     
     List<Bill> findByStatus(BillStatus status);
 

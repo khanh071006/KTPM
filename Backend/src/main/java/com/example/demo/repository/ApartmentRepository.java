@@ -26,6 +26,9 @@ public interface ApartmentRepository extends JpaRepository<Apartment, Long>, Jpa
     List<Apartment> findByAreaGreaterThanEqual(Double minArea);
     List<Apartment> findByAreaLessThanEqual(Double maxArea);
     List<Apartment> findByStatusIn(List<ApartmentStatus> statuses);
+
+    /** Căn hộ đang có người ở (status khác VACANT), sắp theo mã căn hộ. */
+    List<Apartment> findByStatusNotOrderByApartmentNumberAsc(ApartmentStatus status);
     List<Apartment> findByTypeIn(List<ApartmentType> types);
     @Query("SELECT a FROM Apartment a WHERE " +
            "(:apartmentNumber IS NULL OR LOWER(a.apartmentNumber) LIKE LOWER(CONCAT('%', :apartmentNumber, '%'))) AND " +
