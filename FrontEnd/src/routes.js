@@ -33,6 +33,7 @@ import VerifySignUpCentered from 'views/auth/verify';
 import ForgotSignUpCentered from 'views/auth/forgotPassword';
 import VerifyForgotSignUpCentered from 'views/auth/verifyForgot';
 import AdminApartment from 'views/admin/apartment';
+import FeeList from 'views/admin/fees';
 import UserTable from 'views/admin/user';
 import UserHomePage from 'views/user/homepage';
 import AdminHomePage from 'views/admin/homepage';
@@ -73,6 +74,13 @@ export const adminRoutes = [
     path: '/resident',
     icon: <Icon as={MdPeople} width="20px" height="20px" color="inherit" />,
     component: <UserTable />,
+  },
+  {
+    name: 'Quản lý khoản thu',
+    layout: '/admin',
+    path: '/fees',
+    icon: <Icon as={MdAttachMoney} width="20px" height="20px" color="inherit" />,
+    component: <FeeList />,
   },
   {
     name: 'Bill Management',
