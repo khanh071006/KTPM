@@ -1,0 +1,148 @@
+package com.example.demo.service;
+
+import com.example.demo.dto.fee.FeeRequest;
+import com.example.demo.entity.Fee;
+import com.example.demo.enums.CalculationMethod;
+import com.example.demo.enums.FeeCycle;
+import com.example.demo.enums.FeeType;
+import com.example.demo.enums.SystemFee;
+import com.example.demo.exception.BusinessException;
+import com.example.demo.repository.FeeRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class FeeServiceTest {
+
+    @Mock
+    private FeeRepository feeRepository;
+
+    @InjectMocks
+    private FeeService feeService;
+
+    private FeeRequest request;
+
+    @BeforeEach
+    void setUp() {
+        request = new FeeRequest();
+        request.setName("  Phí vệ sinh ");
+        request.setFeeType(FeeType.MANDATORY);
+        request.setCalculationMethod(CalculationMethod.FIXED);
+        request.setUnitPrice(50_000L);
+        request.setCycle(FeeCycle.MONTHLY);
+        request.setDueDayOfMonth(15);
+    }
+
+    @Test
+    void createValidMonthlyFeeSavesTrimmedName() {
+        when(feeRepository.existsByNameIgnoreCase("Phí vệ sinh")).thenReturn(false);
+        when(feeRepository.save(any(Fee.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Fee saved = feeService.create(request);
+
+        assertThat(saved.getName()).isEqualTo("Phí vệ sinh");
+        assertThat(saved.getUnitPrice()).isEqualTo(50_000L);
+        assertThat(saved.getDueDayOfMonth()).isEqualTo(15);
+        assertThat(saved.isActive()).isTrue();
+    }
+
+    @Test
+    void createRejectsDuplicateName() {
+        when(feeRepository.existsByNameIgnoreCase("Phí vệ sinh")).thenReturn(true);
+
+        assertThatThrownBy(() -> feeService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("đã tồn tại");
+        verify(feeRepository, never()).save(any());
+    }
+
+    @Test
+    void mandatoryFeeCannotUseFreeAmount() {
+        request.setCalculationMethod(CalculationMethod.FREE_AMOUNT);
+        request.setUnitPrice(null);
+
+        assertThatThrownBy(() -> feeService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("bắt buộc");
+    }
+
+    @Test
+    void fixedFeeRequiresUnitPrice() {
+        request.setUnitPrice(null);
+
+        assertThatThrownBy(() -> feeService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Vui lòng nhập đơn giá");
+    }
+
+    @Test
+    void mandatoryMonthlyFeeRequiresDueDay() {
+        request.setDueDayOfMonth(null);
+
+        assertThatThrownBy(() -> feeService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ngày hạn nộp");
+    }
+
+    @Test
+    void mandatoryOneTimeFeeRequiresFutureDeadline() {
+        request.setCycle(FeeCycle.ONE_TIME);
+        request.setEndDate(null);
+        assertThatThrownBy(() -> feeService.create(request)).hasMessage("Vui lòng nhập hạn nộp");
+
+        request.setEndDate(LocalDate.now().minusDays(1));
+        assertThatThrownBy(() -> feeService.create(request)).hasMessageContaining("quá khứ");
+    }
+
+    @Test
+    void endDateMustNotBeBeforeStartDate() {
+        request.setStartDate(LocalDate.now().plusDays(10));
+        request.setEndDate(LocalDate.now().plusDays(5));
+
+        assertThatThrownBy(() -> feeService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("sau hoặc trùng ngày bắt đầu");
+    }
+
+    @Test
+    void voluntaryFeeWithFreeAmountHasNoUnitPrice() {
+        request.setName("Quỹ vì người nghèo 2026");
+        request.setFeeType(FeeType.VOLUNTARY);
+        request.setCalculationMethod(CalculationMethod.FREE_AMOUNT);
+        request.setUnitPrice(1000L);
+        request.setCycle(FeeCycle.ONE_TIME);
+        request.setDueDayOfMonth(null);
+        when(feeRepository.save(any(Fee.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Fee saved = feeService.create(request);
+
+        assertThat(saved.getUnitPrice()).isNull();
+        assertThat(saved.isMandatory()).isFalse();
+    }
+
+    @Test
+    void systemFeeCannotBeDeleted() {
+        Fee service = new Fee();
+        service.setId(1L);
+        service.setName("Phí dịch vụ");
+        service.setSystemFee(SystemFee.SERVICE);
+        when(feeRepository.findById(1L)).thenReturn(Optional.of(service));
+
+        assertThatThrownBy(() -> feeService.delete(1L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("hệ thống");
+        verify(feeRepository, never()).delete(any());
+    }
+}
