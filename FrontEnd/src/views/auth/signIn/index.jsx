@@ -97,8 +97,8 @@ function SignIn() {
         const tokenPayload = jwtDecode(token);
 
         toast({
-          title: "You are logged in before!",
-          description: "You will be redirected shortly...",
+          title: "Bạn đã đăng nhập trước đó!",
+          description: "Đang chuyển trang...",
           status: "info",
           duration: 2000,
           isClosable: true,
@@ -125,7 +125,7 @@ function SignIn() {
 
     // Check if name and password have values
     if (!name.trim() || !password.trim()) {
-      setError("Username and password must not be empty.");
+      setError("Tên đăng nhập và mật khẩu không được để trống.");
       return;
     }
 
@@ -156,11 +156,11 @@ function SignIn() {
       console.log("Parsed Data:", data);
 
       if (!response.ok) {
-        throw new Error(data.message || "You provided wrong information!");
+        throw new Error(data.message || "Tên đăng nhập hoặc mật khẩu không đúng!");
       }
 
       if (!data.token) {
-        throw new Error("Token does not exist in server response");
+        throw new Error("Không tìm thấy token trong phản hồi từ máy chủ.");
       }
 
       localStorage.setItem("token", data.token);
@@ -170,8 +170,8 @@ function SignIn() {
         console.log("Decoded Token:", tokenPayload);
         // 🔹 Hiển thị thông báo thành công
         toast({
-          title: "Login succesful!",
-          description: "You will be redirected shortly...",
+          title: "Đăng nhập thành công!",
+          description: "Đang chuyển trang...",
           status: "success",
           duration: 2000, // 2 giây
           isClosable: true,
@@ -182,15 +182,15 @@ function SignIn() {
           } else if (tokenPayload.role === "ROLE_USER") {
             navigate("/user/profile");
           } else {
-            setError("Invalid role");
+            setError("Quyền tài khoản không hợp lệ.");
           }
         }, 2000);
       } catch (decodeError) {
-        setError("Token decoding error. Token may be invalid.");
+        setError("Lỗi giải mã token. Token có thể không hợp lệ.");
         console.error("Decode Error:", decodeError);
       }
     } catch (err) {
-      setError(`Error: ${err.message}`);
+      setError(`Lỗi: ${err.message}`);
       console.error("Fetch Error:", err);
     }
   };

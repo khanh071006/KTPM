@@ -286,8 +286,8 @@ export default function HeaderLinks(props) {
   const handleLogout = async () => {
     try {
       toast({
-        title: 'Logout successful!',
-        description: 'You will be redirected shortly...',
+        title: 'Đăng xuất thành công!',
+        description: 'Đang chuyển trang...',
         status: 'success',
         duration: 2000,
         isClosable: true,
