@@ -151,6 +151,16 @@ Giữ nguyên các cột cũ của template (`apartment_number`, `bill_type`, `a
 
 Khi sinh hàng loạt: `amount = unit_price × area` (PER_M2) hoặc `unit_price` (FIXED), làm tròn đến đồng; chỉ sinh cho căn hộ có người ở (`status` ≠ `VACANT`).
 
+Giá trị `bill_type` của hóa đơn sinh từ khoản thu (giữ nguyên enum `BillType` cũ, khoản thu cụ thể xác định qua `fee_id`):
+
+| Khoản thu                              | `bill_type`    |
+| -------------------------------------- | -------------- |
+| Phí dịch vụ (`system_fee = SERVICE`)    | `SERVICE_COST` |
+| Phí quản lý (`system_fee = MANAGEMENT`) | `FIXED_COST`   |
+| Các khoản bắt buộc khác                | `OTHER`        |
+
+Hạn nộp (`due_date`): ngày `due_day_of_month` của tháng thuộc kỳ (khoản hằng tháng) hoặc `end_date` (khoản một đợt). Hóa đơn phí dịch vụ / phí quản lý tạo khi căn hộ có cư dân đầu tiên cũng gắn `fee_id` + kỳ tháng hiện tại, nên lần sinh hàng loạt cùng kỳ sẽ bỏ qua căn hộ đó.
+
 ### 3.3 `payments` – Khoản tiền nộp (MỚI) · lớp `Payment`
 
 | Cột                | Kiểu         | Ràng buộc                                    | Mô tả                                                                   |
@@ -237,5 +247,6 @@ Enum: `FeeType`, `CalculationMethod`, `FeeCycle`, `SystemFee` (gói `com.example
 | 1   | "Hộ" là gì?              | **Hộ = căn hộ** (`apartments`). Không tạo bảng hộ khẩu riêng.                                                                     |
 | 2   | Nộp khoản bắt buộc       | **Nộp đủ một lần**: số tiền nộp phải bằng số tiền hóa đơn, mỗi hóa đơn chỉ có 1 khoản nộp. Chưa hỗ trợ nộp thiếu / nộp nhiều lần. |
 | 3   | Cột nhân khẩu (3.4, 3.5) | **Giữ nguyên như đề xuất**, Tùng code theo thiết kế này (#12, #17).                                                               |
+| 4   | `bill_type` của hóa đơn sinh hàng loạt | **Giữ nguyên enum**: phí dịch vụ → `SERVICE_COST`, phí quản lý → `FIXED_COST`, khoản khác → `OTHER` (xem 3.2). Frontend không phải sửa. |
 
 Hướng mở rộng (sau khi hệ thống chạy ổn định): cho phép nộp nhiều lần cho một hóa đơn – bỏ UNIQUE ở `payments.bill_id`, hóa đơn chỉ chuyển `PAID` khi tổng `payments.amount` ≥ `bills.amount`. Thiết kế hiện tại đổi sang được mà không phải sửa các bảng khác.

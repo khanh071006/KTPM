@@ -7,6 +7,7 @@ import com.example.demo.enums.FeeCycle;
 import com.example.demo.enums.FeeType;
 import com.example.demo.enums.SystemFee;
 import com.example.demo.exception.BusinessException;
+import com.example.demo.repository.BillRepository;
 import com.example.demo.repository.FeeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,9 @@ class FeeServiceTest {
 
     @Mock
     private FeeRepository feeRepository;
+
+    @Mock
+    private BillRepository billRepository;
 
     @InjectMocks
     private FeeService feeService;
@@ -143,6 +147,20 @@ class FeeServiceTest {
         assertThatThrownBy(() -> feeService.delete(1L))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("hệ thống");
+        verify(feeRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteRejectsFeeThatAlreadyHasBills() {
+        Fee fee = new Fee();
+        fee.setId(3L);
+        fee.setName("Phí vệ sinh");
+        when(feeRepository.findById(3L)).thenReturn(Optional.of(fee));
+        when(billRepository.existsByFeeId(3L)).thenReturn(true);
+
+        assertThatThrownBy(() -> feeService.delete(3L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("đã có hóa đơn");
         verify(feeRepository, never()).delete(any());
     }
 }
