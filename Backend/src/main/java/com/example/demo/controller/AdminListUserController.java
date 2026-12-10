@@ -73,6 +73,11 @@ public class AdminListUserController {
                     item.put("phone", resident.getPhone());
                     item.put("age", resident.getAge());
                     item.put("status", resident.getStatus());
+                    item.put("gender", resident.getGender());
+                    item.put("dateOfBirth", resident.getDateOfBirth());
+                    item.put("citizenId", resident.getCitizenId());
+                    item.put("householdHead", resident.isHouseholdHead());
+                    item.put("relationshipToHead", resident.getRelationshipToHead());
                 }
             }
 
@@ -96,8 +101,12 @@ public class AdminListUserController {
             return ResponseEntity.badRequest().body(errors);
         }
 
-        userService.addUser(manualUserDTO);
-        return ResponseEntity.ok("User added successfully");
+        try {
+            userService.addUser(manualUserDTO);
+            return ResponseEntity.ok("User added successfully");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
     @PostMapping("/delete/{id}")
     public ResponseEntity<String> deleteUser(@PathVariable Long id) {
@@ -123,6 +132,11 @@ public class AdminListUserController {
         User user = userService.findById(id);
         if (user == null || user.getResidentId() == null) return ResponseEntity.status(404).body("User not found");
         Resident resident = residentService.findById(user.getResidentId());
+        try {
+            residentService.validateResidentRules(user.getResidentId(), dto);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
         apartmentService.updateResident(resident, dto);
         boolean updated = userService.updateUser(id, dto) && residentService.updateResident(user.getResidentId(), dto);
         return updated ? ResponseEntity.ok("updated") : ResponseEntity.status(500).body("error");
@@ -146,6 +160,12 @@ public class AdminListUserController {
         respDTO.setRole(user.getRole());
         respDTO.setApartmentNumbers(resident.getApartmentNumbers());
         respDTO.setStatus(resident.getStatus());
+        respDTO.setGender(resident.getGender());
+        respDTO.setDateOfBirth(resident.getDateOfBirth());
+        respDTO.setCitizenId(resident.getCitizenId());
+        respDTO.setHouseholdHead(resident.isHouseholdHead());
+        respDTO.setRelationshipToHead(resident.getRelationshipToHead());
+
 
         List<String> apartmentNumbers = apartmentService.getApartmentNumbers();
 

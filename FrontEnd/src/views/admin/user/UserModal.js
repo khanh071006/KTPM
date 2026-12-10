@@ -45,6 +45,11 @@ import {
         setFormData({
           fullName: userData.fullName || '',
           age: userData.age || '',
+          gender: userData.gender || 'Nam',
+          dateOfBirth: userData.dateOfBirth || '',
+          citizenId: userData.citizenId || '',
+          relationshipToHead: userData.relationshipToHead || (userData.householdHead ? 'Chủ hộ' : ''),
+          householdHead: Boolean(userData.householdHead),
           phone: userData.phone || '',
           role: userData.role || 'ADMIN',
           status: userData.status || 'THUONGTRU',
@@ -62,6 +67,11 @@ import {
           role: 'ADMIN',
           fullName: '',
           age: '',
+          gender: 'Nam',
+          dateOfBirth: '',
+          citizenId: '',
+          relationshipToHead: '',
+          householdHead: false,
           status: 'THUONGTRU',
           apartmentNumbers: '',
         });
@@ -79,14 +89,18 @@ import {
             formData.password.trim() !== '' &&
             formData.phone.trim() !== '' &&
             formData.fullName.trim() !== '' &&
-            formData.age !== '' && !isNaN(formData.age) &&
+            formData.dateOfBirth !== '' &&
+            /^(\d{9}|\d{12})$/.test((formData.citizenId || '').trim()) &&
+            (formData.relationshipToHead || '').trim() !== '' &&
             formData.apartmentNumbers.trim() !== '' &&
             formData.status !== ''
           );
         } else if (mode === 'edit') {
           return (
             formData.fullName.trim() !== '' &&
-            formData.age !== '' && !isNaN(formData.age) &&
+            formData.dateOfBirth !== '' &&
+            /^(\d{9}|\d{12})$/.test((formData.citizenId || '').trim()) &&
+            (formData.relationshipToHead || '').trim() !== '' &&
             formData.phone.trim() !== '' &&
             formData.apartmentNumbers.trim() !== '' &&
             formData.status !== '' &&
@@ -100,7 +114,13 @@ import {
   
     const handleChange = (e) => {
       const { name, value } = e.target;
-      setFormData((prev) => ({ ...prev, [name]: value }));
+      setFormData((prev) => ({
+         ...prev,
+         [name]: value,
+         ...(name === 'relationshipToHead'
+           ? { householdHead: value === 'Chủ hộ' }
+           : {}),
+      }));
     };
   
     const handleSubmit = async (e) => {
@@ -357,22 +377,105 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Age<Text color={brandStars}>*</Text>
+                      Giới tính<Text color={brandStars}>*</Text>
                     </FormLabel>
-                    <Input
-                      type="number"
-                      name="age"
+                    <Select
+                      name="gender"
                       isRequired={true}
                       variant="auth"
                       fontSize="sm"
-                      ms={{ base: '0px', md: '0px' }}
                       mb="24px"
                       fontWeight="500"
                       size="lg"
-                      value={formData.age}
+                      value={formData.gender}
+                      onChange={handleChange}
+                      isDisabled={mode === 'view'}
+                    >
+                      <option value="Nam">Nam</option>
+                      <option value="Nữ">Nữ</option>
+                      <option value="Khác">Khác</option>
+                    </Select>
+
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Ngày sinh<Text color={brandStars}>*</Text>
+                    </FormLabel>
+                    <Input
+                      type="date"
+                      name="dateOfBirth"
+                      isRequired={true}
+                      variant="auth"
+                      fontSize="sm"
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                      value={formData.dateOfBirth}
                       onChange={handleChange}
                       isReadOnly={mode === 'view'}
                     />
+
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Số CCCD (9 hoặc 12 số)<Text color={brandStars}>*</Text>
+                    </FormLabel>
+                    <Input
+                      type="text"
+                      name="citizenId"
+                      isRequired={true}
+                      variant="auth"
+                      fontSize="sm"
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                      placeholder="Nhập 9 hoặc 12 chữ số"
+                      value={formData.citizenId}
+                      onChange={handleChange}
+                      isReadOnly={mode === 'view'}
+                    />
+
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Quan hệ với chủ hộ<Text color={brandStars}>*</Text>
+                    </FormLabel>
+                    <Select
+                      name="relationshipToHead"
+                      isRequired={true}
+                      variant="auth"
+                      fontSize="sm"
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                      placeholder="Chọn quan hệ"
+                      value={formData.relationshipToHead}
+                      onChange={handleChange}
+                      isDisabled={mode === 'view'}
+                    >
+                      <option value="Chủ hộ">Chủ hộ</option>
+                      <option value="Vợ">Vợ</option>
+                      <option value="Chồng">Chồng</option>
+                      <option value="Con">Con</option>
+                      <option value="Bố">Bố</option>
+                      <option value="Mẹ">Mẹ</option>
+                      <option value="Khác">Khác</option>
+                    </Select>
                     <FormLabel
                       display="flex"
                       ms="4px"

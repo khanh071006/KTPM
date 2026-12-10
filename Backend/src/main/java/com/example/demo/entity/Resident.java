@@ -30,7 +30,7 @@ public class Resident {
     private Long age;
     private String gender;
 
-    private LocalDate dateOfBirth;  
+    private LocalDate dateOfBirth;
     @Column(name = "citizen_id", unique = true, length = 12)
     private String citizenId;
 
