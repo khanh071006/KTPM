@@ -12,6 +12,7 @@ import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.BillRepository;
 import com.example.demo.repository.FeeRepository;
+import com.example.demo.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class FeeService {
 
     private final FeeRepository feeRepository;
     private final BillRepository billRepository;
+    private final PaymentRepository paymentRepository;
 
     @Transactional(readOnly = true)
     public List<Fee> search(String keyword, FeeType feeType, Boolean active) {
@@ -83,9 +85,9 @@ public class FeeService {
             throw new BusinessException("Không thể xóa khoản thu hệ thống \"" + fee.getName()
                     + "\". Hãy sửa đơn giá trong màn hình cấu hình");
         }
-        if (billRepository.existsByFeeId(id)) {
+        if (billRepository.existsByFeeId(id) || paymentRepository.existsByFeeId(id)) {
             throw new BusinessException("Khoản thu \"" + fee.getName()
-                    + "\" đã có hóa đơn nên không thể xóa. Hãy chuyển sang ngừng áp dụng");
+                    + "\" đã có hóa đơn hoặc khoản nộp nên không thể xóa. Hãy chuyển sang ngừng áp dụng");
         }
         feeRepository.delete(fee);
     }

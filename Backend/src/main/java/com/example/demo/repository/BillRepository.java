@@ -3,9 +3,11 @@ package com.example.demo.repository;
 import com.example.demo.entity.Bill;
 import com.example.demo.enums.BillStatus;
 import com.example.demo.enums.BillType;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Repository
@@ -26,6 +29,23 @@ public interface BillRepository extends JpaRepository<Bill, Long>, JpaSpecificat
     boolean existsByFeeIdAndBillingPeriodAndApartmentNumber(Long feeId, String billingPeriod, String apartmentNumber);
 
     boolean existsByFeeId(Long feeId);
+
+    /** Khóa dòng hóa đơn (SELECT ... FOR UPDATE) để hai người ghi nhận nộp cùng lúc phải xếp hàng. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Bill b WHERE b.id = :id")
+    Optional<Bill> findByIdForUpdate(@Param("id") Long id);
+
+    /** Hóa đơn sinh từ khoản thu theo trạng thái, lọc theo khoản thu / căn hộ (null = tất cả). */
+    @Query("""
+            SELECT b FROM Bill b
+            WHERE b.feeId IS NOT NULL AND b.status = :status
+              AND (:feeId IS NULL OR b.feeId = :feeId)
+              AND (:apartmentNumber IS NULL OR b.apartmentNumber = :apartmentNumber)
+            ORDER BY b.dueDate ASC, b.apartmentNumber ASC
+            """)
+    List<Bill> findFeeBills(@Param("status") BillStatus status,
+                            @Param("feeId") Long feeId,
+                            @Param("apartmentNumber") String apartmentNumber);
     
     List<Bill> findByStatus(BillStatus status);
 
