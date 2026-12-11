@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -45,11 +46,15 @@ public class BillGenerationService {
     private final ApartmentRepository apartmentRepository;
     private final BillService billService;
 
+    /** Đồng hồ để xác định tháng hiện tại; test thay bằng Clock.fixed. */
+    Clock clock = Clock.systemDefaultZone();
+
     /**
      * Tạo hóa đơn của một khoản thu bắt buộc cho mọi căn hộ đang có người ở.
      * Căn hộ đã có hóa đơn của khoản thu này trong kỳ thì bỏ qua (không tạo trùng).
      *
-     * @param period kỳ thu dạng yyyy-MM, bắt buộc với khoản thu hằng tháng; bỏ qua với khoản thu một đợt
+     * @param period kỳ thu dạng yyyy-MM với khoản thu hằng tháng, bỏ trống thì lấy tháng hiện tại;
+     *               khoản thu một đợt bỏ qua tham số này
      */
     @Transactional
     public BillGenerationResponse generate(Long feeId, String period) {
@@ -91,8 +96,8 @@ public class BillGenerationService {
      */
     @Transactional
     public void createMoveInBills(Apartment apartment) {
-        String period = YearMonth.now().format(PERIOD_FORMAT);
-        LocalDate dueDate = LocalDate.now().plusDays(10);
+        String period = YearMonth.now(clock).format(PERIOD_FORMAT);
+        LocalDate dueDate = LocalDate.now(clock).plusDays(FeeRules.LATE_BILL_DUE_DAYS);
         for (SystemFee systemFee : SystemFee.values()) {
             Fee fee = feeRepository.findBySystemFee(systemFee).orElse(null);
             if (fee == null || !fee.isActive()
@@ -125,14 +130,16 @@ public class BillGenerationService {
         if (fee.getCycle() == FeeCycle.ONE_TIME) {
             return ONE_TIME_PERIOD;
         }
-        if (period == null || period.isBlank()) {
-            throw new BusinessException("Vui lòng chọn kỳ thu (tháng)");
-        }
+        YearMonth current = YearMonth.now(clock);
         YearMonth month;
-        try {
-            month = YearMonth.parse(period.trim(), PERIOD_FORMAT);
-        } catch (DateTimeParseException e) {
-            throw new BusinessException("Kỳ thu phải có dạng yyyy-MM, ví dụ 2026-12");
+        if (period == null || period.isBlank()) {
+            month = current;
+        } else {
+            try {
+                month = YearMonth.parse(period.trim(), PERIOD_FORMAT);
+            } catch (DateTimeParseException e) {
+                throw new BusinessException("Kỳ thu phải có dạng yyyy-MM, ví dụ 2026-12");
+            }
         }
         if (fee.getStartDate() != null && month.atEndOfMonth().isBefore(fee.getStartDate())) {
             throw new BusinessException("Kỳ " + month.format(PERIOD_LABEL) + " trước ngày bắt đầu thu ("
@@ -142,16 +149,34 @@ public class BillGenerationService {
             throw new BusinessException("Kỳ " + month.format(PERIOD_LABEL) + " sau ngày kết thúc thu ("
                     + fee.getEndDate().format(DATE_LABEL) + ")");
         }
+        YearMonth earliest = current.minusMonths(FeeRules.BILLING_MONTHS_BACK);
+        YearMonth latest = current.plusMonths(FeeRules.BILLING_MONTHS_AHEAD);
+        if (month.isBefore(earliest) || month.isAfter(latest)) {
+            throw new BusinessException("Chỉ tạo được hóa đơn cho kỳ từ " + earliest.format(PERIOD_LABEL)
+                    + " đến " + latest.format(PERIOD_LABEL) + " (tối đa " + FeeRules.BILLING_MONTHS_BACK
+                    + " tháng trước và " + FeeRules.BILLING_MONTHS_AHEAD + " tháng sau)");
+        }
         return month.format(PERIOD_FORMAT);
     }
 
-    /** Hạn nộp: ngày due_day_of_month của tháng thuộc kỳ, hoặc end_date với khoản một đợt. */
+    /**
+     * Hạn nộp: ngày due_day_of_month của tháng thuộc kỳ, hoặc end_date với khoản một đợt.
+     * Nếu ngày đó đã qua lúc tạo (tạo muộn hoặc tạo bù) thì cho hộ thêm LATE_BILL_DUE_DAYS ngày tính từ hôm nay,
+     * để hóa đơn không bị quá hạn ngay khi vừa tạo.
+     */
     LocalDate dueDate(Fee fee, String billingPeriod) {
+        LocalDate regular;
         if (ONE_TIME_PERIOD.equals(billingPeriod)) {
-            return fee.getEndDate();
+            regular = fee.getEndDate();
+        } else {
+            int day = fee.getDueDayOfMonth() != null ? fee.getDueDayOfMonth() : FeeRules.DEFAULT_DUE_DAY;
+            regular = YearMonth.parse(billingPeriod, PERIOD_FORMAT).atDay(day);
         }
-        int day = fee.getDueDayOfMonth() != null ? fee.getDueDayOfMonth() : FeeRules.DEFAULT_DUE_DAY;
-        return YearMonth.parse(billingPeriod, PERIOD_FORMAT).atDay(day);
+        LocalDate today = LocalDate.now(clock);
+        if (regular == null || regular.isBefore(today)) {
+            return today.plusDays(FeeRules.LATE_BILL_DUE_DAYS);
+        }
+        return regular;
     }
 
     /** Số tiền làm tròn đến đồng; null nếu tính theo m² mà căn hộ chưa có diện tích. */
