@@ -113,4 +113,15 @@ class PaymentControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Dữ liệu đang được người khác cập nhật, vui lòng tải lại trang và thử lại"));
     }
+
+    @Test
+    void fractionalAmountIsRejected() throws Exception {
+        mockMvc.perform(post("/api/admin/payments").principal(ADMIN).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"billId":10,"payerName":"Nguyễn Văn A","paidDate":"2026-12-05","amount":250000.5}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.amount").value("Số tiền phải là số nguyên (đồng)"));
+        verifyNoInteractions(paymentService);
+    }
 }

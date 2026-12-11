@@ -118,7 +118,9 @@ public class FeeService {
             throw new BusinessException("Vui lòng nhập hạn nộp");
         }
 
-        if (!mandatory && (request.getStartDate() == null || request.getEndDate() == null)) {
+        // Quỹ cũ tạo trước khi có quy tắc này có thể thiếu ngày: vẫn cho ngừng áp dụng mà không bắt nhập bổ sung
+        boolean stopping = existing != null && Boolean.FALSE.equals(request.getActive());
+        if (!mandatory && !stopping && (request.getStartDate() == null || request.getEndDate() == null)) {
             throw new BusinessException("Đợt đóng góp tự nguyện cần có ngày bắt đầu và ngày kết thúc");
         }
 
