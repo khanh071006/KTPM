@@ -11,8 +11,8 @@ const AuthGuard = ({ children }) => {
       const token = localStorage.getItem("token");
       if (!token || isTokenExpired(token)) {
         toast({
-          title: "Your login session is outdated!",
-          description: "Please login again!",
+          title: "Phiên đăng nhập đã hết hạn!",
+          description: "Vui lòng đăng nhập lại!",
           status: "warning",
           duration: 3000,
           isClosable: true,
