@@ -18,3 +18,8 @@ export async function updateFee(id, fee) {
 export async function deleteFee(id) {
   await api.delete(`/admin/fees/${id}`);
 }
+
+export async function generateFeeBills(id, period) {
+  const { data } = await api.post(`/admin/fees/${id}/bills`, period ? { period } : undefined);
+  return data;
+}
