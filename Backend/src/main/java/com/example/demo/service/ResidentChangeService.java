@@ -11,12 +11,16 @@ import com.example.demo.repository.ResidentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 public class ResidentChangeService {
+
+    private static final LocalDate MIN_VALID_DATE = LocalDate.of(2000, 1, 1);
 
     @Autowired
     private ResidentChangeRepository residentChangeRepository;
@@ -37,6 +41,23 @@ public class ResidentChangeService {
         }
 
         ResidentChangeType type = request.getChangeType();
+        if (type == ResidentChangeType.MOVE_OUT) {
+            Set<String> residentApts = resident.getApartmentNumbers();
+            if (residentApts == null || !residentApts.contains(aptNumber)) {
+                throw new IllegalArgumentException("Cư dân " + resident.getFullName()
+                        + " hiện không ở căn hộ " + aptNumber + ", không thể ghi nhận chuyển đi.");
+            }
+        }
+
+        LocalDate maxValidDate = LocalDate.now().plusYears(10);
+        if (request.getStartDate().isBefore(MIN_VALID_DATE) || request.getStartDate().isAfter(maxValidDate)) {
+            throw new IllegalArgumentException("Ngày bắt đầu phải từ 01/01/2000 đến " + maxValidDate + ".");
+        }
+        if (request.getEndDate() != null
+                && (request.getEndDate().isBefore(MIN_VALID_DATE) || request.getEndDate().isAfter(maxValidDate))) {
+            throw new IllegalArgumentException("Ngày kết thúc phải từ 01/01/2000 đến " + maxValidDate + ".");
+        }
+
         if ((type == ResidentChangeType.TEMPORARY_RESIDENCE || type == ResidentChangeType.TEMPORARY_ABSENCE)
                 && request.getEndDate() == null) {
             throw new IllegalArgumentException("Tạm trú / tạm vắng bắt buộc phải có ngày kết thúc");

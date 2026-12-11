@@ -74,9 +74,19 @@ public class ResidentService {
             });
         }
 
+        if (dto.getApartmentNumbers() == null || dto.getApartmentNumbers().stream().noneMatch(a -> a != null && !a.trim().isEmpty())) {
+            throw new IllegalArgumentException("Vui lòng chọn ít nhất một căn hộ cho cư dân.");
+        }
+
         String relationship = dto.getRelationshipToHead() != null ? dto.getRelationshipToHead().trim() : "";
-        boolean isHead = Boolean.TRUE.equals(dto.getHouseholdHead())
-                || "chủ hộ".equalsIgnoreCase(relationship);
+        if (Boolean.TRUE.equals(dto.getHouseholdHead()) && !relationship.isEmpty() && !"chủ hộ".equalsIgnoreCase(relationship)) {
+            throw new IllegalArgumentException("Đã đánh dấu là Chủ hộ thì quan hệ với chủ hộ phải là 'Chủ hộ'.");
+        }
+        if (!Boolean.TRUE.equals(dto.getHouseholdHead()) && "chủ hộ".equalsIgnoreCase(relationship)) {
+            throw new IllegalArgumentException("Quan hệ là 'Chủ hộ' thì phải đánh dấu là Chủ hộ.");
+        }
+
+        boolean isHead = Boolean.TRUE.equals(dto.getHouseholdHead());
         if (dto.getApartmentNumbers() != null) {
             for (String aptNumber : dto.getApartmentNumbers()) {
                 if (aptNumber != null && !aptNumber.trim().isEmpty()) {
@@ -98,6 +108,19 @@ public class ResidentService {
             return false;
         }
         validateResidentRules(id, user);
+        if (resident.isHouseholdHead() && resident.getApartmentNumbers() != null) {
+            Set<String> newApts = user.getApartmentNumbers() != null ? user.getApartmentNumbers() : Set.of();
+            for (String oldApt : resident.getApartmentNumbers()) {
+                if (oldApt != null && !newApts.contains(oldApt)) {
+                    boolean hasOtherResidents = residentRepository.findByApartmentNumber(oldApt).stream()
+                            .anyMatch(r -> !r.getId().equals(id));
+                    boolean stillHasHead = residentRepository.existsHeadInApartment(oldApt, id);
+                    if (hasOtherResidents && !stillHasHead) {
+                        throw new IllegalArgumentException("Căn hộ " + oldApt + " vẫn còn cư dân nhưng sẽ bị mất chủ hộ. Vui lòng chọn chủ hộ mới cho căn hộ cũ trước khi chuyển.");
+                    }
+                }
+            }
+        }
         resident.setFullName(user.getFullName());
         resident.setGender(user.getGender());
         resident.setDateOfBirth(user.getDateOfBirth());

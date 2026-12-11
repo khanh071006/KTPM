@@ -7,8 +7,11 @@ import com.example.demo.service.ResidentChangeService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 import java.util.Map;
@@ -22,13 +25,9 @@ public class ResidentChangeController {
 
     @PostMapping
     public ResponseEntity<?> create(@Valid @RequestBody ResidentChangeRequest request, Authentication authentication) {
-        try {
-            String createdBy = (authentication != null) ? authentication.getName() : "admin";
-            ResidentChangeResponse created = residentChangeService.create(request, createdBy);
-            return ResponseEntity.ok(created);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
+        String createdBy = (authentication != null) ? authentication.getName() : "admin";
+        ResidentChangeResponse created = residentChangeService.create(request, createdBy);
+        return ResponseEntity.ok(created);
     }
 
     @GetMapping
@@ -47,5 +46,33 @@ public class ResidentChangeController {
     @GetMapping("/apartment/{apartmentNumber}")
     public ResponseEntity<List<ResidentChangeResponse>> byApartment(@PathVariable String apartmentNumber) {
         return ResponseEntity.ok(residentChangeService.getHistory(null, apartmentNumber, null));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<?> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleValidation(MethodArgumentNotValidException ex) {
+        String msg = ex.getBindingResult().getFieldErrors().stream()
+                .map(err -> err.getDefaultMessage())
+                .findFirst()
+                .orElse("Dữ liệu không hợp lệ.");
+        return ResponseEntity.badRequest().body(Map.of("message", msg));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleUnreadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "message", "Dữ liệu không hợp lệ (kiểm tra lại loại biến đổi: MOVE_IN, MOVE_OUT, TEMPORARY_RESIDENCE, TEMPORARY_ABSENCE và định dạng ngày yyyy-MM-dd)."
+        ));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<?> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "message", "Tham số '" + ex.getName() + "' không hợp lệ."
+        ));
     }
 }

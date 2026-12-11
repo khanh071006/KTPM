@@ -28,10 +28,8 @@ import {
   Tr,
   useToast,
 } from '@chakra-ui/react';
-import axios from 'axios';
 import { useEffect, useState } from 'react';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
+import api from '../../../services/apiConfig';
 
 const CHANGE_LABELS = {
   MOVE_IN: { label: 'Chuyển đến', color: 'green' },
@@ -73,10 +71,7 @@ export default function ResidentChanges() {
       if (apt && apt.trim()) params.apartmentNumber = apt.trim();
       if (type) params.changeType = type;
 
-      const res = await axios.get(`${API_BASE_URL}/api/admin/resident-changes`, {
-        params,
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await api.get('/admin/resident-changes', { params });
       setRows(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       setError(err.response?.data?.message || 'Không tải được lịch sử biến đổi nhân khẩu.');
@@ -116,24 +111,14 @@ export default function ResidentChanges() {
     setSaving(true);
     try {
       const token = localStorage.getItem('token');
-      await axios.post(
-        `${API_BASE_URL}/api/admin/resident-changes`,
-        {
-          residentId: Number(form.residentId),
-          apartmentNumber: form.apartmentNumber.trim(),
-          changeType: form.changeType,
-          startDate: form.startDate,
-          endDate: form.endDate || null,
-          reason: form.reason.trim() || null,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
+      await api.post('/admin/resident-changes', {
+           residentId: Number(form.residentId),
+           apartmentNumber: form.apartmentNumber.trim(),
+           changeType: form.changeType,
+           startDate: form.startDate,
+           endDate: form.endDate || null,
+           reason: form.reason.trim() || null,
+         });
       toast({
         title: 'Thành công',
         description: 'Đã ghi nhận biến đổi nhân khẩu.',
