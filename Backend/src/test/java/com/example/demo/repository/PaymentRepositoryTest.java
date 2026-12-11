@@ -93,4 +93,28 @@ class PaymentRepositoryTest {
         assertThat(paymentRepository.findByBillId(billId)).isPresent();
         assertThat(paymentRepository.existsByFeeId(feeId)).isTrue();
     }
+
+    @Test
+    void contributionQueriesIgnoreBillPayments() {
+        paymentRepository.saveAndFlush(payment(billId, "A0001", LocalDate.of(2026, 12, 5)));
+        Payment c1 = payment(null, "A0001", LocalDate.of(2026, 12, 6));
+        c1.setAmount(100_000.0);
+        Payment c2 = payment(null, "A0001", LocalDate.of(2026, 12, 7));
+        c2.setAmount(50_000.0);
+        Payment c3 = payment(null, "A0002", LocalDate.of(2026, 12, 8));
+        c3.setAmount(30_000.0);
+        paymentRepository.saveAllAndFlush(java.util.List.of(c1, c2, c3));
+
+        assertThat(paymentRepository.searchContributions(feeId, null, null, null))
+                .extracting(Payment::getPaidDate)
+                .containsExactly(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 6));
+        assertThat(paymentRepository.searchContributions(null, "A0002", null, null)).hasSize(1);
+
+        var totals = paymentRepository.contributionTotals();
+        assertThat(totals).hasSize(1);
+        assertThat(totals.get(0).getFeeId()).isEqualTo(feeId);
+        assertThat(totals.get(0).getTotalAmount()).isEqualTo(180_000.0);
+        assertThat(totals.get(0).getContributionCount()).isEqualTo(3);
+        assertThat(totals.get(0).getHouseholdCount()).isEqualTo(2);
+    }
 }

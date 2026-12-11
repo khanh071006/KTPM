@@ -116,6 +116,10 @@ public class FeeService {
             throw new BusinessException("Vui lòng nhập hạn nộp");
         }
 
+        if (!mandatory && (request.getStartDate() == null || request.getEndDate() == null)) {
+            throw new BusinessException("Đợt đóng góp tự nguyện cần có ngày bắt đầu và ngày kết thúc");
+        }
+
         LocalDate start = request.getStartDate();
         LocalDate end = request.getEndDate();
         if (start != null && end != null && end.isBefore(start)) {

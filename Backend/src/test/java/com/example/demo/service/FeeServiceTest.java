@@ -132,12 +132,30 @@ class FeeServiceTest {
         request.setUnitPrice(1000L);
         request.setCycle(FeeCycle.ONE_TIME);
         request.setDueDayOfMonth(null);
+        request.setStartDate(LocalDate.now());
+        request.setEndDate(LocalDate.now().plusDays(30));
         when(feeRepository.save(any(Fee.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Fee saved = feeService.create(request);
 
         assertThat(saved.getUnitPrice()).isNull();
         assertThat(saved.isMandatory()).isFalse();
+    }
+
+    @Test
+    void voluntaryCampaignRequiresStartAndEndDate() {
+        request.setName("Quỹ biển đảo");
+        request.setFeeType(FeeType.VOLUNTARY);
+        request.setCalculationMethod(CalculationMethod.FREE_AMOUNT);
+        request.setUnitPrice(null);
+        request.setCycle(FeeCycle.ONE_TIME);
+        request.setDueDayOfMonth(null);
+        request.setStartDate(LocalDate.now());
+
+        assertThatThrownBy(() -> feeService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Đợt đóng góp tự nguyện cần có ngày bắt đầu và ngày kết thúc");
+        verify(feeRepository, never()).save(any());
     }
 
     @Test
