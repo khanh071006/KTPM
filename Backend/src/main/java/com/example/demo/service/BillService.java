@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.demo.dto.BillDTO;
 import com.example.demo.enums.BillStatus;
 import com.example.demo.enums.BillType;
+import com.example.demo.exception.BusinessException;
 import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.repository.BillRepository;
 import com.example.demo.repository.ResidentRepository;
@@ -318,6 +319,24 @@ public class BillService {
         return bill;
     }
 
+    /**
+     * Kiểm tra trước khi sửa hóa đơn ở màn hóa đơn cũ.
+     * Hóa đơn đã nộp không được sửa vì số tiền phải khớp với phiếu thu;
+     * hóa đơn sinh từ khoản thu không được đổi căn hộ hoặc loại hóa đơn.
+     */
+    public void checkEditable(Bill current, BillDTO changes) {
+        if (current.isPaid()) {
+            throw new BusinessException(current.getFeeId() != null
+                    ? "Hóa đơn đã nộp, không thể sửa. Nếu ghi nhận nhầm, hãy hủy phiếu thu ở màn Thu phí trước"
+                    : "Hóa đơn đã nộp, không thể sửa");
+        }
+        if (current.getFeeId() != null
+                && (!Objects.equals(current.getApartmentNumber(), changes.getApartmentNumber())
+                    || current.getBillType() != changes.getBillType())) {
+            throw new BusinessException("Hóa đơn tạo từ khoản thu không được đổi căn hộ hoặc loại hóa đơn");
+        }
+    }
+
     @Transactional
     public void updateBill(Bill bill) {
         billRepository.updateBill(bill.getId(), bill.getApartmentNumber(), bill.getBillType(), bill.getAmount(), bill.getDueDate(), bill.getDescription(), bill.getStatus());
@@ -327,6 +346,11 @@ public class BillService {
     public void deleteBill(Long id) {
         Bill bill = billRepository.findById(id).orElse(null);
         if (bill != null) {
+            if (bill.isPaid()) {
+                throw new BusinessException(bill.getFeeId() != null
+                        ? "Hóa đơn đã nộp, không thể xóa. Nếu ghi nhận nhầm, hãy hủy phiếu thu ở màn Thu phí trước"
+                        : "Hóa đơn đã nộp, không thể xóa");
+            }
             Apartment apartment = apartmentRepository.findByApartmentNumber(bill.getApartmentNumber());
             if (apartment != null) {
                 Set<Long> billIds = apartment.getBillIds();
@@ -465,14 +489,18 @@ public class BillService {
     @Transactional
     public Bill confirmPayment(Long billId, String username, boolean isAdmin) {
         if (!isAdmin) {
-            throw new RuntimeException("Chỉ admin mới có quyền xác nhận thanh toán thủ công");
+            throw new BusinessException("Chỉ admin mới có quyền xác nhận thanh toán thủ công");
         }
         
         Bill bill = billRepository.findById(billId)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy hóa đơn"));
+            .orElseThrow(() -> new BusinessException("Không tìm thấy hóa đơn"));
         
         if (bill.isPaid()) {
-            throw new RuntimeException("Hóa đơn đã được thanh toán");
+            throw new BusinessException("Hóa đơn đã được thanh toán");
+        }
+        // Hóa đơn khoản thu phải nộp qua màn Thu phí để luôn có phiếu thu, thống kê mới khớp
+        if (bill.getFeeId() != null) {
+            throw new BusinessException("Hóa đơn này thuộc khoản thu, hãy ghi nhận nộp tiền ở màn hình Thu phí để có phiếu thu");
         }
         
         // Kiểm tra trạng thái thanh toán thực tế trên SePay (maybe ko can thiet :))

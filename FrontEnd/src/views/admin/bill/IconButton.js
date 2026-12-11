@@ -20,13 +20,17 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
         return;
       }
 
-      await fetch(`${API_BASE_URL}/api/admin/bills/${row.id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/bills/${row.id}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
+
+      if (!response.ok) {
+        throw new Error((await response.text()) || 'An error occurred while deleting the bill.');
+      }
 
       setStatus('success');
       setTimeout(() => {
@@ -41,13 +45,13 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
         isClosable: true,
       });
     } catch (error) {
-      console.error('Error deleting user:', error);
+      console.error('Error deleting bill:', error);
       setStatus('idle');
       toast({
         title: 'Deletion failed!',
-        description: 'An error occurred while deleting the user.',
+        description: error.message,
         status: 'error',
-        duration: 2000,
+        duration: 4000,
         isClosable: true,
       });
     }
@@ -71,7 +75,7 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to confirm payment');
+        throw new Error((await response.text()) || 'An error occurred while confirming the payment.');
       }
 
       setVerifyStatus('success');
@@ -93,9 +97,9 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       setVerifyStatus('idle');
       toast({
         title: 'Confirmation failed!',
-        description: 'An error occurred while confirming the payment.',
+        description: error.message,
         status: 'error',
-        duration: 2000,
+        duration: 4000,
         isClosable: true,
       });
     } finally {
