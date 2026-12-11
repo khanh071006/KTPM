@@ -26,15 +26,17 @@ import navImage from 'assets/img/layout/Navbar.png';
 import { MdNotificationsNone, MdInfoOutline } from 'react-icons/md';
 import { IoMdMoon, IoMdSunny } from 'react-icons/io';
 import { FaEthereum } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '@chakra-ui/react';
-import routes from 'routes';
+import { adminRoutes, userRoutes } from 'routes';
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 export default function HeaderLinks(props) {
   const { secondary } = props;
   const { colorMode, toggleColorMode } = useColorMode();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const routes = pathname.startsWith('/user/') ? userRoutes : adminRoutes;
   const toast = useToast();
 
   // Chakra Color Mode

@@ -18,3 +18,13 @@ export async function updateFee(id, fee) {
 export async function deleteFee(id) {
   await api.delete(`/admin/fees/${id}`);
 }
+
+export async function getFeeConfig() {
+  const { data } = await api.get('/admin/fee-config');
+  return data;
+}
+
+export async function updateFeeConfig(values) {
+  const { data } = await api.put('/admin/fee-config', values);
+  return data;
+}
