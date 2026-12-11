@@ -279,6 +279,14 @@ public class BillService {
         bill.setDescription(message + apartment.getApartmentNumber());
         bill.setStatus(BillStatus.UNPAID);
         bill.setAmount((double) apartment.getArea() * fee);
+        saveNewBill(bill, apartment);
+    }
+
+    /**
+     * Lưu hóa đơn mới và làm các bước đi kèm như hóa đơn kiểu cũ: mã tham chiếu, mã QR,
+     * thông báo trong ứng dụng cho cư dân, gắn hóa đơn vào căn hộ.
+     */
+    public Bill saveNewBill(Bill bill, Apartment apartment) {
         billRepository.save(bill);
 
         // Gán mã tham chiếu và tạo mã QR
@@ -307,6 +315,7 @@ public class BillService {
             apartment.setBillIds(billIds);
             apartmentRepository.save(apartment);
         }
+        return bill;
     }
 
     @Transactional

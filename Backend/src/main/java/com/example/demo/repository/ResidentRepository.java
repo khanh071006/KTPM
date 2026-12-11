@@ -21,6 +21,15 @@ public interface ResidentRepository extends JpaRepository<Resident, Long> {
 
     boolean existsByEmail(String email);
 
+    Optional<Resident> findByCitizenId(String citizenId);
+
+    @Query("SELECT COUNT(r) > 0 FROM Resident r JOIN r.apartmentNumbers a " +
+            "WHERE a = :apartmentNumber " +
+            "AND (r.householdHead = true OR LOWER(TRIM(r.relationshipToHead)) = 'chủ hộ') " +
+            "AND (:excludeId IS NULL OR r.id <> :excludeId)")
+    boolean existsHeadInApartment(@Param("apartmentNumber") String apartmentNumber,
+                                  @Param("excludeId") Long excludeId);
+
     Optional<Resident> findById(Long Id);
 
     Set<Resident> findByIdIn(Set<Long> residentIds);

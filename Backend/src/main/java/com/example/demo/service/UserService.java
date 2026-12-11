@@ -14,7 +14,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.*;
 
 @Service
@@ -31,6 +32,8 @@ public class UserService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private ResidentService residentService;
 
 
 
@@ -49,10 +52,32 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         userRepository.save(user);
     }
+
     public void addUser(ManualUserDTO request) {
+        ResidentDTO checkDto = new ResidentDTO();
+        checkDto.setCitizenId(request.getCitizenId());
+        checkDto.setHouseholdHead(request.getHouseholdHead());
+        checkDto.setRelationshipToHead(request.getRelationshipToHead());
+        checkDto.setApartmentNumbers(request.getApartmentNumbers());
+        residentService.validateResidentRules(null, checkDto);
+
         Resident resident = new Resident();
         resident.setFullName(request.getFullName());
-        resident.setAge(request.getAge());
+        resident.setGender(request.getGender());
+        resident.setDateOfBirth(request.getDateOfBirth());
+        if (request.getDateOfBirth() != null) {
+            resident.setAge((long) Period.between(request.getDateOfBirth(), LocalDate.now()).getYears());
+        } else {
+            resident.setAge(request.getAge());
+        }
+        String citizenId = request.getCitizenId() != null ? request.getCitizenId().trim() : null;
+        resident.setCitizenId((citizenId != null && !citizenId.isEmpty()) ? citizenId : null);
+
+        String relationship = request.getRelationshipToHead() != null ? request.getRelationshipToHead().trim() : null;
+        boolean isHead = Boolean.TRUE.equals(request.getHouseholdHead())
+                || (relationship != null && "chủ hộ".equalsIgnoreCase(relationship));
+        resident.setHouseholdHead(isHead);
+        resident.setRelationshipToHead(isHead ? "Chủ hộ" : ((relationship != null && !relationship.isEmpty()) ? relationship : null));
         resident.setPhone(request.getPhone());
         resident.setEmail(request.getEmail());
         resident.setApartmentNumbers(request.getApartmentNumbers());
@@ -68,7 +93,6 @@ public class UserService {
 
         apartmentService.updateResident(resident);
     }
-
     public User save(User user) {
         return userRepository.save(user);
     }
