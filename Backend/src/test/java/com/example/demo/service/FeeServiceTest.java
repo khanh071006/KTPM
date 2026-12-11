@@ -167,4 +167,78 @@ class FeeServiceTest {
                 .hasMessageContaining("đã có hóa đơn");
         verify(feeRepository, never()).delete(any());
     }
+
+    // ---------- Khoản thu đã dùng thì không đổi loại / kỳ / cách tính ----------
+
+    private Fee usedFee() {
+        Fee fee = new Fee();
+        fee.setId(3L);
+        fee.setName("Phí vệ sinh");
+        fee.setFeeType(FeeType.MANDATORY);
+        fee.setCalculationMethod(CalculationMethod.FIXED);
+        fee.setUnitPrice(50_000L);
+        fee.setCycle(FeeCycle.MONTHLY);
+        fee.setDueDayOfMonth(15);
+        fee.setActive(true);
+        when(feeRepository.findById(3L)).thenReturn(Optional.of(fee));
+        return fee;
+    }
+
+    @Test
+    void cannotChangeMandatoryToVoluntaryOnceBilled() {
+        usedFee();
+        when(billRepository.existsByFeeId(3L)).thenReturn(true);
+        request.setFeeType(FeeType.VOLUNTARY);
+
+        assertThatThrownBy(() -> feeService.update(3L, request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Khoản thu \"Phí vệ sinh\" đã có hóa đơn hoặc khoản nộp nên không đổi được "
+                        + "loại khoản thu (bắt buộc → tự nguyện). Nếu cần, hãy ngừng áp dụng khoản này và tạo khoản thu mới");
+        verify(feeRepository, never()).save(any());
+    }
+
+    @Test
+    void cannotChangeCycleOrMethodOnceItHasPayments() {
+        usedFee();
+        when(billRepository.existsByFeeId(3L)).thenReturn(false);
+        when(paymentRepository.existsByFeeId(3L)).thenReturn(true);
+        request.setCycle(FeeCycle.ONE_TIME);
+        request.setCalculationMethod(CalculationMethod.PER_M2);
+
+        assertThatThrownBy(() -> feeService.update(3L, request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("kỳ thu (hằng tháng → một lần), cách tính (cố định → theo m²)");
+    }
+
+    @Test
+    void usedFeeCanStillChangePriceNameAndStatus() {
+        usedFee();
+        when(feeRepository.save(any(Fee.class))).thenAnswer(inv -> inv.getArgument(0));
+        request.setName("Phí vệ sinh 2027");
+        request.setUnitPrice(60_000L);
+        request.setActive(false);
+
+        Fee saved = feeService.update(3L, request);
+
+        assertThat(saved.getUnitPrice()).isEqualTo(60_000L);
+        assertThat(saved.isActive()).isFalse();
+        verify(billRepository, never()).existsByFeeId(any());
+    }
+
+    @Test
+    void unusedFeeCanChangeTypeAndCycle() {
+        usedFee();
+        when(billRepository.existsByFeeId(3L)).thenReturn(false);
+        when(paymentRepository.existsByFeeId(3L)).thenReturn(false);
+        when(feeRepository.save(any(Fee.class))).thenAnswer(inv -> inv.getArgument(0));
+        request.setFeeType(FeeType.VOLUNTARY);
+        request.setCalculationMethod(CalculationMethod.FREE_AMOUNT);
+        request.setUnitPrice(null);
+        request.setCycle(FeeCycle.ONE_TIME);
+
+        Fee saved = feeService.update(3L, request);
+
+        assertThat(saved.getFeeType()).isEqualTo(FeeType.VOLUNTARY);
+        assertThat(saved.getCycle()).isEqualTo(FeeCycle.ONE_TIME);
+    }
 }
