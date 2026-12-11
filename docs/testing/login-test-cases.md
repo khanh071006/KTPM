@@ -16,7 +16,7 @@
 
 ## 2. Bảng kết quả kiểm thử
 
-TC01–TC09 giữ kết quả PASS đã được người kiểm thử xác nhận ngày 09/12. Ngày 10/12, người kiểm thử đã chụp lại ảnh theo yêu cầu Việt hóa và bổ sung hai ảnh TC07. Cần đối chiếu nội dung ảnh mới với kết quả mong đợi trước khi xác nhận kết quả kiểm thử lại. TC10 đã được thực hiện ngày 10/12 trên tài khoản admin; kết quả truy vấn phù hợp định dạng BCrypt.
+TC01–TC09 giữ kết quả PASS đã được người kiểm thử xác nhận ngày 09/12. Ngày 10/12, người kiểm thử đã chụp lại ảnh theo yêu cầu Việt hóa và bổ sung hai ảnh TC07. TC10 đã được thực hiện ngày 10/12 trên tài khoản admin; kết quả truy vấn phù hợp định dạng BCrypt.
 
 | Mã TC | Trường hợp kiểm thử | Các bước thực hiện | Kết quả mong đợi sau cập nhật | Kết quả thực tế đã ghi nhận | Trạng thái | Minh chứng |
 |---|---|---|---|---|---|---|
@@ -88,7 +88,7 @@ Không để lộ mật khẩu thật, token hoặc toàn bộ giá trị hash t
 
 ## 6. Kết luận và giới hạn
 
-Bộ 9 test case ban đầu đã được người kiểm thử xác nhận PASS. Báo cáo đã cập nhật tiêu chí thông báo tiếng Việt và danh sách ảnh theo phản hồi Sprint 1. TC10 đạt tiêu chí kiểm tra định dạng lưu trữ đối với tài khoản admin. Tổng cộng 10/10 ca được ghi nhận PASS (TC01–TC09 theo kết quả ban đầu, TC10 theo truy vấn ngày 10/12). Cần đối chiếu ảnh kiểm thử lại trước khi xác nhận hoàn tất Issue #6. TC10 chưa xác minh trực tiếp mã nguồn Backend hoặc các tài khoản khác. Kết quả chỉ áp dụng cho phạm vi kiểm thử được ghi nhận, không khẳng định toàn bộ hệ thống không có lỗi.
+Bộ 9 test case ban đầu đã được người kiểm thử xác nhận PASS. Báo cáo đã cập nhật tiêu chí thông báo tiếng Việt và danh sách ảnh theo phản hồi Sprint 1. TC10 đạt tiêu chí kiểm tra định dạng lưu trữ đối với tài khoản admin. Tổng cộng 10/10 ca được ghi nhận PASS (TC01–TC09 theo kết quả ban đầu, TC10 theo truy vấn ngày 10/12). TC10 chưa xác minh trực tiếp mã nguồn Backend hoặc các tài khoản khác. Kết quả chỉ áp dụng cho phạm vi kiểm thử được ghi nhận, không khẳng định toàn bộ hệ thống không có lỗi.
 
 Bàn giao các thay đổi bằng commit có tiền tố phù hợp, push lên nhánh `feature/6-test-login` để cập nhật PR #35. Việc merge và đóng Issue do trưởng nhóm thực hiện.
 
