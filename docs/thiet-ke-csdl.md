@@ -159,7 +159,9 @@ Giá trị `bill_type` của hóa đơn sinh từ khoản thu (giữ nguyên enu
 | Phí quản lý (`system_fee = MANAGEMENT`) | `FIXED_COST`   |
 | Các khoản bắt buộc khác                | `OTHER`        |
 
-Hạn nộp (`due_date`): ngày `due_day_of_month` của tháng thuộc kỳ (khoản hằng tháng) hoặc `end_date` (khoản một đợt). Hóa đơn phí dịch vụ / phí quản lý tạo khi căn hộ có cư dân đầu tiên cũng gắn `fee_id` + kỳ tháng hiện tại, nên lần sinh hàng loạt cùng kỳ sẽ bỏ qua căn hộ đó.
+Hạn nộp (`due_date`): ngày `due_day_of_month` của tháng thuộc kỳ (khoản hằng tháng) hoặc `end_date` (khoản một đợt). Nếu ngày đó đã qua lúc tạo hóa đơn (tạo muộn trong tháng hoặc tạo bù kỳ trước) thì hạn nộp là **hôm nay + 10 ngày**, để hóa đơn không bị quá hạn ngay khi vừa tạo. Hóa đơn phí dịch vụ / phí quản lý tạo khi căn hộ có cư dân đầu tiên cũng gắn `fee_id` + kỳ tháng hiện tại, nên lần sinh hàng loạt cùng kỳ sẽ bỏ qua căn hộ đó.
+
+Kỳ thu khi sinh hàng loạt (khoản hằng tháng): không gửi `period` thì lấy tháng hiện tại; kỳ phải nằm trong khoảng **3 tháng trước đến 1 tháng sau** tháng hiện tại (tạo bù / tạo trước) và trong `start_date` – `end_date` của khoản thu. Khoản một đợt luôn dùng kỳ `ONCE`.
 
 ### 3.3 `payments` – Khoản tiền nộp (MỚI) · lớp `Payment`
 
