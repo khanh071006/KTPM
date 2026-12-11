@@ -10,12 +10,11 @@ import com.example.demo.repository.FeeRepository;
 import com.example.demo.repository.ResidentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -37,13 +36,29 @@ public class UnpaidHouseholdController {
             @RequestParam(required = false) Long feeId,
             @RequestParam(required = false) String period) {
 
+        String targetPeriod = null;
+        if (period != null && !period.isBlank()) {
+            targetPeriod = period.trim();
+            if (!"ONCE".equalsIgnoreCase(targetPeriod)) {
+                if (!targetPeriod.matches("\\d{4}-\\d{2}")) {
+                    throw new IllegalArgumentException("Kỳ thu không hợp lệ. Định dạng đúng là yyyy-MM (ví dụ: 2026-12) hoặc ONCE.");
+                }
+                try {
+                    YearMonth.parse(targetPeriod);
+                } catch (DateTimeParseException e) {
+                    throw new IllegalArgumentException("Tháng trong kỳ thu không hợp lệ (chỉ nhận từ 01 đến 12).");
+                }
+            } else {
+                targetPeriod = "ONCE";
+            }
+        }
+
         List<Bill> bills = billRepository.findFeeBills(BillStatus.UNPAID, feeId, null);
 
-        if (period != null && !period.isBlank()) {
-            String target = period.trim();
+        if (targetPeriod != null) {
+            String finalTarget = targetPeriod;
             bills = bills.stream()
-                    .filter(b -> target.equals(b.getBillingPeriod())
-                            || (b.getDueDate() != null && YearMonth.from(b.getDueDate()).toString().equals(target)))
+                    .filter(b -> finalTarget.equals(b.getBillingPeriod()))
                     .toList();
         }
 
@@ -84,5 +99,15 @@ public class UnpaidHouseholdController {
         }
 
         return ResponseEntity.ok(result);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<?> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<?> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", "Tham số '" + ex.getName() + "' không đúng định dạng số."));
     }
 }

@@ -29,11 +29,9 @@ import {
   Tr,
   useToast,
 } from '@chakra-ui/react';
-import axios from 'axios';
 import { useEffect, useState } from 'react';
+import api from '../../../services/apiConfig';
 import { listFees } from '../../../services/feesApi';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
 
 function formatMoney(value) {
   return `${Number(value || 0).toLocaleString('vi-VN')} đ`;
@@ -56,15 +54,11 @@ export default function UnpaidHouseholds() {
     setLoading(true);
     setError('');
     try {
-      const token = localStorage.getItem('token');
       const params = {};
       if (selectedFeeId) params.feeId = selectedFeeId;
       if (selectedPeriod && selectedPeriod.trim()) params.period = selectedPeriod.trim();
 
-      const res = await axios.get(`${API_BASE_URL}/api/admin/unpaid-households`, {
-        params,
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await api.get('/admin/unpaid-households', { params });
       setRows(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       setError(err.response?.data?.message || 'Không tải được danh sách hộ chưa nộp.');
@@ -145,20 +139,10 @@ export default function UnpaidHouseholds() {
 
     setSending(true);
     try {
-      const token = localStorage.getItem('token');
-      await axios.post(
-        `${API_BASE_URL}/api/admin/send-noti`,
-        {
+      await api.post('/admin/send-noti', {
           residentIds: notiModal.residentIds,
           message: message.trim(),
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+      });
 
       toast({
         title: 'Thành công',
