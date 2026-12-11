@@ -19,6 +19,7 @@ import {
   MdNotifications,
   MdExplore,
   MdLocationCity,
+  MdTune,
 } from 'react-icons/md';
 
 // Admin, user Imports
@@ -35,6 +36,7 @@ import VerifyForgotSignUpCentered from 'views/auth/verifyForgot';
 import AdminApartment from 'views/admin/apartment';
 import FeeList from 'views/admin/fees';
 import RecordPayment from 'views/admin/payments';
+import FeeConfig from 'views/admin/feeConfig';
 import UserTable from 'views/admin/user';
 import UserHomePage from 'views/user/homepage';
 import AdminHomePage from 'views/admin/homepage';
@@ -89,6 +91,13 @@ export const adminRoutes = [
     path: '/payments',
     icon: <Icon as={MdPayment} width="20px" height="20px" color="inherit" />,
     component: <RecordPayment />,
+  },
+  {
+    name: 'Cấu hình đơn giá',
+    layout: '/admin',
+    path: '/fee-config',
+    icon: <Icon as={MdTune} width="20px" height="20px" color="inherit" />,
+    component: <FeeConfig />,
   },
   {
     name: 'Bill Management',

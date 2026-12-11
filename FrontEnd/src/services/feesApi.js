@@ -31,4 +31,14 @@ export async function deactivateFee(id) {
     dueDayOfMonth, startDate, endDate, description,
     active: false,
   });
+}
+
+export async function getFeeConfig() {
+  const { data } = await api.get('/admin/fee-config');
+  return data;
+}
+
+export async function updateFeeConfig(values) {
+  const { data } = await api.put('/admin/fee-config', values);
+  return data;
 }
