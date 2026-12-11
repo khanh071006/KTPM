@@ -1,0 +1,88 @@
+package com.example.demo.service;
+
+import com.example.demo.dto.ResidentChangeRequest;
+import com.example.demo.dto.ResidentChangeResponse;
+import com.example.demo.entity.Resident;
+import com.example.demo.entity.ResidentChange;
+import com.example.demo.enums.ResidentChangeType;
+import com.example.demo.repository.ApartmentRepository;
+import com.example.demo.repository.ResidentChangeRepository;
+import com.example.demo.repository.ResidentRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+public class ResidentChangeService {
+
+    @Autowired
+    private ResidentChangeRepository residentChangeRepository;
+
+    @Autowired
+    private ResidentRepository residentRepository;
+
+    @Autowired
+    private ApartmentRepository apartmentRepository;
+
+    public ResidentChangeResponse create(ResidentChangeRequest request, String createdBy) {
+        Resident resident = residentRepository.findById(request.getResidentId())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy cư dân"));
+
+        String aptNumber = request.getApartmentNumber().trim();
+        if (apartmentRepository.findByApartmentNumber(aptNumber) == null) {
+            throw new IllegalArgumentException("Không tìm thấy căn hộ " + aptNumber);
+        }
+
+        ResidentChangeType type = request.getChangeType();
+        if ((type == ResidentChangeType.TEMPORARY_RESIDENCE || type == ResidentChangeType.TEMPORARY_ABSENCE)
+                && request.getEndDate() == null) {
+            throw new IllegalArgumentException("Tạm trú / tạm vắng bắt buộc phải có ngày kết thúc");
+        }
+
+        if (request.getEndDate() != null && request.getEndDate().isBefore(request.getStartDate())) {
+            throw new IllegalArgumentException("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu");
+        }
+
+        ResidentChange entity = new ResidentChange();
+        entity.setResidentId(resident.getId());
+        entity.setApartmentNumber(aptNumber);
+        entity.setChangeType(type);
+        entity.setStartDate(request.getStartDate());
+        entity.setEndDate(request.getEndDate());
+        entity.setReason(request.getReason() != null ? request.getReason().trim() : null);
+        entity.setCreatedBy(createdBy != null && !createdBy.isBlank() ? createdBy : "admin");
+
+        ResidentChange saved = residentChangeRepository.save(entity);
+        return toResponse(saved, resident.getFullName());
+    }
+
+    public List<ResidentChangeResponse> getHistory(Long residentId, String apartmentNumber, ResidentChangeType changeType) {
+        String apt = (apartmentNumber != null && !apartmentNumber.isBlank()) ? apartmentNumber.trim() : null;
+        List<ResidentChange> list = residentChangeRepository.search(residentId, apt, changeType);
+
+        Map<Long, String> residentNames = residentRepository.findAll().stream()
+                .collect(Collectors.toMap(Resident::getId, Resident::getFullName, (a, b) -> a));
+
+        return list.stream()
+                .map(rc -> toResponse(rc, residentNames.getOrDefault(rc.getResidentId(), "Cư dân #" + rc.getResidentId())))
+                .toList();
+    }
+
+    private ResidentChangeResponse toResponse(ResidentChange rc, String residentName) {
+        return new ResidentChangeResponse(
+                rc.getId(),
+                rc.getResidentId(),
+                residentName,
+                rc.getApartmentNumber(),
+                rc.getChangeType(),
+                rc.getStartDate(),
+                rc.getEndDate(),
+                rc.getReason(),
+                rc.getCreatedBy(),
+                rc.getCreatedAt()
+        );
+    }
+}
