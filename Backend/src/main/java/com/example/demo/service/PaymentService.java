@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.HashSet;
@@ -61,6 +63,12 @@ public class PaymentService {
             throw new BusinessException("Số tiền nộp phải bằng số tiền hóa đơn: "
                     + FeeRules.money(Math.round(bill.getAmount())) + " đ");
         }
+        LocalDate earliest = earliestPaidDate(bill);
+        if (earliest != null && request.getPaidDate().isBefore(earliest)) {
+            throw new BusinessException("Ngày nộp không được trước ngày " + earliest.format(DATE_LABEL)
+                    + (bill.getBillingPeriod() != null && isMonthPeriod(bill.getBillingPeriod())
+                        ? " (ngày đầu kỳ thu của hóa đơn)" : " (ngày lập hóa đơn)"));
+        }
 
         Payment payment = new Payment();
         payment.setFeeId(bill.getFeeId());
@@ -76,6 +84,23 @@ public class PaymentService {
         bill.markAsPaid();
         billRepository.save(bill);
         return toResponse(payment, bill, feeNames(List.of(bill.getFeeId())));
+    }
+
+    /** Ngày nộp sớm nhất: ngày đầu kỳ thu (yyyy-MM), khoản thu một lần thì lấy ngày lập hóa đơn. */
+    static LocalDate earliestPaidDate(Bill bill) {
+        if (bill.getBillingPeriod() != null && isMonthPeriod(bill.getBillingPeriod())) {
+            return YearMonth.parse(bill.getBillingPeriod()).atDay(1);
+        }
+        return bill.getCreatedAt() == null ? null : bill.getCreatedAt().toLocalDate();
+    }
+
+    private static boolean isMonthPeriod(String period) {
+        try {
+            YearMonth.parse(period);
+            return true;
+        } catch (DateTimeParseException e) {
+            return false;
+        }
     }
 
     /** Hủy phiếu thu nhập nhầm: xóa khoản nộp và trả hóa đơn về Chưa nộp. */

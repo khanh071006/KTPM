@@ -104,7 +104,7 @@ export default function GeneralInformation(props) {
         // Xử lý khi đổi mật khẩu thành công
         console.log("Password changed successfully:", responseData.message);
         toast({
-          title: 'Changing Password Successful!',
+          title: 'Đã đổi mật khẩu',
           status: 'success',
           duration: 4000,
           isClosable: true,
@@ -136,13 +136,13 @@ export default function GeneralInformation(props) {
         fontSize='2xl'
         mt='10px'
         mb='4px'>
-        Your Information
+        Thông tin cá nhân
       </Text>
       <SimpleGrid columns='2' gap='20px'>
-          <Information boxShadow={cardShadow} title='Full Name' value={user.fullName} />
+          <Information boxShadow={cardShadow} title='Họ và tên' value={user.fullName} />
           <Information boxShadow={cardShadow} title='Email' value={user.email} />
-          <Information boxShadow={cardShadow} title='Phone' value={user.phone} />
-          <Information boxShadow={cardShadow} title='Age' value={user.age} />
+          <Information boxShadow={cardShadow} title='Số điện thoại' value={user.phone} />
+          <Information boxShadow={cardShadow} title='Tuổi' value={user.age} />
           <Button
                   variant="darkBrand"
                   color="white"
@@ -156,7 +156,7 @@ export default function GeneralInformation(props) {
                     setMode('create');
                   }}
                 >
-                  Change password
+                  Đổi mật khẩu
                 </Button>
       </SimpleGrid>
               <ChangePassModal

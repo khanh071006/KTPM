@@ -32,8 +32,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       }, 1000); // 1s sau mới xóa hàng
 
       toast({
-        title: 'Apartment deleted',
-        description: `Apartment with ID: ${row.id} has been deleted successfully.`,
+        title: 'Đã xóa căn hộ',
+        description: `Đã xóa căn hộ ${row.id}.`,
         status: 'success',
         duration: 500,
         isClosable: true,
@@ -42,8 +42,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       console.error('Error deleting user:', error);
       setStatus('idle'); // Trả lại icon Delete nếu lỗi
       toast({
-        title: 'Deletion failed!',
-        description: 'An error occurred while deleting the user.',
+        title: 'Không thể xóa',
+        description: 'Có lỗi khi xóa dữ liệu.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -54,14 +54,14 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
   return (
     <Flex>
       <IconButton
-        aria-label="View User"
+        aria-label="Xem chi tiết"
         icon={<Icon as={MdVisibility} w="24px" h="24px" color="black.600" />}
         size="sm"
         variant="ghost"
         onClick={() => handleView(row.id)}
       />
       <IconButton
-        aria-label="Edit User"
+        aria-label="Chỉnh sửa"
         icon={<Icon as={MdEdit} w="24px" h="24px" color="blue.500" />}
         size="sm"
         variant="ghost"
@@ -77,7 +77,7 @@ const columnsDataIcon = ({ setData, toast, handleEdit, handleView }) => {
       id: 'actions',
       header: () => (
         <Text fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">
-          Options
+          Tùy chọn
         </Text>
       ),
       cell: (info) => (

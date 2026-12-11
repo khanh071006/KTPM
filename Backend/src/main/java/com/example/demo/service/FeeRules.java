@@ -15,6 +15,13 @@ public final class FeeRules {
     public static final long DEFAULT_MANAGEMENT_FEE = 7_000L;
     public static final int DEFAULT_DUE_DAY = 10;
 
+    /** Kỳ được tạo hóa đơn: từ 3 tháng trước (tạo bù) đến tháng sau (tạo trước) so với tháng hiện tại. */
+    public static final int BILLING_MONTHS_BACK = 3;
+    public static final int BILLING_MONTHS_AHEAD = 1;
+
+    /** Số ngày cho hộ nộp khi hóa đơn được tạo mà hạn nộp thường lệ đã qua (hoặc khi cư dân mới chuyển vào). */
+    public static final int LATE_BILL_DUE_DAYS = 10;
+
     private FeeRules() {
     }
 

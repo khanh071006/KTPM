@@ -47,7 +47,6 @@ import {
 import { HSeparator } from 'components/separator/Separator';
 import DefaultAuth from 'layouts/auth/Default';
 // Assets
-import illustration from 'assets/img/auth/auth.png';
 import { FcGoogle } from 'react-icons/fc';
 import { MdOutlineRemoveRedEye } from 'react-icons/md';
 import { RiEyeCloseLine } from 'react-icons/ri';
@@ -106,106 +105,67 @@ function SignIn() {
   };
 
   const handleSend = async () => {
-    const requestBody = { otp: OTP }; // Create a JSON object containing the OTP
-  
-    console.log('Data sent to backend:', JSON.stringify(requestBody, null, 2)); // ✅ Log the sent data
-  
     try {
-      const resendResponse = await fetch(`${API_BASE_URL}/api/auth/verify-otp`, {
+      const response = await fetch(`${API_BASE_URL}/api/auth/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // Ensure session is sent
-        body: JSON.stringify(requestBody), // ✅ Send OTP to the server
+        credentials: 'include',
+        body: JSON.stringify({ otp: OTP }),
       });
-  
-      const resendData = await resendResponse.json();
-      
-      if (resendData.message === 'Xác thực thành công!') {
-        toast({
-          title: 'Registration Successful!',
-          status: 'success',
-          duration: 1000,
-          isClosable: true,
-        });
-  
-        localStorage.clear();
-        setTimeout(() => {
-          navigate('/auth/sign-in');
-        }, 2000);
-      }else if (resendData.message === 'Phiên đăng ký đã hết hạn!') {
-        toast({
-            title: 'Verification Failed!',
-            description: 'Session is outdated',
-            status: 'error',
-            duration: 2000,
-            isClosable: true,
-          });
-  
-        localStorage.clear();
-        setTimeout(() => {
-          navigate('/auth/sign-up');
-        }, 2000);
-      }
-      else if (resendData.message === 'OTP không đúng. Vui lòng thử lại!!') {
-        toast({
-            title: 'Verification Failed!',
-            description: 'OTP is wrong. Please try again!',
-            status: 'error',
-            duration: 2000,
-            isClosable: true,
-          });
-  
-      }
-       else {
-        toast({
-          title: 'Verification Failed!',
-          description: 'Session is outdated',
-          status: 'error',
-          duration: 2000,
-          isClosable: true,
-        });
+      const data = await response.json();
 
-          
+      if (response.ok) {
+        toast({ title: 'Đăng ký thành công', status: 'success', duration: 2000, isClosable: true });
         localStorage.clear();
-        setTimeout(() => {
-          navigate('/auth/sign-up');
-        }, 2000);
+        setTimeout(() => navigate('/auth/sign-in'), 2000);
+        return;
       }
-    } catch (error) {
-      console.error('Error sending OTP:', error);
+
+      const expired = data.message === 'Phiên đăng ký đã hết hạn!';
       toast({
-        title: 'Connection Error!',
-        description: 'Please try again later.',
+        title: 'Không thể xác minh mã OTP',
+        description: expired
+          ? 'Phiên đăng ký đã hết hạn. Vui lòng đăng ký lại.'
+          : data.message === 'OTP không đúng. Vui lòng thử lại!'
+            ? 'Mã OTP không đúng. Vui lòng thử lại.'
+            : 'Vui lòng thử lại.',
         status: 'error',
         duration: 2000,
         isClosable: true,
-
       });
+      if (expired) {
+        localStorage.clear();
+        setTimeout(() => navigate('/auth/sign-up'), 2000);
+      }
+    } catch (error) {
+      console.error('OTP verification error:', error);
+      toast({ title: 'Không thể kết nối đến máy chủ', description: 'Vui lòng thử lại.', status: 'error', isClosable: true });
     }
   };
+
   const handleResend = async () => {
-    const resendResponse = await fetch(
-      `${API_BASE_URL}/api/auth/resend-otp`,
-      {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/resend-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // Đảm bảo session được gửi đi
-      },
-    );
-    const resendData = await resendResponse.json();
-    if (resendData.message === 'OTP đã được gửi lại!') {
-      toast({
-        title: 'Registration Successful!',
-        status: 'success',
-        duration: 1000,
-        isClosable: true,
+        credentials: 'include',
       });
+
+      if (!response.ok) {
+        toast({ title: 'Không gửi lại được mã OTP', description: 'Vui lòng thử lại hoặc đăng ký lại nếu phiên đã hết hạn.', status: 'error', isClosable: true });
+        return;
+      }
+
+      toast({ title: 'Đã gửi lại mã OTP', status: 'success', isClosable: true });
       setOtpTimer(240);
+    } catch (error) {
+      console.error('OTP resend error:', error);
+      toast({ title: 'Không thể kết nối đến máy chủ', description: 'Vui lòng thử lại.', status: 'error', isClosable: true });
     }
   };
 
   return (
-    <DefaultAuth illustrationBackground={illustration} image={illustration}>
+    <DefaultAuth>
       <Flex
         maxW={{ base: '100%', md: 'max-content' }}
         w="100%"
@@ -221,7 +181,7 @@ function SignIn() {
       >
         <Box me="auto">
           <Heading color={textColor} fontSize="36px" mb="10px">
-            OTP Verification
+            Xác minh đăng ký
           </Heading>
           <Text
             mb="36px"
@@ -230,7 +190,7 @@ function SignIn() {
             fontWeight="400"
             fontSize="md"
           >
-            Enter the OPT from your email to sign up!
+            Nhập mã OTP đã gửi đến email để hoàn tất đăng ký.
           </Text>
         </Box>
         <Flex
@@ -245,20 +205,20 @@ function SignIn() {
           mb={{ base: '20px', md: 'auto' }}
         >
           <FormControl>
-            <FormLabel
+            <FormLabel htmlFor="verify-otp"
               ms="4px"
               fontSize="sm"
               fontWeight="500"
               color={textColor}
               display="flex"
             >
-              OTP Code<Text color={brandStars}>*</Text>
+              Mã OTP<Text color={brandStars}>*</Text>
             </FormLabel>
             <InputGroup size="md">
-              <Input
+              <Input id="verify-otp"
                 isRequired={true}
                 fontSize="sm"
-                placeholder="Min. 6 characters"
+                placeholder="Nhập mã gồm 6 chữ số"
                 mb="24px"
                 size="lg"
                 type={show ? 'text' : 'password'}
@@ -278,7 +238,7 @@ function SignIn() {
             <Flex justifyContent="space-between" align="center" mb="24px">
               <FormControl display="flex" alignItems="center">
                 <Text color="red.500" fontSize="sm" fontWeight="500">
-                  OTP expires in: {formatTime(otpTimer)}
+                  Thời gian còn lại {formatTime(otpTimer)}
                 </Text>
               </FormControl>
               <Text
@@ -290,7 +250,7 @@ function SignIn() {
                 onClick={handleResend} // ✅ Đặt onClick đúng chỗ
                 cursor="pointer" // Thêm hiệu ứng chuột
               >
-                Resend OTP code?
+                Gửi lại mã OTP
               </Text>
             </Flex>
             <Button
@@ -302,7 +262,7 @@ function SignIn() {
               mb="24px"
               onClick={handleSend}
             >
-              Submit
+              Xác minh
             </Button>
           </FormControl>
           <Flex
@@ -313,7 +273,7 @@ function SignIn() {
             mt="0px"
           >
             <Text color={textColorDetails} fontWeight="400" fontSize="14px">
-              Not registered yet?
+              Chưa có tài khoản?
               <NavLink to="/auth/sign-up">
                 <Text
                   color={textColorBrand}
@@ -321,7 +281,7 @@ function SignIn() {
                   ms="5px"
                   fontWeight="500"
                 >
-                  Create an Account
+                  Tạo tài khoản
                 </Text>
               </NavLink>
             </Text>

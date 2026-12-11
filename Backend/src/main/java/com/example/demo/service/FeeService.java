@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -69,6 +70,7 @@ public class FeeService {
         if (fee.getSystemFee() != null) {
             checkSystemFeeShape(fee, request);
         }
+        checkLockedOnceUsed(fee, request);
         validate(request, fee);
 
         apply(fee, request);
@@ -114,6 +116,10 @@ public class FeeService {
         }
         if (mandatory && request.getCycle() == FeeCycle.ONE_TIME && request.getEndDate() == null) {
             throw new BusinessException("Vui lòng nhập hạn nộp");
+        }
+
+        if (!mandatory && (request.getStartDate() == null || request.getEndDate() == null)) {
+            throw new BusinessException("Đợt đóng góp tự nguyện cần có ngày bắt đầu và ngày kết thúc");
         }
 
         LocalDate start = request.getStartDate();
@@ -211,6 +217,50 @@ public class FeeService {
             throw new BusinessException("Khoản thu hệ thống \"" + fee.getName()
                     + "\" luôn là khoản bắt buộc, tính theo m² và thu hằng tháng");
         }
+    }
+
+    /**
+     * Khoản thu đã có hóa đơn hoặc khoản nộp thì không được đổi loại, kỳ thu, cách tính:
+     * các hóa đơn / khoản nộp cũ được tạo theo những thuộc tính này, đổi đi thì số liệu thống kê không còn đúng.
+     */
+    private void checkLockedOnceUsed(Fee fee, FeeRequest request) {
+        List<String> changes = new ArrayList<>();
+        if (fee.getFeeType() != request.getFeeType()) {
+            changes.add("loại khoản thu (" + label(fee.getFeeType()) + " → " + label(request.getFeeType()) + ")");
+        }
+        if (fee.getCycle() != request.getCycle()) {
+            changes.add("kỳ thu (" + label(fee.getCycle()) + " → " + label(request.getCycle()) + ")");
+        }
+        if (fee.getCalculationMethod() != request.getCalculationMethod()) {
+            changes.add("cách tính (" + label(fee.getCalculationMethod()) + " → "
+                    + label(request.getCalculationMethod()) + ")");
+        }
+        if (changes.isEmpty()) {
+            return;
+        }
+        if (billRepository.existsByFeeId(fee.getId()) || paymentRepository.existsByFeeId(fee.getId())) {
+            throw new BusinessException("Khoản thu \"" + fee.getName() + "\" đã có hóa đơn hoặc khoản nộp nên không đổi được "
+                    + String.join(", ", changes) + ". Nếu cần, hãy ngừng áp dụng khoản này và tạo khoản thu mới");
+        }
+    }
+
+    private static String label(FeeType type) {
+        if (type == null) return "trống";
+        return type == FeeType.MANDATORY ? "bắt buộc" : "tự nguyện";
+    }
+
+    private static String label(FeeCycle cycle) {
+        if (cycle == null) return "trống";
+        return cycle == FeeCycle.MONTHLY ? "hằng tháng" : "một lần";
+    }
+
+    private static String label(CalculationMethod method) {
+        if (method == null) return "trống";
+        return switch (method) {
+            case PER_M2 -> "theo m²";
+            case FIXED -> "cố định";
+            case FREE_AMOUNT -> "hộ tự nhập số tiền";
+        };
     }
 
     /** Kiểm tra khung giá: phí dịch vụ 2.500–16.500, phí quản lý tối thiểu 7.000 (đ/m²/tháng). */

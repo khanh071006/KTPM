@@ -1,3 +1,4 @@
+import { displayLabel } from "variables/displayLabels";
 import {
     Modal,
     ModalOverlay,
@@ -33,19 +34,19 @@ import {
       <Modal isOpen={isOpen} onClose={onClose} size="6xl">
         <ModalOverlay />
         <ModalContent>
-          <ModalHeader>Your Resident List</ModalHeader>
-          <ModalCloseButton />
+          <ModalHeader>Danh sách cư dân</ModalHeader>
+          <ModalCloseButton aria-label="Đóng" />
           <ModalBody>
             <Table variant="simple">
               <Thead>
                 <Tr>
                     <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">ID</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Full Name</Th>
+                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Họ và tên</Th>
                     <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Email</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Phone</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Age</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Gender</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Apartment</Th>
+                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Số điện thoại</Th>
+                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Tuổi</Th>
+                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Giới tính</Th>
+                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Căn hộ</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -55,8 +56,8 @@ import {
                     <Td color={textColor} fontSize="sm" fontWeight="700">{user.fullName}</Td>
                     <Td color={textColor} fontSize="sm" fontWeight="700">{user.email}</Td>
                     <Td color={textColor} fontSize="sm" fontWeight="700">{user.phone}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.age || "N/A"}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.gender || "N/A"}</Td>
+                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.age || "—"}</Td>
+                    <Td color={textColor} fontSize="sm" fontWeight="700">{displayLabel(user.gender)}</Td>
                     <Td color={textColor} fontSize="sm" fontWeight="700">{user.apartmentNumbers.join(", ")}</Td>
                   </Tr>
                 ))}
@@ -67,12 +68,12 @@ import {
   <Flex justify="space-between" w="100%">
     <Box>
       <Text color={textColor} fontSize="sm" fontWeight="700">
-        Page {currentPage} of {totalPages}
+        Trang {currentPage} / {totalPages}
       </Text>
     </Box>
     <Flex gap={2}>
       <Button onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))} isDisabled={currentPage === 1}>
-        Previous
+        Trước
       </Button>
       {[...Array(totalPages)].map((_, index) => (
         <Button
@@ -86,7 +87,7 @@ import {
         </Button>
       ))}
       <Button onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))} isDisabled={currentPage === totalPages}>
-        Next
+        Sau
       </Button>
     </Flex>
   </Flex>

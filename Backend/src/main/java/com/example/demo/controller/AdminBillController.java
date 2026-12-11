@@ -50,6 +50,7 @@ public class AdminBillController {
         if (bill == null) {
             return ResponseEntity.notFound().build();
         }
+        billService.checkEditable(bill, billDTO);
         bill.setApartmentNumber(billDTO.getApartmentNumber());
         bill.setBillType(billDTO.getBillType());
         bill.setDescription(billDTO.getDescription());

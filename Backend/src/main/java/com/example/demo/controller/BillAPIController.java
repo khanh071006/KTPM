@@ -10,6 +10,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -160,21 +161,14 @@ public class BillAPIController {
     }
 
     @PostMapping("/{id}/mark-paid")
-    public Map<String, String> markBillAsPaid(@PathVariable Long id) {
-        Bill bill = billService.getBillById(id);
-        if (bill == null) {
-            throw new IllegalArgumentException("Bill not found with ID: " + id);
-        }
-
-        bill.setStatus(BillStatus.PAID);
-        billService.save(bill);
-        
+    public Map<String, String> markBillAsPaid(@PathVariable Long id, Principal principal) {
+        billService.confirmPayment(id, principal.getName(), true);
         return Map.of("status", "success", "message", "Bill marked as paid successfully");
     }
     
     @DeleteMapping("/{id}")
     public Map<String, String> deleteBill(@PathVariable Long id) {
-        billService.deleteBillById(id);
+        billService.deleteBill(id);
         return Map.of("status", "success", "message", "Bill deleted successfully");
     }
     

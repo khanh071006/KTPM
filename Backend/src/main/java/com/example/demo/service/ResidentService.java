@@ -58,6 +58,8 @@ public class ResidentService {
         if (resident == null) {
             return false;
         }
+        resident.getApartmentNumbers().clear();
+        residentRepository.saveAndFlush(resident);
         residentRepository.delete(resident);
         return true;
     }
@@ -75,11 +77,15 @@ public class ResidentService {
         String relationship = dto.getRelationshipToHead() != null ? dto.getRelationshipToHead().trim() : "";
         boolean isHead = Boolean.TRUE.equals(dto.getHouseholdHead())
                 || "chủ hộ".equalsIgnoreCase(relationship);
-        if (isHead && dto.getApartmentNumbers() != null) {
+        if (dto.getApartmentNumbers() != null) {
             for (String aptNumber : dto.getApartmentNumbers()) {
                 if (aptNumber != null && !aptNumber.trim().isEmpty()) {
-                    if (residentRepository.existsHeadInApartment(aptNumber.trim(), excludeId)) {
+                    boolean alreadyHasHead = residentRepository.existsHeadInApartment(aptNumber.trim(), excludeId);
+                    if (isHead && alreadyHasHead) {
                         throw new IllegalArgumentException("Căn hộ " + aptNumber + " đã có chủ hộ. Mỗi hộ chỉ được có một chủ hộ.");
+                    }
+                    if (!isHead && !alreadyHasHead) {
+                        throw new IllegalArgumentException("Căn hộ " + aptNumber + " chưa có chủ hộ. Mỗi hộ phải có đúng một chủ hộ.");
                     }
                 }
             }

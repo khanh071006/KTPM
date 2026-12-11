@@ -23,9 +23,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -54,6 +54,9 @@ class BillGenerationServiceTest {
     void setUp() {
         serviceFee = fee(1L, "Phí dịch vụ", CalculationMethod.PER_M2, 10_000L, FeeCycle.MONTHLY);
         serviceFee.setSystemFee(SystemFee.SERVICE);
+        // "Hôm nay" là 11/12/2026: kỳ hợp lệ từ 09/2026 đến 01/2027
+        service.clock = Clock.fixed(LocalDate.of(2026, 12, 11).atStartOfDay(ZoneId.systemDefault()).toInstant(),
+                ZoneId.systemDefault());
     }
 
     private static Fee fee(long id, String name, CalculationMethod method, Long price, FeeCycle cycle) {
@@ -106,7 +109,8 @@ class BillGenerationServiceTest {
             assertThat(bill.getBillingPeriod()).isEqualTo("2026-12");
             assertThat(bill.getBillType()).isEqualTo(BillType.SERVICE_COST);
             assertThat(bill.getStatus()).isEqualTo(BillStatus.UNPAID);
-            assertThat(bill.getDueDate()).isEqualTo(LocalDate.of(2026, 12, 10));
+            // Hạn thường lệ 10/12 đã qua (hôm nay 11/12) nên dời thành hôm nay + 10 ngày
+            assertThat(bill.getDueDate()).isEqualTo(LocalDate.of(2026, 12, 21));
         });
         assertThat(bills.get(0).getDescription()).isEqualTo("Phí dịch vụ tháng 12/2026 - căn hộ A0001");
 
@@ -217,10 +221,34 @@ class BillGenerationServiceTest {
     }
 
     @Test
-    void monthlyFeeRequiresPeriod() {
+    void missingPeriodMeansCurrentMonth() {
         when(feeService.getById(1L)).thenReturn(serviceFee);
+        when(billRepository.findApartmentNumbersByFeeIdAndBillingPeriod(1L, "2026-12")).thenReturn(Set.of());
+        when(apartmentRepository.findByStatusNotOrderByApartmentNumberAsc(ApartmentStatus.VACANT)).thenReturn(List.of());
 
-        assertThatThrownBy(() -> service.generate(1L, " ")).hasMessage("Vui lòng chọn kỳ thu (tháng)");
+        assertThat(service.generate(1L, null).billingPeriod()).isEqualTo("2026-12");
+        assertThat(service.generate(1L, " ").billingPeriod()).isEqualTo("2026-12");
+    }
+
+    @Test
+    void periodMustBeWithinAllowedWindow() {
+        when(feeService.getById(1L)).thenReturn(serviceFee);
+        String message = "Chỉ tạo được hóa đơn cho kỳ từ 09/2026 đến 01/2027 (tối đa 3 tháng trước và 1 tháng sau)";
+
+        assertThatThrownBy(() -> service.generate(1L, "2020-01")).isInstanceOf(BusinessException.class).hasMessage(message);
+        assertThatThrownBy(() -> service.generate(1L, "2099-12")).hasMessage(message);
+        assertThatThrownBy(() -> service.generate(1L, "2026-08")).hasMessage(message);
+        assertThatThrownBy(() -> service.generate(1L, "2027-02")).hasMessage(message);
+    }
+
+    @Test
+    void windowEdgesAreAllowed() {
+        when(feeService.getById(1L)).thenReturn(serviceFee);
+        when(billRepository.findApartmentNumbersByFeeIdAndBillingPeriod(eq(1L), any())).thenReturn(Set.of());
+        when(apartmentRepository.findByStatusNotOrderByApartmentNumberAsc(ApartmentStatus.VACANT)).thenReturn(List.of());
+
+        assertThat(service.generate(1L, "2026-09").billingPeriod()).isEqualTo("2026-09");
+        assertThat(service.generate(1L, "2027-01").billingPeriod()).isEqualTo("2027-01");
     }
 
     @Test
@@ -251,7 +279,7 @@ class BillGenerationServiceTest {
     void moveInCreatesServiceAndManagementBillsForCurrentMonth() {
         Fee management = fee(2L, "Phí quản lý", CalculationMethod.PER_M2, 7_000L, FeeCycle.MONTHLY);
         management.setSystemFee(SystemFee.MANAGEMENT);
-        String period = YearMonth.now().format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        String period = "2026-12";
         when(feeRepository.findBySystemFee(SystemFee.SERVICE)).thenReturn(Optional.of(serviceFee));
         when(feeRepository.findBySystemFee(SystemFee.MANAGEMENT)).thenReturn(Optional.of(management));
         when(billRepository.existsByFeeIdAndBillingPeriodAndApartmentNumber(1L, period, "A0001")).thenReturn(false);
@@ -263,6 +291,37 @@ class BillGenerationServiceTest {
         assertThat(bill.getFeeId()).isEqualTo(1L);
         assertThat(bill.getBillingPeriod()).isEqualTo(period);
         assertThat(bill.getAmount()).isEqualTo(500_000.0);
-        assertThat(bill.getDueDate()).isEqualTo(LocalDate.now().plusDays(10));
+        assertThat(bill.getDueDate()).isEqualTo(LocalDate.of(2026, 12, 21));
+    }
+
+    // ---------- Hạn nộp khi tạo muộn ----------
+
+    @Test
+    void dueDateKeepsRegularDayWhenNotYetPassed() {
+        serviceFee.setDueDayOfMonth(15);
+
+        assertThat(service.dueDate(serviceFee, "2026-12")).isEqualTo(LocalDate.of(2026, 12, 15));
+        assertThat(service.dueDate(serviceFee, "2027-01")).isEqualTo(LocalDate.of(2027, 1, 15));
+    }
+
+    @Test
+    void dueDateIsTodayPlusTenDaysWhenRegularDayHasPassed() {
+        assertThat(service.dueDate(serviceFee, "2026-12")).isEqualTo(LocalDate.of(2026, 12, 21));
+        assertThat(service.dueDate(serviceFee, "2026-10")).isEqualTo(LocalDate.of(2026, 12, 21));
+    }
+
+    @Test
+    void dueDateOfRegularDayTodayIsKept() {
+        serviceFee.setDueDayOfMonth(11);
+
+        assertThat(service.dueDate(serviceFee, "2026-12")).isEqualTo(LocalDate.of(2026, 12, 11));
+    }
+
+    @Test
+    void oneTimeFeeWithPassedEndDateGetsTenMoreDays() {
+        Fee elevator = fee(7L, "Phí sửa thang máy", CalculationMethod.FIXED, 200_000L, FeeCycle.ONE_TIME);
+        elevator.setEndDate(LocalDate.of(2026, 12, 1));
+
+        assertThat(service.dueDate(elevator, BillGenerationService.ONE_TIME_PERIOD)).isEqualTo(LocalDate.of(2026, 12, 21));
     }
 }

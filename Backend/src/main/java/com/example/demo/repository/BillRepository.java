@@ -49,6 +49,9 @@ public interface BillRepository extends JpaRepository<Bill, Long>, JpaSpecificat
     
     List<Bill> findByStatus(BillStatus status);
 
+    /** Lịch sử hóa đơn của một căn hộ, hạn nộp mới nhất trước. */
+    List<Bill> findByApartmentNumberOrderByDueDateDescIdDesc(String apartmentNumber);
+
     List<Bill> findByPaymentReferenceCode(String referenceCode);
     
     @Query("SELECT b FROM Bill b WHERE b.apartmentNumber = :apartmentNumber AND b.status = :status AND b.invoiceId IS NULL")
