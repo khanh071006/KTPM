@@ -20,6 +20,7 @@ import {
   MdExplore,
   MdLocationCity,
   MdTune,
+  MdVolunteerActivism,
 } from 'react-icons/md';
 
 // Admin, user Imports
@@ -37,6 +38,7 @@ import AdminApartment from 'views/admin/apartment';
 import FeeList from 'views/admin/fees';
 import RecordPayment from 'views/admin/payments';
 import FeeConfig from 'views/admin/feeConfig';
+import ContributionCampaigns from 'views/admin/contributions';
 import UserTable from 'views/admin/user';
 import UserHomePage from 'views/user/homepage';
 import AdminHomePage from 'views/admin/homepage';
@@ -91,6 +93,13 @@ export const adminRoutes = [
     path: '/payments',
     icon: <Icon as={MdPayment} width="20px" height="20px" color="inherit" />,
     component: <RecordPayment />,
+  },
+  {
+    name: 'Đợt đóng góp tự nguyện',
+    layout: '/admin',
+    path: '/contributions',
+    icon: <Icon as={MdVolunteerActivism} width="20px" height="20px" color="inherit" />,
+    component: <ContributionCampaigns />,
   },
   {
     name: 'Cấu hình đơn giá',
