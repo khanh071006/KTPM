@@ -41,6 +41,28 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
+  const errorMessages = (
+    Array.isArray(error)
+      ? error
+      : error
+        ? [error]
+        : []
+  ).map((item) => {
+    const message = typeof item === 'string'
+      ? item
+      : item?.error || item?.message;
+
+    switch (message) {
+      case 'error_wrong_old_password':
+        return 'Mật khẩu cũ không chính xác!';
+      case 'error_user_not_found':
+        return 'Không tìm thấy tài khoản!';
+      default:
+        return typeof message === 'string'
+          ? message
+          : 'Không thể đổi mật khẩu. Vui lòng thử lại!';
+    }
+  });
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="xl">
@@ -116,9 +138,9 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
                 )}
 
               </FormControl>
-                              {error && (
+              {errorMessages.length > 0 && (
                                 <Box ms="4px" mb="8px">
-                                  {error.map((errMsg, index) => (
+                  {errorMessages.map((errMsg, index) => (
                                     <Text
                                       key={index}
                                       fontSize="sm"
