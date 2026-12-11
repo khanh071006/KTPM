@@ -8,12 +8,14 @@
 | Công việc | Issue #19 — US14: Đăng ký tài khoản, thông tin cá nhân, đổi mật khẩu |
 | Người kiểm thử | Tài |
 | Sprint | Sprint 2 |
+| Ngày cập nhật | 11/12/2026 |
+| Pull Request | [#43](https://github.com/khanh071006/KTPM/pull/43) |
 | Nhánh làm việc | `feature/19-account-tests` |
 | Môi trường | Windows; Chrome; Frontend React (localhost:3000); Backend Spring Boot (localhost:9090); MySQL trên Docker |
 | Gửi OTP | Gmail SMTP; thông tin xác thực được cấu hình qua biến môi trường |
 | Phạm vi | Đăng ký, xác thực OTP, quên/đặt lại mật khẩu, đổi mật khẩu, xem và cập nhật thông tin cá nhân, đăng nhập bằng tài khoản mới |
 
-Kết quả dưới đây được ghi nhận theo báo cáo của người kiểm thử, bao gồm kết quả kiểm tra lại TC13 và TC14. Hai ca này đã được xác nhận PASS sau khi kiểm thử lại. TC09 được cập nhật thành FAIL do thông báo OTP hết hạn (outdate) xuất hiện khi nhập sai OTP. Các ảnh minh chứng được người kiểm thử xác nhận đã lưu, trừ TC19 và TC20. Nội dung và tên từng ảnh chưa được đối chiếu trực tiếp trong lần lập báo cáo này.
+Kết quả dưới đây được cập nhật theo nhận xét review ngày 11/12/2026. TC13 được điều chỉnh thành FAIL do ảnh minh chứng hiển thị "Verification Successful" với username không tồn tại. TC14 giữ kết quả PASS sau kiểm thử lại. TC09 là FAIL do thông báo OTP hết hạn (outdate) xuất hiện khi nhập sai OTP. TC16 được sửa lỗi hiển thị và kiểm thử lại ngày 11/12/2026, kết quả PASS. Các ảnh minh chứng đã được lưu, trừ TC19 và TC20.
 
 ## 2. Bảng kết quả kiểm thử
 
@@ -31,10 +33,10 @@ Kết quả dưới đây được ghi nhận theo báo cáo của người ki�
 | TC10 | OTP hết hạn | Nhận OTP; chờ hết thời gian hiệu lực; nhập mã cũ và xác nhận. | Từ chối OTP hết hạn, không xác thực tài khoản. | Người kiểm thử xác nhận hệ thống từ chối OTP hết hạn. | **PASS** | [TC10](account/TC10-verify-otp-expired.png) |
 | TC11 | Gửi lại OTP | Sử dụng chức năng gửi lại OTP; kiểm tra email. | Nhận được mã OTP gửi lại để tiếp tục xác thực. | Người kiểm thử xác nhận gửi lại OTP thành công. | **PASS** | [TC11](account/TC11-resend-otp.png) |
 | TC12 | Quên mật khẩu với Username tồn tại | Chọn Forgot password?; nhập username đã đăng ký; nhấn Submit; kiểm tra email liên kết. | Tiếp nhận yêu cầu, gửi OTP đến email liên kết với tài khoản và chuyển sang bước xác thực. | Người kiểm thử xác nhận chức năng hoạt động đúng với username tồn tại. | **PASS** | [TC12](account/TC12-forgot-password-valid.png) |
-| TC13 | Quên mật khẩu với Username không tồn tại | Chọn Forgot password?; nhập username chưa đăng ký; nhấn Submit; kiểm tra phản hồi và khả năng tiếp tục đặt lại mật khẩu. | Không cho đặt lại mật khẩu của tài khoản không tồn tại. | Sau khi kiểm tra lại, người kiểm thử xác nhận hệ thống xử lý đúng trường hợp username không tồn tại. Kết quả ban đầu FAIL được cập nhật thành PASS. | **PASS** | [TC13](account/TC13-forgot-password-invalid.png) |
+| TC13 | Quên mật khẩu với Username không tồn tại | Chọn Forgot password?; nhập username chưa đăng ký; nhấn Submit; kiểm tra phản hồi và khả năng tiếp tục đặt lại mật khẩu. | Từ chối yêu cầu đặt lại mật khẩu đối với tài khoản không tồn tại, không hiển thị xác thực thành công. | Hệ thống hiển thị "Verification Successful" mặc dù username không tồn tại, theo ảnh minh chứng được reviewer đối chiếu. | **FAIL** | [TC13](account/TC13-forgot-password-invalid.png) |
 | TC14 | Đặt lại mật khẩu thành công | Yêu cầu quên mật khẩu với username hợp lệ; xác thực OTP; nhập mật khẩu mới theo giao diện; thử đăng nhập bằng mật khẩu mới. | Đặt lại mật khẩu thành công và đăng nhập được bằng mật khẩu mới. | Lần thử trước có lỗi sau khi nhập OTP; sau khi kiểm tra lại, người kiểm thử xác nhận chức năng đặt lại mật khẩu hoạt động đúng. | **PASS** | [TC14](account/TC14-reset-password-success.png) |
 | TC15 | Đổi mật khẩu với mật khẩu cũ đúng | Đăng nhập; mở User Profile; chọn Change password; nhập mật khẩu cũ đúng và mật khẩu mới hợp lệ; xác nhận. | Đổi mật khẩu thành công. | Người kiểm thử xác nhận đổi mật khẩu thành công với mật khẩu cũ đúng. | **PASS** | [TC15](account/TC15-change-password-success.png) |
-| TC16 | Đổi mật khẩu với mật khẩu cũ sai | Mở Change password; nhập mật khẩu cũ không chính xác và mật khẩu mới hợp lệ; xác nhận. | Từ chối yêu cầu, không đổi mật khẩu và hiển thị thông báo lỗi rõ ràng trên giao diện phù hợp. | Hệ thống chuyển sang trang lỗi màu đỏ thay vì hiển thị thông báo phù hợp. Chưa xác minh riêng trạng thái mật khẩu sau lần thử này. | **FAIL** | [TC16](account/TC16-change-password-invalid.png) |
+| TC16 | Đổi mật khẩu với mật khẩu cũ sai | Mở Change password; nhập mật khẩu cũ không chính xác và mật khẩu mới hợp lệ; xác nhận; kiểm tra thông báo, thử đăng nhập bằng mật khẩu hiện tại và mật khẩu mới của lần đổi thất bại. | Từ chối yêu cầu, không đổi mật khẩu và hiển thị thông báo lỗi rõ ràng trên giao diện phù hợp. | Ban đầu xuất hiện trang lỗi đỏ. Sau khi sửa, hệ thống hiển thị “Mật khẩu cũ không chính xác!”, giữ hộp thoại hoạt động; mật khẩu hiện tại vẫn đăng nhập được, mật khẩu mới của lần đổi thất bại bị từ chối. | **PASS** | [TC16](account/TC16-change-password-invalid.png) |
 | TC17 | Đăng nhập bằng mật khẩu mới | Sau khi đổi mật khẩu thành công, đăng xuất; thử đăng nhập bằng mật khẩu cũ rồi mật khẩu mới. | Mật khẩu cũ bị từ chối; mật khẩu mới đăng nhập thành công. | Người kiểm thử xác nhận ca kiểm thử đăng nhập bằng mật khẩu mới đạt yêu cầu. | **PASS** | [Mật khẩu cũ](account/TC17-old-password-rejected.png), [Mật khẩu mới](account/TC17-login-new-password.png) |
 | TC18 | Xem thông tin cá nhân | Đăng nhập; chọn User Profile; đối chiếu thông tin với dữ liệu đăng ký. | Hiển thị đúng họ tên, email, số điện thoại và tuổi của tài khoản. | Trang User Profile hiển thị các thông tin cá nhân; người kiểm thử xác nhận kết quả đúng. | **PASS** | [TC18](account/TC18-view-profile.png) |
 | TC19 | Cập nhật thông tin cá nhân hợp lệ | Mở User Profile; tìm chức năng chỉnh sửa; dự kiến thay đổi dữ liệu hợp lệ và lưu. | Cho phép lưu và hiển thị thông tin mới nếu chức năng cập nhật thuộc phạm vi yêu cầu. | Không tìm thấy chức năng chỉnh sửa thông tin cá nhân trên giao diện hiện tại; không thể thực hiện các bước cập nhật. | **BLOCKED** | Chưa có ảnh riêng; [giao diện tham chiếu TC18](account/TC18-view-profile.png) |
@@ -53,25 +55,46 @@ Kết quả dưới đây được ghi nhận theo báo cáo của người ki�
 | NOT RUN | **0** | 0% |
 | PASS trên số ca thực hiện được (PASS + FAIL) | **17/20** | **85%** |
 
-- FAIL: TC06, TC09, TC16.
+- FAIL: TC06, TC09, TC13.
 - BLOCKED: TC19, TC20.
-- TC13, TC14: PASS sau kiểm tra lại; không tính vào số ca FAIL cuối cùng.
+- TC13: FAIL theo nhận xét reviewer; TC14: PASS sau kiểm tra lại; TC16: PASS sau sửa lỗi và kiểm thử hồi quy.
 
 ## 4. Các vấn đề phát hiện và đề xuất
 
 | Mã vấn đề | Test case | Hiện tượng | Đề xuất |
 |---|---|---|---|
 | US14-B01 | TC06 | Không đồng ý điều khoản nhưng vẫn chuyển đến trang nhập OTP. | Kiểm tra điều kiện đồng ý điều khoản trước khi tiếp tục đăng ký; xác nhận yêu cầu với nhóm. |
-| US14-B02 | TC16 | Nhập sai mật khẩu cũ khi đổi mật khẩu dẫn đến trang lỗi màu đỏ. | Xử lý lỗi và hiển thị thông báo rõ ràng ngay tại giao diện đổi mật khẩu; kiểm thử lại để xác nhận mật khẩu không bị thay đổi. |
+| US14-B02 | TC16 | Nhập sai mật khẩu cũ khi đổi mật khẩu dẫn đến trang lỗi màu đỏ. | Đã sửa: chuẩn hóa dữ liệu lỗi trước khi hiển thị; kiểm thử lại đạt PASS (xem mục 4.1). |
 | US14-B03 | TC19, TC20 | User Profile chỉ hiển thị thông tin cá nhân và nút Change password; không thấy chức năng chỉnh sửa. | Xác nhận phạm vi US14 với trưởng nhóm. Nếu yêu cầu cho phép cập nhật thông tin cá nhân, cần bổ sung chức năng trước khi kiểm thử lại. |
 | US14-B04 | TC09 | Nhập sai OTP nhưng hệ thống hiển thị thông báo OTP hết hạn (outdate) và chuyển về trang đăng ký. | Phân biệt OTP sai với OTP hết hạn; hiển thị thông báo phù hợp với nguyên nhân từ chối. Cân nhắc cho phép nhập lại OTP với giới hạn số lần thử và thời gian hiệu lực phù hợp. Kiểm thử lại TC09 và TC10. |
+| US14-B05 | TC13 | Username không tồn tại nhưng hệ thống hiển thị "Verification Successful". | Kiểm tra sự tồn tại của tài khoản và xử lý phản hồi phù hợp; không cho tiếp tục đặt lại mật khẩu của tài khoản không tồn tại. |
 | US01-OBS01 | Quan sát khi kiểm thử US14 | Thông báo đăng nhập sai còn có nội dung tiếng Anh `You provided wrong information!` trên nhánh đang kiểm thử. | Theo dõi riêng ở Issue #6; kiểm tra lại sau khi đồng bộ các thay đổi Việt hóa và xử lý thông báo Backend nếu vẫn còn tiếng Anh. |
 
 ### Kết quả kiểm tra lại
 
 - TC09: Cập nhật từ PASS sang FAIL theo kết quả người kiểm thử đính chính: thông báo hiển thị là OTP hết hạn (outdate), không phải OTP sai. Cần xác minh mã còn hiệu lực tại thời điểm nhập sai khi kiểm thử lại.
-- TC13: Ban đầu quan sát thấy chuyển sang trang xác thực OTP dù username không tồn tại. Người kiểm thử xác nhận ca này đạt yêu cầu sau khi kiểm tra lại; chưa có mô tả chi tiết phản hồi cuối cùng.
+- TC13: Theo nhận xét reviewer ngày 11/12/2026, ảnh minh chứng hiển thị "Verification Successful" với username không tồn tại. Điều chỉnh kết quả từ PASS sang FAIL.
 - TC14: Ban đầu nhập OTP đúng nhưng có thông báo lỗi, không đổi được mật khẩu. Người kiểm thử xác nhận PASS sau khi kiểm tra lại. Không khẳng định nguyên nhân lỗi cũ đã được sửa trong mã nguồn.
+
+### 4.1. Sửa lỗi US14-B02 (TC16) và kiểm thử hồi quy — 11/12/2026
+
+- **Hiện tượng ban đầu:** nhập sai mật khẩu cũ làm React hiển thị trang lỗi runtime `TypeError: error.map is not a function` tại `ChangePassModal`.
+- **Nguyên nhân:** API trả HTTP 400 với trường `error` chứa mã `error_wrong_old_password`; component gọi `error.map()` khi dữ liệu lỗi không phải mảng. Backend kiểm tra mật khẩu cũ bằng `passwordEncoder.matches()` và trả lỗi trước bước lưu mật khẩu mới.
+- **Giải pháp:** chuẩn hóa dữ liệu lỗi thành mảng, xử lý chuỗi và object, ánh xạ mã lỗi sang thông báo phù hợp, sử dụng `errorMessages.map()` để hiển thị. Không thay đổi logic lưu mật khẩu ở Backend.
+- **File Frontend chỉnh sửa:**
+  - `FrontEnd/src/views/user/profile/components/ChangePassModal.js`
+  - `FrontEnd/src/views/admin/profile/components/ChangePassModal.js`
+
+| Nội dung kiểm thử lại | Kết quả |
+|---|---|
+| Nhập sai mật khẩu cũ | PASS — hiển thị “Mật khẩu cũ không chính xác!” |
+| Giao diện đổi mật khẩu | PASS — không còn trang lỗi đỏ, hộp thoại vẫn hoạt động |
+| Đăng nhập bằng mật khẩu hiện tại sau lần đổi thất bại | PASS |
+| Đăng nhập bằng mật khẩu mới của lần đổi thất bại | PASS — bị từ chối |
+| Đổi mật khẩu với mật khẩu cũ đúng | PASS |
+| Kiểm tra chức năng tương tự với tài khoản Admin | PASS theo xác nhận kiểm thử |
+
+Kết quả kiểm thử hồi quy do người kiểm thử xác nhận. Minh chứng giao diện sau sửa: [TC16](account/TC16-change-password-invalid.png). Các kiểm tra hồi quy bổ sung không được tính thành test case mới trong bộ 22 ca. Trạng thái US14-B02: đã sửa và kiểm thử lại, chờ review.
 
 ## 5. Cấu hình email gửi OTP
 
@@ -123,11 +146,11 @@ spring.mail.properties.mail.smtp.starttls.enable=true
 | TC21 | `TC21-register-weak-password.png` |
 | TC22 | `TC22-login-new-account.png` |
 
-Người kiểm thử xác nhận đã lưu minh chứng cho 20 ca thực hiện được. TC17 có hai ảnh theo hướng dẫn; TC19 và TC20 dùng ảnh TC18 làm tham chiếu giao diện, không phải bằng chứng đã thực hiện cập nhật. Tên ảnh ở trên theo quy ước đã thống nhất; cần đối chiếu tên thực tế, đặc biệt ảnh TC13 và TC14 sau kiểm tra lại, trước khi push. Không đưa mật khẩu, mã OTP, token, App Password hoặc thông tin cá nhân không cần thiết lên GitHub.
+Người kiểm thử xác nhận đã lưu minh chứng cho 20 ca thực hiện được. TC17 có hai ảnh theo hướng dẫn; TC19 và TC20 dùng ảnh TC18 làm tham chiếu giao diện, không phải bằng chứng đã thực hiện cập nhật. Giữ nguyên tên và đường dẫn ảnh minh chứng. Theo xác nhận của người kiểm thử, đã che OTP trong TC11, mật khẩu trong TC17, email và số điện thoại trong TC15 và TC18. Ảnh TC16 được cập nhật sau sửa lỗi và che thông tin nhạy cảm. Ảnh cũ có thể còn trong lịch sử Git; cần thông báo trưởng nhóm và đổi mật khẩu đã lộ nếu còn sử dụng. Không đưa mật khẩu, mã OTP, token, App Password hoặc thông tin cá nhân không cần thiết lên GitHub.
 
 ## 7. Kết luận và bàn giao
 
-Đã ghi nhận kết quả của 22 test case thuộc bộ kiểm thử US14: 17 PASS, 3 FAIL, 2 BLOCKED. Các chức năng đăng ký, xác thực OTP, quên/đặt lại mật khẩu, đổi mật khẩu với dữ liệu hợp lệ và xem thông tin cá nhân đạt yêu cầu trong các ca tương ứng theo xác nhận của người kiểm thử. Ba lỗi TC06, TC09 và TC16 cần được nhóm xem xét; hai ca TC19 và TC20 cần xác nhận phạm vi và điều kiện thực hiện. Bộ kiểm thử không chứng minh toàn bộ hệ thống không còn lỗi.
+Đã ghi nhận kết quả của 22 test case thuộc bộ kiểm thử US14: 17 PASS, 3 FAIL, 2 BLOCKED. Các chức năng đăng ký, xác thực OTP, quên/đặt lại mật khẩu, đổi mật khẩu với dữ liệu hợp lệ và xem thông tin cá nhân đạt yêu cầu trong các ca tương ứng theo xác nhận của người kiểm thử. Ba ca FAIL gồm TC06, TC09 và TC13. TC16 đã sửa lỗi Frontend và kiểm thử lại đạt PASS; mật khẩu không bị thay đổi khi yêu cầu thất bại theo kết quả kiểm thử hồi quy. Các lỗi TC06, TC09 và TC13 cần được nhóm xem xét; hai ca TC19 và TC20 cần xác nhận phạm vi và điều kiện thực hiện. Bộ kiểm thử không chứng minh toàn bộ hệ thống không còn lỗi.
 
 Bàn giao báo cáo và ảnh trên nhánh `feature/19-account-tests`; đề nghị trưởng nhóm review kết quả, thống nhất hướng xử lý các vấn đề còn tồn tại và quyết định merge/đóng Issue.
 
