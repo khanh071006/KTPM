@@ -58,7 +58,7 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
         icon={<Icon as={MdVisibility} w="24px" h="24px" color="black.600" />}
         size="sm"
         variant="ghost"
-        onClick={() => handleView(row.id)}
+        onClick={() => handleView(row.id, row.apartmentNumber)}
       />
       <IconButton
         aria-label="Chỉnh sửa"

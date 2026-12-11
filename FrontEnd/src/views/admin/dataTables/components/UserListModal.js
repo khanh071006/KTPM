@@ -1,103 +1,97 @@
-import { displayLabel } from "variables/displayLabels";
 import {
-    Modal,
-    ModalOverlay,
-    ModalContent,
-    ModalHeader,
-    ModalBody,
-    ModalFooter,
-    ModalCloseButton,
-    Button,
-    Table,
-    Thead,
-    Tbody,
-    Tr,
-    Th,
-    Td,
-    Flex,
-    Box,
-    Text,
-    useColorModeValue,
-  } from "@chakra-ui/react";
-  import { useState } from "react";
-  
-  const UserListModal = ({ isOpen, onClose, users }) => {
-    const textColor = useColorModeValue("secondaryGray.900", "white");
-    const itemsPerPage = 5;
-    const [currentPage, setCurrentPage] = useState(1);
-  
-    const totalPages = Math.ceil(users.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const displayedUsers = users.slice(startIndex, startIndex + itemsPerPage);
-  
-    return (
-      <Modal isOpen={isOpen} onClose={onClose} size="6xl">
-        <ModalOverlay />
-        <ModalContent>
-          <ModalHeader>Danh sách cư dân</ModalHeader>
-          <ModalCloseButton aria-label="Đóng" />
-          <ModalBody>
-            <Table variant="simple">
-              <Thead>
-                <Tr>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">ID</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Họ và tên</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Email</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Số điện thoại</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Tuổi</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Giới tính</Th>
-                    <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">Căn hộ</Th>
-                
-                </Tr>
-              </Thead>
-              <Tbody>
-                {displayedUsers.map((user) => (
-                  <Tr key={user.id}>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.id}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.fullName}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.email}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.phone}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.age || "—"}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{displayLabel(user.gender)}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.apartmentNumbers.join(", ")}</Td>
+  Alert, AlertIcon, Box, Button, Flex, HStack, Modal, ModalBody,
+  ModalCloseButton, ModalContent, ModalHeader, ModalOverlay, Spinner,
+  Tab, Table, TableContainer, TabList, TabPanel, TabPanels, Tabs,
+  Tbody, Td, Text, Th, Thead, Tr,
+} from '@chakra-ui/react';
+import { useState } from 'react';
+import { displayLabel } from 'variables/displayLabels';
 
-                  </Tr>
-                ))}
-              </Tbody>
-            </Table>
-          </ModalBody>
-          <ModalFooter>
-  <Flex justify="space-between" w="100%">
-    <Box>
-      <Text color={textColor} fontSize="sm" fontWeight="700">
-        Trang {currentPage} / {totalPages}
-      </Text>
-    </Box>
-    <Flex gap={2}>
-      <Button onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))} isDisabled={currentPage === 1}>
-        Trước
-      </Button>
-      {[...Array(totalPages)].map((_, index) => (
-        <Button
-        
-          key={index + 1}
-          onClick={() => setCurrentPage(index + 1)}
-          variant={currentPage === index + 1 ? 'darkband' : 'outline'}
-          color = 'dark'
-        >
-          {index + 1}
-        </Button>
-      ))}
-      <Button onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))} isDisabled={currentPage === totalPages}>
-        Sau
-      </Button>
-    </Flex>
-  </Flex>
-</ModalFooter>
+const itemsPerPage = 5;
+const columns = ['ID', 'Họ và tên', 'Email', 'Số điện thoại', 'Tuổi', 'Giới tính', 'Căn hộ'];
 
-        </ModalContent>
-      </Modal>
-    );
-  };
-  
-  export default UserListModal;
+function ResidentList({ users, error }) {
+  const [page, setPage] = useState(1);
+
+  if (error) {
+    return <Alert status="error"><AlertIcon />{error}</Alert>;
+  }
+
+  if (users === null) {
+    return <HStack role="status"><Spinner size="sm" /><Text>Đang tải danh sách cư dân…</Text></HStack>;
+  }
+
+  if (!users.length) {
+    return <Text>Căn hộ này chưa có cư dân.</Text>;
+  }
+
+  const totalPages = Math.ceil(users.length / itemsPerPage);
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * itemsPerPage;
+
+  return (
+    <>
+      <TableContainer>
+        <Table size="sm" aria-label="Danh sách cư dân">
+          <Thead>
+            <Tr>{columns.map((column) => <Th key={column} scope="col">{column}</Th>)}</Tr>
+          </Thead>
+          <Tbody>
+            {users.slice(start, start + itemsPerPage).map((user) => (
+              <Tr key={user.id}>
+                <Td>{user.id}</Td>
+                <Td>{user.fullName}</Td>
+                <Td>{user.email}</Td>
+                <Td>{user.phone}</Td>
+                <Td>{user.age ?? '—'}</Td>
+                <Td>{displayLabel(user.gender)}</Td>
+                <Td>{user.apartmentNumbers.join(', ')}</Td>
+              </Tr>
+            ))}
+          </Tbody>
+        </Table>
+      </TableContainer>
+      {totalPages > 1 && (
+        <Flex mt={4} gap={3} wrap="wrap" justify="space-between" align="center">
+          <Text>Trang {currentPage} / {totalPages}</Text>
+          <HStack>
+            <Button size="sm" onClick={() => setPage(currentPage - 1)} isDisabled={currentPage === 1}>
+              Trước
+            </Button>
+            <Button size="sm" onClick={() => setPage(currentPage + 1)} isDisabled={currentPage === totalPages}>
+              Sau
+            </Button>
+          </HStack>
+        </Flex>
+      )}
+    </>
+  );
+}
+
+export default function UserListModal({ isOpen, onClose, users, error, apartmentNumber, paymentHistory }) {
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} size="6xl" scrollBehavior="inside">
+      <ModalOverlay />
+      <ModalContent>
+        <ModalHeader>{paymentHistory ? `Chi tiết căn hộ ${apartmentNumber}` : 'Danh sách cư dân'}</ModalHeader>
+        <ModalCloseButton aria-label="Đóng" />
+        <ModalBody pb={6}>
+          {paymentHistory ? (
+            <Tabs isLazy>
+              <TabList>
+                <Tab>Danh sách cư dân</Tab>
+                <Tab>Lịch sử nộp tiền</Tab>
+              </TabList>
+              <TabPanels>
+                <TabPanel px={0}><ResidentList users={users} error={error} /></TabPanel>
+                <TabPanel px={0}>{paymentHistory}</TabPanel>
+              </TabPanels>
+            </Tabs>
+          ) : (
+            <Box><ResidentList users={users} error={error} /></Box>
+          )}
+        </ModalBody>
+      </ModalContent>
+    </Modal>
+  );
+}
