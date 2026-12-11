@@ -1,9 +1,9 @@
 import {
-  Alert, Badge, Box, Button, Flex, FormControl, FormLabel, HStack, Input, Select,
+  Alert, AlertIcon, Badge, Box, Button, Flex, FormControl, FormLabel, HStack, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, ModalOverlay, Select, Text,
   Table, TableContainer, Tbody, Td, Th, Thead, Tr, useColorModeValue,
 } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
-import { listFees } from '../../../services/feesApi';
+import { generateFeeBills, listFees } from '../../../services/feesApi';
 import FeeActionDialog from './FeeActionDialog';
 import FeeFormModal from './FeeFormModal';
 
@@ -23,6 +23,13 @@ function formatDueDate(fee) {
   if (fee.cycle === 'MONTHLY') return fee.dueDayOfMonth ? 'Ngày ' + fee.dueDayOfMonth + ' hằng tháng' : '—';
   return fee.endDate ? fee.endDate.split('-').reverse().join('/') : '—';
 }
+const billingMonthsBack = 3;
+const billingMonthsAhead = 1;
+
+function formatBillingPeriod(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${date.getFullYear()}-${month}`;
+}
 
 function normalizeSearch(value) {
   return value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -33,7 +40,10 @@ export default function FeeList() {
   const [error, setError] = useState('');
   const [form, setForm] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
-  const [notice, setNotice] = useState('');
+  const [billingDialog, setBillingDialog] = useState(null);
+  const [billingError, setBillingError] = useState('');
+  const [isGeneratingBills, setIsGeneratingBills] = useState(false);
+  const [notice, setNotice] = useState(null);
   const [searchInput, setSearchInput] = useState('');
   const [filters, setFilters] = useState(emptyFilters);
   const [revision, setRevision] = useState(0);
@@ -57,23 +67,60 @@ export default function FeeList() {
   }
 
   function openFeeForm(fee = null) {
-    setNotice('');
+    setNotice(null);
     setForm({ fee });
   }
 
+  function openBillingDialog(fee) {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    const periods = Array.from({ length: billingMonthsBack + billingMonthsAhead + 1 }, (_, index) =>
+      formatBillingPeriod(new Date(year, month - billingMonthsBack + index, 1))
+    );
+    setNotice(null);
+    setBillingError('');
+    setBillingDialog({ fee, period: formatBillingPeriod(today), periods });
+  }
+
+  async function handleGenerateBills(event) {
+    event.preventDefault();
+    if (isGeneratingBills) return;
+
+    const { fee, periods } = billingDialog;
+    const monthly = fee.cycle === 'MONTHLY';
+    const period = new FormData(event.currentTarget).get('period');
+    if (monthly && !periods.includes(period)) {
+      setBillingError('Vui lòng chọn tháng lập hóa đơn hợp lệ.');
+      return;
+    }
+
+    setBillingError('');
+    setIsGeneratingBills(true);
+    try {
+      const result = await generateFeeBills(fee.id, monthly ? period : undefined);
+      setNotice({ message: result.message, status: result.createdCount === 0 ? 'info' : 'success' });
+      setBillingDialog(null);
+    } catch (requestError) {
+      setBillingError(requestError.response?.data?.message || 'Không tạo được hóa đơn. Vui lòng thử lại.');
+    } finally {
+      setIsGeneratingBills(false);
+    }
+  }
+
   function handleFeeSaved() {
-    setNotice(form.fee ? 'Đã cập nhật khoản thu.' : 'Đã thêm khoản thu.');
+    setNotice({ message: form.fee ? 'Đã cập nhật khoản thu.' : 'Đã thêm khoản thu.', status: 'success' });
     setForm(null);
     setRevision((previous) => previous + 1);
   }
 
   function openFeeAction(type, fee) {
-    setNotice('');
+    setNotice(null);
     setPendingAction({ type, fee });
   }
 
   function handleFeeActionCompleted() {
-    setNotice(pendingAction.type === 'delete' ? 'Đã xóa khoản thu.' : 'Đã ngừng áp dụng khoản thu.');
+    setNotice({ message: pendingAction.type === 'delete' ? 'Đã xóa khoản thu.' : 'Đã ngừng áp dụng khoản thu.', status: 'success' });
     setPendingAction(null);
     setRevision((previous) => previous + 1);
   }
@@ -132,7 +179,12 @@ export default function FeeList() {
           <Button type="button" variant="ghost" onClick={clearFilters}>Xóa bộ lọc</Button>
         )}
       </Flex>
-      {notice && <Alert status="success" mb={4}>{notice}</Alert>}
+      {notice && (
+        <Alert status={notice.status} borderRadius="md" mb={4}>
+          <AlertIcon />
+          {notice.message}
+        </Alert>
+      )}
       {form && (
         <FeeFormModal fee={form.fee} onClose={() => setForm(null)} onSaved={handleFeeSaved} />
       )}
@@ -143,6 +195,54 @@ export default function FeeList() {
           onClose={() => setPendingAction(null)}
           onCompleted={handleFeeActionCompleted}
         />
+      )}
+      {billingDialog && (
+        <Modal
+          isOpen
+          isCentered
+          scrollBehavior="inside"
+          onClose={() => setBillingDialog(null)}
+          closeOnEsc={!isGeneratingBills}
+          closeOnOverlayClick={!isGeneratingBills}
+        >
+          <ModalOverlay />
+          <ModalContent as="form" mx={4} noValidate onSubmit={handleGenerateBills}>
+            <ModalHeader>Tạo hóa đơn hàng loạt</ModalHeader>
+            <ModalBody>
+              <Text fontWeight="semibold">{billingDialog.fee.name}</Text>
+              <Text fontSize="sm" mt={1}>
+                Tạo hóa đơn cho các căn hộ đang có người ở và bỏ qua căn đã có hóa đơn cùng kỳ.
+              </Text>
+              {billingDialog.fee.cycle === 'MONTHLY' && (
+                <FormControl mt={4} isDisabled={isGeneratingBills}>
+                  <FormLabel htmlFor="billing-period">Tháng lập hóa đơn</FormLabel>
+                  <Select
+                    id="billing-period"
+                    name="period"
+                    defaultValue={billingDialog.period}
+                    onChange={() => setBillingError('')}
+                  >
+                    {billingDialog.periods.map((period) => (
+                      <option key={period} value={period}>{period.slice(5)}/{period.slice(0, 4)}</option>
+                    ))}
+                  </Select>
+                </FormControl>
+              )}
+              {billingError && (
+                <Alert status="error" borderRadius="md" mt={3}>
+                  <AlertIcon />
+                  {billingError}
+                </Alert>
+              )}
+            </ModalBody>
+            <ModalFooter gap={3}>
+              <Button type="button" onClick={() => setBillingDialog(null)} isDisabled={isGeneratingBills}>Đóng</Button>
+              <Button type="submit" colorScheme="blue" isLoading={isGeneratingBills} loadingText="Đang tạo">
+                Tạo hóa đơn
+              </Button>
+            </ModalFooter>
+          </ModalContent>
+        </Modal>
       )}
       {error ? (
         <p role="alert">{error}</p>
@@ -224,6 +324,24 @@ export default function FeeList() {
                           onClick={() => openFeeAction('delete', fee)}
                         >
                           Xóa
+                        </Button>
+                      )}
+                    {fee.feeType === 'MANDATORY' && fee.active &&
+                      fee.unitPrice != null && fee.calculationMethod !== 'FREE_AMOUNT' && (
+                        <Button
+                          size="sm"
+                          colorScheme="blue"
+                          variant="outline"
+                          h="auto"
+                          minH={8}
+                          py={1}
+                          px={{ base: 2, md: 3 }}
+                          maxW="full"
+                          whiteSpace="normal"
+                          aria-label={`Tạo hóa đơn cho kỳ này – ${fee.name}`}
+                          onClick={() => openBillingDialog(fee)}
+                        >
+                          Tạo hóa đơn cho kỳ này
                         </Button>
                       )}
                     </HStack>

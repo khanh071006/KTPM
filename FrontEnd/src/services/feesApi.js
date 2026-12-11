@@ -42,3 +42,8 @@ export async function updateFeeConfig(values) {
   const { data } = await api.put('/admin/fee-config', values);
   return data;
 }
+
+export async function generateFeeBills(id, period) {
+  const { data } = await api.post(`/admin/fees/${id}/bills`, period ? { period } : undefined);
+  return data;
+}
