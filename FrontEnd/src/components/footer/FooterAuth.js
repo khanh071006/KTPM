@@ -11,7 +11,7 @@ import {
 
 export default function Footer() {
   let textColor = useColorModeValue("gray.400", "white");
-  let linkColor = useColorModeValue({ base: "gray.400", lg: "white" }, "white");
+  let linkColor = useColorModeValue("gray.600", "gray.200");
   return (
     <Flex
       zIndex='3'
@@ -36,44 +36,37 @@ export default function Footer() {
         {" "}
         &copy; {1900 + new Date().getYear()}
         <Text as='span' fontWeight='500' ms='4px'>
-          BlueMoon UI. All Rights Reserved.
+          Bản quyền thuộc về BlueMoon UI.
         </Text>
       </Text>
-      <List display='flex'>
-        <ListItem
-          me={{
-            base: "20px",
-            md: "44px",
-          }}>
+      <List
+        display='flex'
+        flexWrap='wrap'
+        justifyContent={{ base: "center", lg: "flex-end" }}
+        columnGap={{ base: "20px", md: "44px" }}
+        rowGap='8px'>
+        <ListItem>
           <Link
             fontWeight='500'
             color={linkColor}
             href='mailto:hello@simmmple.com?ref=horizon-chakra-free'>
-            Support
+            Hỗ trợ
           </Link>
         </ListItem>
-        <ListItem
-          me={{
-            base: "20px",
-            md: "44px",
-          }}>
+        <ListItem>
           <Link
             fontWeight='500'
             color={linkColor}
             href='https://www.simmmple.com/licenses?ref=horizon-chakra-free'>
-            License
+            Giấy phép
           </Link>
         </ListItem>
-        <ListItem
-          me={{
-            base: "20px",
-            md: "44px",
-          }}>
+        <ListItem>
           <Link
             fontWeight='500'
             color={linkColor}
             href='https://simmmple.com/terms-of-service?ref=horizon-chakra-free'>
-            Terms of Use
+            Điều khoản sử dụng
           </Link>
         </ListItem>
         <ListItem>
@@ -81,7 +74,7 @@ export default function Footer() {
             fontWeight='500'
             color={linkColor}
             href='https://www.blog.simmmple.com/?ref=horizon-chakra-free'>
-            Blog
+            Bài viết
           </Link>
         </ListItem>
       </List>

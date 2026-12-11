@@ -1,64 +1,47 @@
-// Chakra imports
-import { Box, Flex, Icon, Text } from "@chakra-ui/react";
+import { Flex, Grid, Text } from "@chakra-ui/react";
 import PropTypes from "prop-types";
 import React from "react";
+import BlueMoonBrand from "components/BlueMoonBrand";
 import Footer from "components/footer/FooterAuth";
 import FixedPlugin from "components/fixedPlugin/FixedPlugin";
-// Custom components
-import { NavLink } from "react-router-dom";
-// Assets
-import { FaChevronLeft } from "react-icons/fa";
 
-function AuthIllustration(props) {
-  const { children, illustrationBackground } = props;
-  // Chakra color mode
+function AuthIllustration({ children }) {
   return (
-    <Flex position='relative' h='max-content'>
+    <Grid minH='100vh' templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' }}>
       <Flex
-        h={{
-          sm: "initial",
-          md: "unset",
-          lg: "100vh",
-          xl: "97vh",
-        }}
-        w='100%'
-        maxW={{ md: "66%", lg: "1313px" }}
-        mx='auto'
-        pt={{ sm: "50px", md: "0px" }}
-        px={{ lg: "30px", xl: "0px" }}
-        ps={{ xl: "70px" }}
-        justifyContent='start'
-        direction='column'>
+        direction='column'
+        minW={0}
+        px={{ base: 4, md: 10 }}
+        pt={{ base: 6, lg: 0 }}
+        align='center'
+        sx={{ '> :not(footer)': { mx: 'auto' } }}
+      >
+        <BlueMoonBrand display={{ base: 'flex', lg: 'none' }} />
         {children}
-        <Box
-          display={{ base: "none", md: "block" }}
-          h='100%'
-          minH='100vh'
-          w={{ lg: "50vw", "2xl": "44vw" }}
-          position='absolute'
-          right='0px'>
-          <Flex
-            bg={`url(${illustrationBackground})`}
-            justify='center'
-            align='end'
-            w='100%'
-            h='100%'
-            bgSize='cover'
-            bgPosition='50%'
-            position='absolute'
-            borderBottomLeftRadius={{ lg: "120px", xl: "200px" }}></Flex>
-        </Box>
         <Footer />
       </Flex>
+      <Flex
+        display={{ base: 'none', lg: 'flex' }}
+        direction='column'
+        align='center'
+        justify='center'
+        gap={5}
+        px={8}
+        color='white'
+        bgGradient='radial(at 72% 30%, brand.600 0%, brand.900 72%)'
+        borderBottomLeftRadius='72px'
+      >
+        <BlueMoonBrand size={20} fontSize='5xl' />
+        <Text color='brand.100' fontSize='lg' textAlign='center'>Hệ thống quản lý chung cư</Text>
+      </Flex>
       <FixedPlugin />
-    </Flex>
+    </Grid>
   );
 }
 // PROPS
 
 AuthIllustration.propTypes = {
-  illustrationBackground: PropTypes.string,
-  image: PropTypes.any,
+  children: PropTypes.node,
 };
 
 export default AuthIllustration;

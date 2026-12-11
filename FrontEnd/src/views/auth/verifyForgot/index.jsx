@@ -47,7 +47,6 @@ import {
 import { HSeparator } from 'components/separator/Separator';
 import DefaultAuth from 'layouts/auth/Default';
 // Assets
-import illustration from 'assets/img/auth/auth.png';
 import { FcGoogle } from 'react-icons/fc';
 import { MdOutlineRemoveRedEye } from 'react-icons/md';
 import { RiEyeCloseLine } from 'react-icons/ri';
@@ -107,97 +106,51 @@ function SignIn() {
     return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
-  const handleSend = async () => { 
-    const username = localStorage.getItem('username'); // Lấy username từ localStorage
-
+  const handleSend = async () => {
+    const username = localStorage.getItem('username');
     if (!username) {
-        console.error('Missing required fields in localStorage');
-        return;
+      toast({
+        title: 'Bạn cần yêu cầu mã OTP trước',
+        description: 'Quay lại màn quên mật khẩu để yêu cầu mã mới.',
+        status: 'error',
+        isClosable: true,
+      });
+      navigate('/auth/forgot-password');
+      return;
     }
-
-    const requestBody = { username:username , email: email, newPassword: newPassword, otp:OTP }; // Tạo object chứa thông tin cần gửi
-
-    console.log('Data sent to backend:', JSON.stringify(requestBody, null, 2));
 
     try {
-        const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include', 
-            body: JSON.stringify(requestBody), 
-        });
+      const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username, email, newPassword, otp: OTP }),
+      });
+      const data = await response.json();
 
-        const data = await response.json();
-
-        if (data.message === 'Password changed successfully') {
-            toast({
-                title: 'Password Reset Successful!',
-                status: 'success',
-                duration: 1000,
-                isClosable: true,
-            });
-
-            localStorage.clear();
-            setTimeout(() => {
-                navigate('/auth/sign-in');
-            }, 2000);
-      }else if (resendData.message === 'Phiên đăng ký đã hết hạn!') {
+      if (!response.ok || !data.success) {
         toast({
-            title: 'Verification Failed!',
-            description: 'Session is outdated',
-            status: 'error',
-            duration: 2000,
-            isClosable: true,
-          });
-  
-        localStorage.clear();
-        setTimeout(() => {
-          navigate('/auth/sign-up');
-        }, 2000);
-      }
-      else if (resendData.message === 'OTP không đúng. Vui lòng thử lại!!') {
-        toast({
-            title: 'Verification Failed!',
-            description: 'OTP is wrong. Please try again!',
-            status: 'error',
-            duration: 2000,
-            isClosable: true,
-          });
-  
-      }
-       else {
-        toast({
-          title: 'Verification Failed!',
-          description: 'Session is outdated',
+          title: 'Không đặt lại được mật khẩu',
+          description: data.message === 'Invalid OTP!'
+            ? 'Mã OTP không đúng hoặc đã hết hạn. Vui lòng kiểm tra và thử lại.'
+            : 'Vui lòng kiểm tra thông tin và thử lại.',
           status: 'error',
-          duration: 2000,
           isClosable: true,
         });
-
-          
-        localStorage.clear();
-        setTimeout(() => {
-          navigate('/auth/sign-up');
-        }, 2000);
+        return;
       }
-    } catch (error) {
-      console.error('Error sending OTP:', error);
-      toast({
-        title: 'Connection Error!',
-        description: 'Please try again.',
-        status: 'error',
-        duration: 2000,
-        isClosable: true,
 
-      });
+      toast({ title: 'Đã đặt lại mật khẩu', status: 'success', duration: 2000, isClosable: true });
       localStorage.clear();
-      setTimeout(() => {
-        navigate('/auth/sign-up');
-      }, 2000);
+      setTimeout(() => navigate('/auth/sign-in'), 2000);
+    } catch (error) {
+      console.error('Password reset error:', error);
+      toast({ title: 'Không thể kết nối đến máy chủ', description: 'Vui lòng thử lại.', status: 'error', isClosable: true });
     }
   };
+
   return (
-    <DefaultAuth illustrationBackground={illustration} image={illustration}>
+    <DefaultAuth>
       <Flex
         maxW={{ base: '100%', md: 'max-content' }}
         w="100%"
@@ -213,7 +166,7 @@ function SignIn() {
       >
         <Box me="auto">
           <Heading color={textColor} fontSize="36px" mb="10px">
-            OTP Verification
+            Đặt lại mật khẩu
           </Heading>
           <Text
             mb="36px"
@@ -222,7 +175,7 @@ function SignIn() {
             fontWeight="400"
             fontSize="md"
           >
-            Enter the OPT from your email to reset your password!
+            Nhập email đã đăng ký, mật khẩu mới và mã OTP đã nhận.
           </Text>
         </Box>
         <Flex
@@ -237,7 +190,7 @@ function SignIn() {
           mb={{ base: '20px', md: 'auto' }}
         >
           <FormControl>
-            <FormLabel
+            <FormLabel htmlFor="verifyForgot-email"
                               display="flex"
                               ms="4px"
                               fontSize="sm"
@@ -245,9 +198,9 @@ function SignIn() {
                               color={textColor}
                               mb="8px"
                             >
-                              Email<Text color={brandStars}>*</Text>
+                              Địa chỉ email<Text color={brandStars}>*</Text>
                             </FormLabel>
-                            <Input
+                            <Input id="verifyForgot-email"
                               isRequired={true}
                               variant="auth"
                               fontSize="sm"
@@ -261,20 +214,20 @@ function SignIn() {
                               onChange={(e) => setEmail(e.target.value)}
                             />
             
-            <FormLabel
+            <FormLabel htmlFor="verifyForgot-password"
               ms="4px"
               fontSize="sm"
               fontWeight="500"
               color={textColor}
               display="flex"
             >
-              New Password<Text color={brandStars}>*</Text>
+              Mật khẩu mới<Text color={brandStars}>*</Text>
             </FormLabel>
             <InputGroup size="md">
-              <Input
+              <Input id="verifyForgot-password"
                 isRequired={true}
                 fontSize="sm"
-                placeholder="Min. 6 characters"
+                placeholder="Nhập mật khẩu mới"
                 mb="24px"
                 size="lg"
                 type={show ? 'text' : 'password'}
@@ -292,20 +245,20 @@ function SignIn() {
               </InputRightElement>
             </InputGroup>
 
-            <FormLabel
+            <FormLabel htmlFor="verifyForgot-otp"
               ms="4px"
               fontSize="sm"
               fontWeight="500"
               color={textColor}
               display="flex"
             >
-              OTP Code<Text color={brandStars}>*</Text>
+              Mã OTP<Text color={brandStars}>*</Text>
             </FormLabel>
             <InputGroup size="md">
-              <Input
+              <Input id="verifyForgot-otp"
                 isRequired={true}
                 fontSize="sm"
-                placeholder="Min. 6 characters"
+                placeholder="Nhập mã gồm 6 chữ số"
                 mb="24px"
                 size="lg"
                 type={show ? 'text' : 'password'}
@@ -325,7 +278,7 @@ function SignIn() {
             <Flex justifyContent="space-between" align="center" mb="24px">
               <FormControl display="flex" alignItems="center">
                 <Text color="red.500" fontSize="sm" fontWeight="500">
-                  OTP expires in: {formatTime(otpTimer)}
+                  Thời gian còn lại {formatTime(otpTimer)}
                 </Text>
               </FormControl>
             </Flex>
@@ -338,7 +291,7 @@ function SignIn() {
               mb="24px"
               onClick={handleSend}
             >
-              Submit
+              Đặt lại mật khẩu
             </Button>
           </FormControl>
           <Flex
@@ -349,7 +302,7 @@ function SignIn() {
             mt="0px"
           >
             <Text color={textColorDetails} fontWeight="400" fontSize="14px">
-              Not registered yet?
+              Chưa có tài khoản?
               <NavLink to="/auth/sign-up">
                 <Text
                   color={textColorBrand}
@@ -357,7 +310,7 @@ function SignIn() {
                   ms="5px"
                   fontWeight="500"
                 >
-                  Create an Account
+                  Tạo tài khoản
                 </Text>
               </NavLink>
             </Text>

@@ -21,10 +21,10 @@ const PaymentModal = ({ isOpen, onClose }) => {
       <ModalContent>
         <ModalHeader>
           <Text fontSize="lg" fontWeight="700" color={textColor}>
-            Payment
+            Thanh toán
           </Text>
         </ModalHeader>
-        <ModalCloseButton />
+        <ModalCloseButton aria-label="Đóng" />
         <ModalBody>
           <Flex justify="center" align="center" h="150px">
             <Text fontSize="md" fontWeight="500" color={textColor}>
@@ -43,7 +43,7 @@ const PaymentModal = ({ isOpen, onClose }) => {
             py="5px"
             onClick={onClose}
           >
-            Close
+            Đóng
           </Button>
         </ModalFooter>
       </ModalContent>

@@ -1,3 +1,4 @@
+import { displayLabel } from "variables/displayLabels";
 import {
     Flex,
     Box,
@@ -68,8 +69,8 @@ import {
   
       if (response.status === 200) {
         toast({
-          title: 'Account activated!',
-          description: `Account with ID: ${globalId} has been successfully activated.`,
+          title: 'Đã kích hoạt tài khoản',
+          description: `Đã kích hoạt tài khoản ${globalId}.`,
           status: 'success',
           duration: 2000,
           isClosable: true,
@@ -78,8 +79,8 @@ import {
     } catch (error) {
       console.error('Error activating account:', error);
       toast({
-        title: 'Activation failed!',
-        description: 'An error occurred while activating the account.',
+        title: 'Không thể kích hoạt tài khoản',
+        description: 'Có lỗi khi kích hoạt tài khoản.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -117,7 +118,7 @@ import {
         id: 'select',
         header: () => (
           <Text fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">
-            Select
+            Chọn
           </Text>
         ),
         cell: ({ row }) => (
@@ -156,7 +157,7 @@ import {
                   }}
                 >
                   <IconButton
-                    aria-label={cellValue ? 'Activated' : 'Unactivated'}
+                    aria-label={cellValue ? 'Đã kích hoạt' : 'Chưa kích hoạt'}
                     icon={
                       <Icon
                         w="24px"
@@ -171,7 +172,7 @@ import {
                     mr="8px"
                   />
                   <Text color={textColor} fontSize="sm" fontWeight="700">
-                    {cellValue ? 'Activated' : 'Unactivated'}
+                    {cellValue ? 'Đã kích hoạt' : 'Chưa kích hoạt'}
                   </Text>
                 </Flex>
               );
@@ -179,7 +180,7 @@ import {
   
             return (
               <Text color={textColor} fontSize="sm" fontWeight="700">
-                {cellValue}
+                {['billType', 'status'].includes(accessor) ? displayLabel(cellValue) : cellValue}
               </Text>
             );
           },
@@ -271,8 +272,8 @@ import {
         window.URL.revokeObjectURL(url);
   
         toast({
-          title: 'Export Successful!',
-          description: 'The bill data has been exported to an Excel file.',
+          title: 'Đã xuất dữ liệu',
+          description: 'Đã xuất danh sách hóa đơn sang Excel.',
           status: 'success',
           duration: 2000,
           isClosable: true,
@@ -280,8 +281,8 @@ import {
       } catch (error) {
         console.error('Error exporting bills:', error);
         toast({
-          title: 'Export Failed!',
-          description: 'An error occurred while exporting the bill data.',
+          title: 'Không thể xuất dữ liệu',
+          description: 'Có lỗi khi xuất danh sách hóa đơn.',
           status: 'error',
           duration: 2000,
           isClosable: true,
@@ -343,20 +344,20 @@ import {
           const errorMessages =
             data && typeof data === 'object'
               ? Object.values(data)
-              : ['Bill operation failed'];
+              : ['Không thể lưu hóa đơn.'];
           setError(errorMessages);
           return;
         }
       } catch (err) {
         console.error('Fetch Error:', err);
   
-        let errorMessage = 'Error in server, please try later.';
+        let errorMessage = 'Không thể xử lý yêu cầu. Vui lòng thử lại.';
   
         if (
           err.message.includes('Failed to fetch') ||
           err.message.includes('NetworkError')
         ) {
-          errorMessage = 'Error in server, please try later.';
+          errorMessage = 'Không thể xử lý yêu cầu. Vui lòng thử lại.';
         } else {
           errorMessage = err.message;
         }
@@ -376,7 +377,7 @@ import {
           `${API_BASE_URL}/api/admin/bills`,
           'POST',
           formData,
-          'Bill added successfully',
+          'Đã thêm hóa đơn',
           'Creation Successful!',
         );
       } else if (mode === 'edit') {
@@ -384,7 +385,7 @@ import {
           `${API_BASE_URL}/api/admin/bills/edit/${idEdit}`,
           'PUT',
           formData,
-          'Bill updated successfully',
+          'Đã cập nhật hóa đơn',
           'Updating Successful!',
         );
       }
@@ -414,8 +415,8 @@ import {
       } catch (error) {
         console.error('Error viewing bill:', error);
         toast({
-          title: 'Failed!',
-          description: 'An error occurred while viewing the bill.',
+          title: 'Thao tác thất bại',
+          description: 'Không thể xem hóa đơn.',
           status: 'error',
           duration: 2000,
           isClosable: true,
@@ -448,8 +449,8 @@ import {
       } catch (error) {
         console.error('Error editing bill:', error);
         toast({
-          title: 'Failed!',
-          description: 'An error occurred while editing the bill.',
+          title: 'Thao tác thất bại',
+          description: 'Không thể sửa hóa đơn.',
           status: 'error',
           duration: 2000,
           isClosable: true,
@@ -472,8 +473,8 @@ import {
     const handleSetStatus = async () => {
       if (!selectedRows.length) {
         toast({
-          title: 'No bills selected!',
-          description: 'Please select at least one bill to update status.',
+          title: 'Chưa chọn hóa đơn',
+          description: 'Chọn ít nhất một hóa đơn cần cập nhật.',
           status: 'warning',
           duration: 2000,
           isClosable: true,
@@ -486,8 +487,8 @@ import {
     const handleStatusSubmit = async () => {
       if (!selectedStatus) {
         toast({
-          title: 'No status selected!',
-          description: 'Please select a status to update.',
+          title: 'Chưa chọn trạng thái',
+          description: 'Vui lòng chọn trạng thái mới.',
           status: 'warning',
           duration: 2000,
           isClosable: true,
@@ -514,8 +515,8 @@ import {
   
         if (response.status === 200) {
           toast({
-            title: 'Status Updated!',
-            description: `Status for ${selectedRows.length} bills updated to ${selectedStatus}.`,
+            title: 'Đã cập nhật trạng thái',
+            description: `Đã chuyển ${selectedRows.length} hóa đơn sang trạng thái ${displayLabel(selectedStatus)}.`,
             status: 'success',
             duration: 2000,
             isClosable: true,
@@ -538,8 +539,8 @@ import {
       } catch (error) {
         console.error('Error updating status:', error);
         toast({
-          title: 'Update Failed!',
-          description: 'An error occurred while updating the status.',
+          title: 'Không thể cập nhật',
+          description: 'Có lỗi khi cập nhật trạng thái.',
           status: 'error',
           duration: 2000,
           isClosable: true,
@@ -627,7 +628,7 @@ import {
               lineHeight="100%"
               mr="12px"
             >
-              Bill Table
+              Danh sách hóa đơn
             </Text>
           </Flex>
         </Flex>
@@ -658,7 +659,7 @@ import {
                 });
               }}
             >
-              New Bill
+              Thêm hóa đơn
             </Button>
             <Button
               leftIcon={isAllSelected ? <FiXSquare /> : <FiCheckSquare />}
@@ -671,12 +672,12 @@ import {
               py="5px"
               onClick={handleToggleSelectAll}
             >
-              {isAllSelected ? 'Deselect All' : 'Select All'}
+              {isAllSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
             </Button>
           </Flex>
           <Box w={{ base: '100%', md: '300px' }}>
             <Input
-              placeholder="Search by bill name..."
+              placeholder="Tìm theo tên hóa đơn…"
               onChange={(e) => debouncedSetSearchTerm(e.target.value)}
               size="md"
               bg="whiteAlpha.800"
@@ -705,7 +706,7 @@ import {
                   size="xl"
                 />
                 <Text color={textColor} fontSize="md">
-                  Loading bill data...
+                  Đang tải hóa đơn…
                 </Text>
               </Flex>
             ) : (
@@ -766,7 +767,7 @@ import {
                     variant="outline"
                     size="sm"
                   >
-                    Previous
+                    Trước
                   </Button>
                   {pageNumbers.map((page) => (
                     <Button
@@ -788,7 +789,7 @@ import {
                     variant="outline"
                     size="sm"
                   >
-                    Next
+                    Sau
                   </Button>
                 </Flex>
               </>
@@ -817,20 +818,20 @@ import {
         <Modal isOpen={isStatusModalOpen} onClose={onStatusModalClose}>
           <ModalOverlay />
           <ModalContent>
-            <ModalHeader>Setup Bill Status</ModalHeader>
-            <ModalCloseButton />
+            <ModalHeader>Cập nhật trạng thái hóa đơn</ModalHeader>
+            <ModalCloseButton aria-label="Đóng" />
             <ModalBody>
               <Text mb={4}>
-                You are setting up status for {selectedRows.length} bill(s).
+                Đang cập nhật trạng thái cho {selectedRows.length} hóa đơn.
               </Text>
               <Select
-                placeholder="Select status"
+                placeholder="Chọn trạng thái"
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
               >
-                <option value="PAID">PAID</option>
-                <option value="UNPAID">UNPAID</option>
-                <option value="PENDING">PENDING</option>
+                <option value="PAID">Đã thanh toán</option>
+                <option value="UNPAID">Chưa thanh toán</option>
+                <option value="PENDING">Đang chờ xử lý</option>
               </Select>
             </ModalBody>
             <ModalFooter>
@@ -845,10 +846,10 @@ import {
                 mr={3}
                 onClick={handleStatusSubmit}
               >
-                Submit
+                Xác nhận
               </Button>
               <Button variant="ghost" onClick={onStatusModalClose}>
-                Cancel
+                Hủy
               </Button>
             </ModalFooter>
           </ModalContent>

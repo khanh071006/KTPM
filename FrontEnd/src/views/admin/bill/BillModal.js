@@ -55,12 +55,12 @@ import {
         <ModalContent>
           <ModalHeader>
             {mode === 'create'
-              ? 'Create Bill'
+              ? 'Thêm hóa đơn'
               : mode === 'edit'
-                ? 'Edit Bill'
-                : 'Bill Details'}
+                ? 'Sửa hóa đơn'
+                : 'Chi tiết hóa đơn'}
           </ModalHeader>
-          <ModalCloseButton />
+          <ModalCloseButton aria-label="Đóng" />
           <ModalBody>
             <Flex direction="row" w="100%" gap="20px">
               <Box flex="1">
@@ -75,7 +75,7 @@ import {
                         color={textColor}
                         mb="8px"
                       >
-                        Apartment Number<Text color={brandStars}>*</Text>
+                        Mã căn hộ<Text color={brandStars}>*</Text>
                       </FormLabel>
                       <Input
                         type="text"
@@ -104,7 +104,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Bill Type<Text color={brandStars}>*</Text>
+                      Loại hóa đơn<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Select
                       name="billType"
@@ -119,8 +119,8 @@ import {
                       onChange={handleChange}
                       isReadOnly={mode === 'view'}
                     >
-                      <option value="FIXED_COST">FIXED_COST</option>
-                      <option value="SERVICE_COST">SERVICE_COST</option>
+                      <option value="FIXED_COST">Phí quản lý</option>
+                      <option value="SERVICE_COST">Phí dịch vụ</option>
                     </Select>
                     </>
                   )}
@@ -135,7 +135,7 @@ import {
                         color={textColor}
                         mb="8px"
                       >
-                        Bill Type<Text color={brandStars}>*</Text>
+                        Loại hóa đơn<Text color={brandStars}>*</Text>
                       </FormLabel>
                       <Input
                         name="billType"
@@ -163,7 +163,7 @@ import {
                         color={textColor}
                         mb="8px"
                       >
-                        Due Date (YYYY-MM-DD)<Text color={brandStars}>*</Text>
+                        Hạn nộp (năm-tháng-ngày)<Text color={brandStars}>*</Text>
                       </FormLabel>
                       <Input
                         name="dueDate"
@@ -194,7 +194,7 @@ import {
                     color={textColor}
                     mb="8px"
                   >
-                    Description<Text color={brandStars}>*</Text>
+                    Mô tả<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="description"
@@ -218,7 +218,7 @@ import {
                     color={textColor}
                     mb="8px"
                   >
-                    Amount (VND)<Text color={brandStars}>*</Text>
+                    Số tiền (VND)<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="amount"
@@ -269,7 +269,7 @@ import {
                 py="5px"
                 onClick={() => onSubmit(formData)}
               >
-                Save
+                Lưu
               </Button>
             )}
             <Button
@@ -282,7 +282,7 @@ import {
               py="5px"
               onClick={onClose}
             >
-              Close
+              Đóng
             </Button>
           </ModalFooter>
         </ModalContent>
