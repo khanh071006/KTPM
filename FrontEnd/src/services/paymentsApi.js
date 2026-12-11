@@ -23,3 +23,9 @@ export async function getBillIssuedDate(billId) {
   if (!date) throw new Error('Bill issue date is missing.');
   return date;
 }
+
+export async function getApartmentPaymentHistory(apartmentNumber, signal) {
+  const encodedNumber = encodeURIComponent(apartmentNumber);
+  const { data } = await api.get('/admin/apartments/' + encodedNumber + '/payment-history', { signal });
+  return data;
+}
