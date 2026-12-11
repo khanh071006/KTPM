@@ -17,8 +17,8 @@ import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 
 @Service
@@ -34,28 +34,27 @@ public class StatisticsService {
     private PaymentRepository paymentRepository;
 
     public StatisticsOverviewDTO getOverview(String period, Long feeId) {
-        LocalDate fromDate = null;
-        LocalDate toDate = null;
-        String normalizedPeriod = (period != null && !period.isBlank()) ? period.trim() : null;
-
-        if (normalizedPeriod != null && normalizedPeriod.matches("\\d{4}-\\d{2}")) {
-            YearMonth ym = YearMonth.parse(normalizedPeriod);
-            fromDate = ym.atDay(1);
-            toDate = ym.atEndOfMonth();
-        }
+        String normalizedPeriod = validateAndNormalizePeriod(period);
 
         List<Fee> fees = (feeId != null)
                 ? feeRepository.findById(feeId).map(List::of).orElse(List.of())
                 : feeRepository.findAll();
 
-        List<Payment> payments = paymentRepository.search(feeId, null, fromDate, toDate);
-        List<Bill> unpaidBills = billRepository.findFeeBills(BillStatus.UNPAID, feeId, null);
+        List<Bill> allFeeBills = billRepository.findAll().stream()
+                .filter(b -> b.getFeeId() != null)
+                .filter(b -> feeId == null || feeId.equals(b.getFeeId()))
+                .toList();
 
-        if (normalizedPeriod != null) {
-            unpaidBills = unpaidBills.stream()
-                    .filter(b -> matchesPeriod(b, normalizedPeriod))
-                    .toList();
+        Map<Long, String> billPeriodMap = new HashMap<>();
+        for (Bill b : allFeeBills) {
+            billPeriodMap.put(b.getId(), b.getBillingPeriod());
         }
+
+        List<Payment> payments = paymentRepository.search(feeId, null, null, null);
+        List<Bill> unpaidBills = allFeeBills.stream()
+                .filter(b -> b.getStatus() == BillStatus.UNPAID)
+                .filter(b -> normalizedPeriod == null || normalizedPeriod.equals(b.getBillingPeriod()))
+                .toList();
 
         Map<Long, Double> collectedByFee = new HashMap<>();
         Map<Long, Long> paidCountByFee = new HashMap<>();
@@ -63,14 +62,18 @@ public class StatisticsService {
         double totalCollected = 0.0;
 
         for (Payment p : payments) {
+            String pPeriod = resolvePaymentPeriod(p, billPeriodMap);
+            if (normalizedPeriod != null && !normalizedPeriod.equals(pPeriod)) {
+                continue;
+            }
+
             double amt = p.getAmount() != null ? p.getAmount() : 0.0;
             totalCollected += amt;
             collectedByFee.merge(p.getFeeId(), amt, Double::sum);
             paidCountByFee.merge(p.getFeeId(), 1L, Long::sum);
 
-            if (p.getPaidDate() != null) {
-                String ym = YearMonth.from(p.getPaidDate()).toString();
-                collectedByMonth.merge(ym, amt, Double::sum);
+            if (pPeriod != null && pPeriod.matches("\\d{4}-\\d{2}")) {
+                collectedByMonth.merge(pPeriod, amt, Double::sum);
             }
         }
 
@@ -82,13 +85,11 @@ public class StatisticsService {
         for (Bill b : unpaidBills) {
             double amt = b.getAmount() != null ? b.getAmount() : 0.0;
             totalUnpaid += amt;
-            if (b.getFeeId() != null) {
-                unpaidByFee.merge(b.getFeeId(), amt, Double::sum);
-                unpaidCountByFee.merge(b.getFeeId(), 1L, Long::sum);
-            }
-            String ym = extractYearMonth(b);
-            if (ym != null) {
-                unpaidByMonth.merge(ym, amt, Double::sum);
+            unpaidByFee.merge(b.getFeeId(), amt, Double::sum);
+            unpaidCountByFee.merge(b.getFeeId(), 1L, Long::sum);
+
+            if (b.getBillingPeriod() != null && b.getBillingPeriod().matches("\\d{4}-\\d{2}")) {
+                unpaidByMonth.merge(b.getBillingPeriod(), amt, Double::sum);
             }
         }
 
@@ -134,7 +135,6 @@ public class StatisticsService {
             DataFormat format = workbook.createDataFormat();
             moneyStyle.setDataFormat(format.getFormat("#,##0"));
 
-            // Sheet 1: Theo khoản thu
             Sheet feeSheet = workbook.createSheet("Theo khoan thu");
             String[] feeHeaders = {"STT", "Khoản thu", "Loại", "Đã thu (VNĐ)", "Còn nợ (VNĐ)", "Lượt đã thu", "Hóa đơn chưa thu"};
             Row h1 = feeSheet.createRow(0);
@@ -178,7 +178,6 @@ public class StatisticsService {
                 feeSheet.autoSizeColumn(i);
             }
 
-            // Sheet 2: Theo tháng
             Sheet monthSheet = workbook.createSheet("Theo thang");
             String[] monthHeaders = {"Tháng", "Đã thu (VNĐ)", "Còn nợ (VNĐ)"};
             Row h2 = monthSheet.createRow(0);
@@ -211,23 +210,29 @@ public class StatisticsService {
         }
     }
 
-    private boolean matchesPeriod(Bill b, String period) {
-        if (period.equals(b.getBillingPeriod())) {
-            return true;
+    private String validateAndNormalizePeriod(String period) {
+        if (period == null || period.isBlank()) {
+            return null;
         }
-        if (b.getDueDate() != null) {
-            return YearMonth.from(b.getDueDate()).toString().equals(period);
+        String trimmed = period.trim();
+        if ("ONCE".equalsIgnoreCase(trimmed)) {
+            return "ONCE";
         }
-        return false;
+        if (!trimmed.matches("\\d{4}-\\d{2}")) {
+            throw new IllegalArgumentException("Kỳ thu không hợp lệ. Định dạng đúng là yyyy-MM (ví dụ: 2026-12) hoặc ONCE.");
+        }
+        try {
+            YearMonth.parse(trimmed);
+            return trimmed;
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Tháng trong kỳ thu không hợp lệ (chỉ nhận từ 01 đến 12).");
+        }
     }
 
-    private String extractYearMonth(Bill b) {
-        if (b.getBillingPeriod() != null && b.getBillingPeriod().matches("\\d{4}-\\d{2}")) {
-            return b.getBillingPeriod();
+    private String resolvePaymentPeriod(Payment p, Map<Long, String> billPeriodMap) {
+        if (p.getBillId() != null) {
+            return billPeriodMap.get(p.getBillId());
         }
-        if (b.getDueDate() != null) {
-            return YearMonth.from(b.getDueDate()).toString();
-        }
-        return null;
+        return p.getPaidDate() != null ? YearMonth.from(p.getPaidDate()).toString() : null;
     }
 }
