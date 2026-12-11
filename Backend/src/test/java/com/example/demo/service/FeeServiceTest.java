@@ -235,6 +235,9 @@ class FeeServiceTest {
         request.setCalculationMethod(CalculationMethod.FREE_AMOUNT);
         request.setUnitPrice(null);
         request.setCycle(FeeCycle.ONE_TIME);
+        request.setDueDayOfMonth(null);
+        request.setStartDate(LocalDate.now());
+        request.setEndDate(LocalDate.now().plusDays(30));
 
         Fee saved = feeService.update(3L, request);
 
