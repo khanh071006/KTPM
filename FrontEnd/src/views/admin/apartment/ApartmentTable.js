@@ -43,6 +43,7 @@ import { MdCancel, MdCheckCircle } from 'react-icons/md';
 import AppartmentModal from './ApartmentModal';
 import columnsDataIcon from '../dataTables/components/AppartmentIconButton';
 import UserListModal from '../dataTables/components/UserListModal';
+import PaymentHistoryPanel from './PaymentHistoryPanel';
 import { FiPlus, FiFilter, FiCheckSquare, FiXSquare, FiDownload, FiEdit } from 'react-icons/fi';
 
 const columnHelper = createColumnHelper();
@@ -194,8 +195,9 @@ const generateColumns = (
 };
 
 export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
-  const [userList, setUserList] = React.useState([]);
-  const [isUserListOpen, setUserListOpen] = React.useState(false);
+  const [selectedApartment, setSelectedApartment] = React.useState(null);
+  const [userList, setUserList] = React.useState(null);
+  const [residentsError, setResidentsError] = React.useState('');
   const [sorting, setSorting] = React.useState([]);
   const textColor = useColorModeValue('secondaryGray.900', 'white');
   const borderColor = useColorModeValue('gray.200', 'whiteAlpha.100');
@@ -413,38 +415,35 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
     setIsLoading(false);
   };
 
-  const handleView = async (id) => {
-    setIsLoading(true);
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(
-        `${API_BASE_URL}/api/admin/apartment-list/residents/${id}`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-      const rawData = await response.text();
-      console.log('rawData = ', rawData);
-      let data = JSON.parse(rawData);
-      setUserList(data);
-      setUserListOpen(true);
-    } catch (error) {
-      console.error('Error fetching residents:', error);
-      toast({
-        title: 'Thao tác thất bại',
-        description: 'Không thể xem danh sách cư dân.',
-        status: 'error',
-        duration: 2000,
-        isClosable: true,
-      });
-    } finally {
-      setIsLoading(false);
-    }
+  const handleView = (id, apartmentNumber) => {
+    setUserList(null);
+    setResidentsError('');
+    setSelectedApartment({ id, apartmentNumber });
   };
+
+  React.useEffect(() => {
+    if (!selectedApartment) return;
+
+    const controller = new AbortController();
+    const token = localStorage.getItem('token');
+
+    fetch(`${API_BASE_URL}/api/admin/apartment-list/residents/${selectedApartment.id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error('Không tải được danh sách cư dân.');
+        return response.json();
+      })
+      .then((users) => {
+        if (!controller.signal.aborted) setUserList(users);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResidentsError('Không tải được danh sách cư dân.');
+      });
+
+    return () => controller.abort();
+  }, [selectedApartment]);
 
   const handleEdit = async (id) => {
     setIsLoading(true);
@@ -839,11 +838,17 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
         onSubmit={handleSubmit}
         error={error}
       />
-      <UserListModal
-        isOpen={isUserListOpen}
-        onClose={() => setUserListOpen(false)}
-        users={userList}
-      />
+      {selectedApartment && (
+        <UserListModal
+          key={selectedApartment.id}
+          isOpen
+          onClose={() => setSelectedApartment(null)}
+          users={userList}
+          error={residentsError}
+          apartmentNumber={selectedApartment.apartmentNumber}
+          paymentHistory={<PaymentHistoryPanel apartmentNumber={selectedApartment.apartmentNumber} />}
+        />
+      )}
       <ApartmentFilterModal
         isOpen={isFilterOpen}
         onClose={onFilterClose}
