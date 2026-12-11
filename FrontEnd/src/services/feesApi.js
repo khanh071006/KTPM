@@ -18,3 +18,17 @@ export async function updateFee(id, fee) {
 export async function deleteFee(id) {
   await api.delete(`/admin/fees/${id}`);
 }
+
+export async function deactivateFee(id) {
+  const { data: fee } = await api.get('/admin/fees/' + id);
+  if (!fee.active) return fee;
+
+  // PUT nhận toàn bộ FeeRequest, nên giữ lại các giá trị mới nhất.
+  const { name, feeType, calculationMethod, unitPrice, cycle,
+    dueDayOfMonth, startDate, endDate, description } = fee;
+  return updateFee(id, {
+    name, feeType, calculationMethod, unitPrice, cycle,
+    dueDayOfMonth, startDate, endDate, description,
+    active: false,
+  });
+}
