@@ -88,8 +88,8 @@ import {
         const newData = response.data.data || response.data;
         if (newData.length === 0) {
           toast({
-            title: 'No available bills',
-            description: 'No bills match the provided filters.',
+            title: 'Chưa có hóa đơn phù hợp',
+            description: 'Không có hóa đơn phù hợp với bộ lọc.',
             status: 'info',
             duration: 5000,
             isClosable: true,
@@ -150,7 +150,7 @@ import {
       <Modal isOpen={isOpen} onClose={onClose} size="5xl">
         <ModalOverlay />
         <ModalContent>
-          <ModalHeader>Filter Bills</ModalHeader>
+          <ModalHeader>Lọc hóa đơn</ModalHeader>
           <ModalBody>
             <form onSubmit={handleFilterSubmit}>
               <Flex direction="row" w="100%" gap="20px">
@@ -164,13 +164,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Apartment Number<Text color={brandStars}>*</Text>
+                      Mã căn hộ<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="apartmentNumber"
                       value={filters.apartmentNumber}
                       onChange={handleFilterChange}
-                      placeholder="Enter apartment number"
+                      placeholder="Nhập mã căn hộ"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -188,13 +188,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Description<Text color={brandStars}>*</Text>
+                      Mô tả<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="description"
                       value={filters.description}
                       onChange={handleFilterChange}
-                      placeholder="Enter description"
+                      placeholder="Nhập mô tả"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -212,14 +212,14 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Min Amount<Text color={brandStars}>*</Text>
+                      Số tiền tối thiểu<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="minAmount"
                       type="number"
                       value={filters.minAmount}
                       onChange={handleFilterChange}
-                      placeholder="Enter min amount"
+                      placeholder="Nhập số tiền tối thiểu"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -237,14 +237,14 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Max Amount<Text color={brandStars}>*</Text>
+                      Số tiền tối đa<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="maxAmount"
                       type="number"
                       value={filters.maxAmount}
                       onChange={handleFilterChange}
-                      placeholder="Enter max amount"
+                      placeholder="Nhập số tiền tối đa"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -262,13 +262,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Bill Type<Text color={brandStars}>*</Text>
+                      Loại hóa đơn<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Select
                       name="billType"
                       value={filters.billType}
                       onChange={handleFilterChange}
-                      placeholder="Select bill type"
+                      placeholder="Chọn loại hóa đơn"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -294,14 +294,14 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      From Due Date<Text color={brandStars}>*</Text>
+                      Hạn nộp từ ngày<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="fromDueDate"
                       type="date"
                       value={filters.fromDueDate}
                       onChange={handleFilterChange}
-                      placeholder="Select from due date"
+                      placeholder="Chọn ngày bắt đầu"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -319,14 +319,14 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      To Due Date<Text color={brandStars}>*</Text>
+                      Hạn nộp đến ngày<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="toDueDate"
                       type="date"
                       value={filters.toDueDate}
                       onChange={handleFilterChange}
-                      placeholder="Select to due date"
+                      placeholder="Chọn ngày kết thúc"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -344,13 +344,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Status<Text color={brandStars}>*</Text>
+                      Trạng thái<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="status"
                       value={filters.status}
                       onChange={handleFilterChange}
-                      placeholder="Enter status"
+                      placeholder="Nhập trạng thái"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -368,13 +368,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Floors<Text color={brandStars}>*</Text>
+                      Tầng<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="floors"
                       value={filters.floors}
                       onChange={handleFilterChange}
-                      placeholder="Enter floors (e.g., 1,2,3)"
+                      placeholder="Nhập tầng, ví dụ 1,2,3"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -392,7 +392,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Filter Logic<Text color={brandStars}>*</Text>
+                      Điều kiện lọc<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <RadioGroup
                       name="filterLogic"
@@ -401,10 +401,10 @@ import {
                     >
                       <HStack spacing="24px">
                         <Radio value="AND" fontSize="sm">
-                          And
+                          Đồng thời
                         </Radio>
                         <Radio value="OR" fontSize="sm">
-                          Or
+                          Hoặc
                         </Radio>
                       </HStack>
                     </RadioGroup>
@@ -442,7 +442,7 @@ import {
               mr={3}
               onClick={handleResetFilters}
             >
-              Reset
+              Đặt lại
             </Button>
             <Button
               variant="darkBrand"
@@ -462,7 +462,7 @@ import {
                 ) : null
               }
             >
-              {isFiltering ? 'Filtering...' : filterSuccess ? 'Success' : 'Filter'}
+              {isFiltering ? 'Đang lọc…' : filterSuccess ? 'Thành công' : 'Lọc'}
             </Button>
           </ModalFooter>
         </ModalContent>

@@ -48,12 +48,12 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
       <ModalContent>
         <ModalHeader>
           {mode === 'create'
-            ? 'Change your password'
+            ? 'Đổi mật khẩu'
             : mode === 'edit'
-              ? 'Edit User'
-              : 'User Details'}
+              ? 'Sửa tài khoản'
+              : 'Chi tiết tài khoản'}
         </ModalHeader>
-        <ModalCloseButton />
+        <ModalCloseButton aria-label="Đóng" />
         <ModalBody>
           <Flex direction="row" w="100%" gap="20px">
             <Box flex="1">
@@ -68,7 +68,7 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
                       color={textColor}
                       mb="8px"
                     >
-                      Old Password<Text color={brandStars}>*</Text>
+                      Mật khẩu hiện tại<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       type="password"
@@ -97,7 +97,7 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
                       color={textColor}
                       mb="8px"
                     >
-                      New Password<Text color={brandStars}>*</Text>
+                      Mật khẩu mới<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       type="password"
@@ -150,7 +150,7 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
               py="5px"
               onClick={() => onSubmit(formData)}
             >
-              Save
+              Lưu
             </Button>
           )}
           <Button
@@ -163,7 +163,7 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
             py="5px"
             onClick={onClose}
           >
-            Close
+            Đóng
           </Button>
         </ModalFooter>
       </ModalContent>

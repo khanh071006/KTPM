@@ -1,3 +1,4 @@
+import { displayLabel } from "variables/displayLabels";
 import {
     Flex,
     Box,
@@ -86,8 +87,8 @@ import {
   
         if (response.status === 200) {
           toast({
-            title: 'Payment Submitted!',
-            description: 'Your payment has been successfully submitted.',
+            title: 'Đã gửi yêu cầu thanh toán',
+            description: 'Hệ thống đã nhận yêu cầu thanh toán của bạn.',
             status: 'success',
             duration: 2000,
             isClosable: true,
@@ -97,10 +98,10 @@ import {
         }
       } catch (err) {
         console.error('Submit Error:', err);
-        const errorMessage = err.response?.data?.message || 'Error in server, please try later.';
+        const errorMessage = err.response?.data?.message || 'Không thể xử lý yêu cầu. Vui lòng thử lại.';
         setError([errorMessage]);
         toast({
-          title: 'Payment Failed!',
+          title: 'Thanh toán thất bại',
           description: errorMessage,
           status: 'error',
           duration: 2000,
@@ -136,14 +137,6 @@ import {
       setCurrentPage(1);
     }, [searchTerm, originalData]);
   
-    const formatBillType = (value) => {
-      if (!value) return value;
-      return value
-        .toLowerCase()
-        .split('_')
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
-    };
   
     const generateColumns = (columnsConfig) => {
       const dataColumns = columnsConfig.map(({ Header, accessor }) =>
@@ -160,27 +153,27 @@ import {
               let statusText, icon, iconColor;
               switch (value) {
                 case 'PENDING':
-                  statusText = 'Pending';
+                  statusText = 'Đang chờ xử lý';
                   icon = MdHourglassEmpty;
                   iconColor = 'yellow.500';
                   break;
                 case 'IN_PROGRESS':
-                  statusText = 'In Progress';
+                  statusText = 'Đang xử lý';
                   icon = MdAutorenew;
                   iconColor = 'blue.500';
                   break;
                 case 'PAID':
-                  statusText = 'Paid';
+                  statusText = 'Đã thanh toán';
                   icon = MdCheckCircle;
                   iconColor = 'green.500';
                   break;
                 case 'OVERDUE':
-                  statusText = 'Overdue';
+                  statusText = 'Quá hạn';
                   icon = MdCancel;
                   iconColor = 'red.500';
                   break;
                 case 'UNPAID':
-                  statusText = 'Unpaid';
+                  statusText = 'Chưa thanh toán';
                   icon = MdCancel;
                   iconColor = 'red.500';
                   break;
@@ -209,7 +202,7 @@ import {
             } else if (accessor === 'billType') {
               return (
                 <Text color={textColor} fontSize="sm" fontWeight="700">
-                  {formatBillType(value)}
+                  {displayLabel(value)}
                 </Text>
               );
             } else if (accessor === 'content') {
@@ -227,7 +220,7 @@ import {
                           contentDisclosure.onOpen();
                         }}
                       >
-                        View more
+                        Xem thêm
                       </Link>
                     </Text>
                   </Flex>
@@ -252,7 +245,7 @@ import {
         id: 'action',
         header: () => (
           <Text fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">
-            ACTION
+            Thao tác
           </Text>
         ),
         cell: (info) => {
@@ -273,7 +266,7 @@ import {
                 onOpen();
               }}
             >
-              Pay
+              Thanh toán
             </Button>
           );
         },
@@ -314,7 +307,7 @@ import {
               lineHeight="100%"
               mr="12px"
             >
-              Your Bills
+              Hóa đơn của bạn
             </Text>
           </Flex>
         </Flex>
@@ -323,7 +316,7 @@ import {
           <>
             <Box px="25px" mb="12px">
               <Input
-                placeholder="Search by bill title..."
+                placeholder="Tìm theo tên hóa đơn…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 size="md"
@@ -386,7 +379,7 @@ import {
                 isDisabled={currentPage === 1}
                 mr={2}
               >
-                Previous
+                Trước
               </Button>
               {[...Array(totalPages)].map((_, index) => (
                 <Button
@@ -405,7 +398,7 @@ import {
                 isDisabled={currentPage === totalPages}
                 ml={2}
               >
-                Next
+                Sau
               </Button>
             </Flex>
           </>
@@ -420,8 +413,8 @@ import {
         <Modal isOpen={contentDisclosure.isOpen} onClose={contentDisclosure.onClose} size="2xl">
           <ModalOverlay />
           <ModalContent>
-            <ModalHeader>Full Bill Details</ModalHeader>
-            <ModalCloseButton />
+            <ModalHeader>Chi tiết hóa đơn</ModalHeader>
+            <ModalCloseButton aria-label="Đóng" />
             <ModalBody>
               <Text>{selectedContent}</Text>
             </ModalBody>
@@ -436,7 +429,7 @@ import {
                 py="5px"
                 onClick={contentDisclosure.onClose}
               >
-                Close
+                Đóng
               </Button>
             </ModalFooter>
           </ModalContent>

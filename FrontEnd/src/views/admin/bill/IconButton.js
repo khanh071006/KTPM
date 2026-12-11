@@ -34,8 +34,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       }, 1000);
 
       toast({
-        title: 'Bill deleted',
-        description: `Bill with ID: ${row.id} has been deleted successfully.`,
+        title: 'Đã xóa hóa đơn',
+        description: `Đã xóa hóa đơn ${row.id}.`,
         status: 'success',
         duration: 500,
         isClosable: true,
@@ -44,8 +44,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       console.error('Error deleting user:', error);
       setStatus('idle');
       toast({
-        title: 'Deletion failed!',
-        description: 'An error occurred while deleting the user.',
+        title: 'Không thể xóa',
+        description: 'Có lỗi khi xóa dữ liệu.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -82,8 +82,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       );
 
       toast({
-        title: 'Payment confirmed',
-        description: `Payment for bill ID: ${row.id} has been confirmed successfully.`,
+        title: 'Đã xác nhận thanh toán',
+        description: `Đã xác nhận thanh toán hóa đơn ${row.id}.`,
         status: 'success',
         duration: 2000,
         isClosable: true,
@@ -92,8 +92,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       console.error('Error confirming payment:', error);
       setVerifyStatus('idle');
       toast({
-        title: 'Confirmation failed!',
-        description: 'An error occurred while confirming the payment.',
+        title: 'Không thể xác nhận',
+        description: 'Có lỗi khi xác nhận thanh toán.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -107,21 +107,21 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
     <>
       <Flex gap={2} alignItems="center">
         <IconButton
-          aria-label="View User"
+          aria-label="Xem chi tiết"
           icon={<Icon as={MdVisibility} w="24px" h="24px" color="black.600" />}
           size="sm"
           variant="ghost"
           onClick={() => handleView(row.id)}
         />
         <IconButton
-          aria-label="Edit User"
+          aria-label="Chỉnh sửa"
           icon={<Icon as={MdEdit} w="24px" h="24px" color="blue.500" />}
           size="sm"
           variant="ghost"
           onClick={() => handleEdit(row.id)}
         />
         <IconButton
-          aria-label="Delete User"
+          aria-label="Xóa"
           icon={
             status === 'loading' ? (
               <Spinner size="sm" color="red.500" />
@@ -148,7 +148,7 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
             onClick={onOpen}
             isLoading={verifyStatus === 'loading'}
           >
-            Verify
+            Xác nhận
           </Button>
         ) : (
           <Button             fontSize="sm"
@@ -157,7 +157,7 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
           px="15px"
           py="5px" colorScheme="green" 
  isDisabled>
-            Verified
+            Đã xác nhận
           </Button>
         )}
       </Flex>
@@ -165,17 +165,17 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView }) => {
       <Modal isOpen={isOpen} onClose={onClose}>
         <ModalOverlay />
         <ModalContent>
-          <ModalHeader>Confirm Payment</ModalHeader>
-          <ModalCloseButton />
+          <ModalHeader>Xác nhận thanh toán</ModalHeader>
+          <ModalCloseButton aria-label="Đóng" />
           <ModalBody>
-            <Text>Do you want to confirm payment for this bill?</Text>
+            <Text>Bạn có muốn xác nhận thanh toán hóa đơn này?</Text>
           </ModalBody>
           <ModalFooter>
             <Button variant="ghost" onClick={onClose} mr={3}>
-              Cancel
+              Hủy
             </Button>
             <Button colorScheme="green" onClick={handleVerify} isLoading={verifyStatus === 'loading'}>
-              Confirm
+              Xác nhận
             </Button>
           </ModalFooter>
         </ModalContent>
@@ -190,7 +190,7 @@ const columnsBillIcon = ({ setData, toast, handleEdit, handleView }) => {
       id: 'actions',
       header: () => (
         <Text fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">
-          Options
+          Tùy chọn
         </Text>
       ),
       cell: (info) => (

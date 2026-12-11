@@ -146,12 +146,12 @@ import {
         <ModalContent>
           <ModalHeader>
             {mode === 'create'
-              ? 'Create User'
+              ? 'Thêm tài khoản'
               : mode === 'edit'
-                ? 'Edit User'
-                : 'User Details'}
+                ? 'Sửa tài khoản'
+                : 'Chi tiết tài khoản'}
           </ModalHeader>
-          <ModalCloseButton />
+          <ModalCloseButton aria-label="Đóng" />
           <ModalBody>
             <form onSubmit={handleSubmit}>
               <Flex direction="row" w="100%" gap="20px">
@@ -167,7 +167,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Username<Text color={brandStars}>*</Text>
+                          Tên đăng nhập<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Input
                           type="text"
@@ -191,7 +191,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Password<Text color={brandStars}>*</Text>
+                          Mật khẩu<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Input
                           type="password"
@@ -238,7 +238,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Phone<Text color={brandStars}>*</Text>
+                          Số điện thoại<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Input
                           type="tel"
@@ -266,7 +266,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Phone<Text color={brandStars}>*</Text>
+                          Số điện thoại<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Input
                           type="tel"
@@ -294,7 +294,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Role<Text color={brandStars}>*</Text>
+                          Vai trò<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Select
                           name="role"
@@ -309,8 +309,8 @@ import {
                           onChange={handleChange}
                           isDisabled={mode === 'view'}
                         >
-                          <option value="ADMIN">ADMIN</option>
-                          <option value="USER">USER</option>
+                          <option value="ADMIN">Quản trị</option>
+                          <option value="USER">Cư dân</option>
                         </Select>
                       </>
                     )}
@@ -354,7 +354,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Full name<Text color={brandStars}>*</Text>
+                      Họ và tên<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="fullName"
@@ -484,7 +484,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Status<Text color={brandStars}>*</Text>
+                      Trạng thái<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Select
                       name="status"
@@ -499,9 +499,9 @@ import {
                       onChange={handleChange}
                       isDisabled={mode === 'view'}
                     >
-                      <option value="THUONGTRU">THUONGTRU</option>
-                      <option value="TAMTRU">TAMTRU</option>
-                      <option value="TAMVANG">TAMVANG</option>
+                      <option value="THUONGTRU">Thường trú</option>
+                      <option value="TAMTRU">Tạm trú</option>
+                      <option value="TAMVANG">Tạm vắng</option>
                     </Select>
                     <FormLabel
                       display="flex"
@@ -511,7 +511,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Apartment Numbers<Text color={brandStars}>*</Text>
+                      Mã căn hộ<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       type="text"
@@ -569,7 +569,7 @@ import {
                   ) : null
                 }
               >
-                {isSubmitting ? 'Saving...' : submitSuccess ? 'Success' : 'Save'}
+                {isSubmitting ? 'Đang lưu…' : submitSuccess ? 'Thành công' : 'Lưu'}
               </Button>
             )}
             <Button
@@ -583,7 +583,7 @@ import {
               onClick={onClose}
               ml={3}
             >
-              Close
+              Đóng
             </Button>
           </ModalFooter>
         </ModalContent>

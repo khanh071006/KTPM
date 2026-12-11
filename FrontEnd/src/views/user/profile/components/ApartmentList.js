@@ -118,7 +118,7 @@ const ApartmentList = () => {
         mt="10px"
         mb="4px"
       >
-        Your Apartments
+        Căn hộ của bạn
       </Text>
       <VStack align="start" spacing={3} width="full">
         {apartmentNumbers.map((number, index) => (
@@ -133,25 +133,25 @@ const ApartmentList = () => {
             bg={bgColor}
           >
             <Text color={textColorPrimary} fontSize="md" fontWeight="medium">
-              Apartment: {number}
+              Căn hộ {number}
             </Text>
             <HStack spacing={2}>
               <IconButton
-                aria-label="View Residents"
+                aria-label="Xem cư dân"
                 icon={<MdPeople />}
                 size="sm"
                 colorScheme="blue"
                 onClick={() => handleViewResidents(number)}
               />
               <IconButton
-                aria-label="View Details"
+                aria-label="Xem chi tiết"
                 icon={<MdInfo />}
                 size="sm"
                 colorScheme="green"
                 onClick={() => handleViewApartment(number)}
               />
               <IconButton
-                aria-label="View Bills"
+                aria-label="Xem hóa đơn"
                 icon={<MdReceipt />}
                 size="sm"
                 colorScheme="red"

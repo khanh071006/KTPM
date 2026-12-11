@@ -1,39 +1,23 @@
 import { mode } from "@chakra-ui/theme-tools";
+
+const blueMoon = {
+  50: "#F2F7FE",
+  100: "#E0EFFF",
+  200: "#BBD9FA",
+  300: "#88BBEF",
+  400: "#5598DB",
+  500: "#1955A5",
+  600: "#174681",
+  700: "#143863",
+  800: "#123056",
+  900: "#102449",
+};
+
 export const globalStyles = {
   colors: {
-    brand: {
-      100: "#E9E3FF",
-      200: "#422AFB",
-      300: "#422AFB",
-      400: "#7551FF",
-      500: "#422AFB",
-      600: "#3311DB",
-      700: "#02044A",
-      800: "#190793",
-      900: "#11047A",
-    },
-    brandScheme: {
-      100: "#E9E3FF",
-      200: "#7551FF",
-      300: "#7551FF",
-      400: "#7551FF",
-      500: "#422AFB",
-      600: "#3311DB",
-      700: "#02044A",
-      800: "#190793",
-      900: "#02044A",
-    },
-    brandTabs: {
-      100: "#E9E3FF",
-      200: "#422AFB",
-      300: "#422AFB",
-      400: "#422AFB",
-      500: "#422AFB",
-      600: "#3311DB",
-      700: "#02044A",
-      800: "#190793",
-      900: "#02044A",
-    },
+    brand: blueMoon,
+    brandScheme: blueMoon,
+    brandTabs: blueMoon,
     secondaryGray: {
       100: "#E0E5F2",
       200: "#E1E9F8",
@@ -50,10 +34,7 @@ export const globalStyles = {
       500: "#EE5D50",
       600: "#E31A1A",
     },
-    blue: {
-      50: "#EFF4FB",
-      500: "#3965FF",
-    },
+    blue: blueMoon,
     orange: {
       100: "#FFF6DA",
       500: "#FFB547",

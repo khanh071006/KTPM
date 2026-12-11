@@ -1,3 +1,4 @@
+import { displayLabel } from "variables/displayLabels";
 import {
   Flex,
   Box,
@@ -71,8 +72,8 @@ const activateAccount = async (globalId, toast) => {
 
     if (response.status === 200) {
       toast({
-        title: 'Account activated!',
-        description: `Account with ID: ${globalId} has been successfully activated.`,
+        title: 'Đã kích hoạt tài khoản',
+        description: `Đã kích hoạt tài khoản ${globalId}.`,
         status: 'success',
         duration: 2000,
         isClosable: true,
@@ -81,8 +82,8 @@ const activateAccount = async (globalId, toast) => {
   } catch (error) {
     console.error('Error activating account:', error);
     toast({
-      title: 'Activation failed!',
-      description: 'An error occurred while activating the account.',
+      title: 'Không thể kích hoạt tài khoản',
+      description: 'Có lỗi khi kích hoạt tài khoản.',
       status: 'error',
       duration: 2000,
       isClosable: true,
@@ -120,7 +121,7 @@ const generateColumns = (
       id: 'select',
       header: () => (
         <Text fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">
-          Select
+          Chọn
         </Text>
       ),
       cell: ({ row }) => (
@@ -159,7 +160,7 @@ const generateColumns = (
                 }}
               >
                 <IconButton
-                  aria-label={cellValue ? 'Activated' : 'Unactivated'}
+                  aria-label={cellValue ? 'Đã kích hoạt' : 'Chưa kích hoạt'}
                   icon={
                     <Icon
                       w="24px"
@@ -174,7 +175,7 @@ const generateColumns = (
                   mr="8px"
                 />
                 <Text color={textColor} fontSize="sm" fontWeight="700">
-                  {cellValue ? 'Activated' : 'Unactivated'}
+                  {cellValue ? 'Đã kích hoạt' : 'Chưa kích hoạt'}
                 </Text>
               </Flex>
             );
@@ -182,7 +183,7 @@ const generateColumns = (
 
           return (
             <Text color={textColor} fontSize="sm" fontWeight="700">
-              {cellValue}
+              {['type', 'status'].includes(accessor) ? displayLabel(cellValue) : cellValue}
             </Text>
           );
         },
@@ -271,8 +272,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       window.URL.revokeObjectURL(url);
 
       toast({
-        title: 'Export Successful!',
-        description: 'The apartment data has been exported to an Excel file.',
+        title: 'Đã xuất dữ liệu',
+        description: 'Đã xuất danh sách căn hộ sang Excel.',
         status: 'success',
         duration: 2000,
         isClosable: true,
@@ -280,8 +281,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
     } catch (error) {
       console.error('Error exporting apartments:', error);
       toast({
-        title: 'Export Failed!',
-        description: 'An error occurred while exporting the apartment data.',
+        title: 'Không thể xuất dữ liệu',
+        description: 'Có lỗi khi xuất danh sách căn hộ.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -370,13 +371,13 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
     } catch (err) {
       console.error('Fetch Error:', err);
 
-      let errorMessage = 'Error in server, please try later.';
+      let errorMessage = 'Không thể xử lý yêu cầu. Vui lòng thử lại.';
 
       if (
         err.message.includes('Failed to fetch') ||
         err.message.includes('NetworkError')
       ) {
-        errorMessage = 'Error in server, please try later.';
+        errorMessage = 'Không thể xử lý yêu cầu. Vui lòng thử lại.';
       } else {
         errorMessage = err.message;
       }
@@ -396,7 +397,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
         `${API_BASE_URL}/api/admin/apartment-list/add-apartment`,
         'POST',
         formData,
-        'Apartment created successfully',
+        'Đã thêm căn hộ',
         'Creation Successful!',
       );
     } else if (mode === 'edit') {
@@ -405,7 +406,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
         `${API_BASE_URL}/api/admin/apartment-list/edit-apartment`,
         'POST',
         formData,
-        'Apartment updated successfully',
+        'Đã cập nhật căn hộ',
         'Updating Successful!',
       );
     }
@@ -434,8 +435,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
     } catch (error) {
       console.error('Error fetching residents:', error);
       toast({
-        title: 'Failed!',
-        description: 'An error occurred while viewing the residents.',
+        title: 'Thao tác thất bại',
+        description: 'Không thể xem danh sách cư dân.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -477,8 +478,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
     } catch (error) {
       console.error('Error fetching apartment:', error);
       toast({
-        title: 'Failed!',
-        description: 'An error occurred while editing the apartment.',
+        title: 'Thao tác thất bại',
+        description: 'Không thể sửa căn hộ.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -499,8 +500,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   const handleSetStatus = async () => {
     if (!selectedRows.length) {
       toast({
-        title: 'No apartments selected!',
-        description: 'Please select at least one apartment to update status.',
+        title: 'Chưa chọn căn hộ',
+        description: 'Chọn ít nhất một căn hộ cần cập nhật.',
         status: 'warning',
         duration: 2000,
         isClosable: true,
@@ -513,8 +514,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   const handleStatusSubmit = async () => {
     if (!selectedStatus) {
       toast({
-        title: 'No status selected!',
-        description: 'Please select a status to update.',
+        title: 'Chưa chọn trạng thái',
+        description: 'Vui lòng chọn trạng thái mới.',
         status: 'warning',
         duration: 2000,
         isClosable: true,
@@ -541,8 +542,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
 
       if (response.status === 200) {
         toast({
-          title: 'Status Updated!',
-          description: `Status for ${selectedRows.length} apartments updated to ${selectedStatus}.`,
+          title: 'Đã cập nhật trạng thái',
+          description: `Đã chuyển ${selectedRows.length} căn hộ sang trạng thái ${displayLabel(selectedStatus)}.`,
           status: 'success',
           duration: 2000,
           isClosable: true,
@@ -565,8 +566,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
     } catch (error) {
       console.error('Error updating status:', error);
       toast({
-        title: 'Update Failed!',
-        description: 'An error occurred while updating the status.',
+        title: 'Không thể cập nhật',
+        description: 'Có lỗi khi cập nhật trạng thái.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -675,7 +676,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
             lineHeight="100%"
             mr="12px"
           >
-            Apartment Table
+            Danh sách căn hộ
           </Text>
         </Flex>
       </Flex>
@@ -692,7 +693,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
             py="5px"
             onClick={handleToggleSelectAll}
           >
-            {isAllSelected ? 'Deselect All' : 'Select All'}
+            {isAllSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
           </Button>
           <Button
             leftIcon={<FiEdit />}
@@ -705,12 +706,12 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
             py="5px"
             onClick={handleSetStatus}
           >
-            Set Status
+            Cập nhật trạng thái
           </Button>
         </Flex>
         <Box w={{ base: '100%', md: '300px' }}>
           <Input
-            placeholder="Search by apartment number..."
+            placeholder="Tìm theo mã căn hộ…"
             onChange={(e) => debouncedSetSearchTerm(e.target.value)}
             size="md"
             bg="whiteAlpha.800"
@@ -739,7 +740,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
                 size="xl"
               />
               <Text color={textColor} fontSize="md">
-                Loading apartment data...
+                Đang tải danh sách căn hộ…
               </Text>
             </Flex>
           ) : (
@@ -800,7 +801,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
                   variant="outline"
                   size="sm"
                 >
-                  Previous
+                  Trước
                 </Button>
                 {pageNumbers.map((page) => (
                   <Button
@@ -822,7 +823,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
                   variant="outline"
                   size="sm"
                 >
-                  Next
+                  Sau
                 </Button>
               </Flex>
             </>
@@ -852,20 +853,20 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       <Modal isOpen={isStatusModalOpen} onClose={onStatusModalClose}>
         <ModalOverlay />
         <ModalContent>
-          <ModalHeader>Setup Apartment Status</ModalHeader>
-          <ModalCloseButton />
+          <ModalHeader>Cập nhật trạng thái căn hộ</ModalHeader>
+          <ModalCloseButton aria-label="Đóng" />
           <ModalBody>
             <Text mb={4}>
-              You are setting up status for {selectedRows.length} apartment(s).
+              Đang cập nhật trạng thái cho {selectedRows.length} căn hộ.
             </Text>
             <Select
-              placeholder="Select status"
+              placeholder="Chọn trạng thái"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
             >
-              <option value="OCCUPIED">OCCUPIED</option>
-              <option value="VACANT">VACANT</option>
-              <option value="RENT">RENT</option>
+              <option value="OCCUPIED">Đang có người ở</option>
+              <option value="VACANT">Đang trống</option>
+              <option value="RENT">Đang cho thuê</option>
             </Select>
           </ModalBody>
           <ModalFooter>
@@ -880,10 +881,10 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
               mr={3}
               onClick={handleStatusSubmit}
             >
-              Submit
+              Xác nhận
             </Button>
             <Button variant="ghost" onClick={onStatusModalClose}>
-              Cancel
+              Hủy
             </Button>
           </ModalFooter>
         </ModalContent>
