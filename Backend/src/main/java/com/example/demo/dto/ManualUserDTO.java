@@ -7,7 +7,9 @@ import com.example.demo.validation.UniqueName;
 import com.example.demo.validation.ValidPassword;
 import jakarta.validation.constraints.*;
 import lombok.*;
-
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import java.time.LocalDate;
 import java.util.Set;
 
@@ -29,19 +31,28 @@ public class ManualUserDTO {
     @Pattern(regexp = "^(ADMIN|USER)$", message = "Role must be ADMIN or USER")
     private String role;
 
+    @NotBlank(message = "Họ tên không được để trống")
     private String fullName;
+
     private Long age;
+    @NotBlank(message = "Số điện thoại không được để trống")
+    @Pattern(regexp = "^\\d{9,11}$", message = "Số điện thoại phải gồm 9 đến 11 chữ số")
     private String phone;
+
+    @NotBlank(message = "Giới tính không được để trống")
     private String gender;
 
+    @NotNull(message = "Ngày sinh không được để trống")
     @Past(message = "Ngày sinh phải nhỏ hơn ngày hiện tại")
     private LocalDate dateOfBirth;
 
+    @NotBlank(message = "Số CCCD không được để trống")
     @Pattern(regexp = "^(\\d{9}|\\d{12})?$", message = "Số CCCD phải gồm 9 hoặc 12 chữ số")
     private String citizenId;
 
     private Boolean householdHead;
 
+    @NotBlank(message = "Quan hệ với chủ hộ không được để trống")
     private String relationshipToHead;
 
     @Email(message = "Email should be valid")

@@ -9,6 +9,7 @@ import com.example.demo.service.ApartmentService;
 import com.example.demo.service.ResidentService;
 import com.example.demo.service.UserService;
 import jakarta.validation.Valid;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -108,6 +109,7 @@ public class AdminListUserController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
+    @Transactional
     @PostMapping("/delete/{id}")
     public ResponseEntity<String> deleteUser(@PathVariable Long id) {
         User user = userService.findById(id);
@@ -122,7 +124,6 @@ public class AdminListUserController {
         User user = userService.findById(id);
         if (user == null || user.getResidentId() == null) return ResponseEntity.status(404).body("User not found");
         Resident resident = residentService.findById(user.getResidentId());
-        apartmentService.deleteResident(resident);
         boolean result = userService.deactivateUser(id);
         return result ? ResponseEntity.ok("success") : ResponseEntity.status(500).body("error");
     }

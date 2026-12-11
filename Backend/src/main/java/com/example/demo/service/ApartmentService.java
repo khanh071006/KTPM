@@ -94,10 +94,16 @@ public class ApartmentService {
     }
 
     public void deleteResident(Set<String> apartmentNumbers, Resident resident) {
-        resident.getApartmentNumbers().removeAll(apartmentNumbers);
-        for (String apartmentNumber : apartmentNumbers) {
+        if (apartmentNumbers == null || apartmentNumbers.isEmpty()) {
+            return;
+        }
+        Set<String> toRemove = new HashSet<>(apartmentNumbers);
+        resident.getApartmentNumbers().removeAll(toRemove);
+        for (String apartmentNumber : toRemove) {
             Apartment apartment = getApartmentByNumber(apartmentNumber);
-
+            if (apartment == null) {
+                continue;
+            }
             Set<Long> residentIds = apartment.getResidentIds();
             if (residentIds != null) {
                 residentIds.remove(resident.getId());

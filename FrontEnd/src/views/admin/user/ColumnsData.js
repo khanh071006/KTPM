@@ -46,6 +46,18 @@ export const columnsDataDevelopment = [
       accessor: "name",
     },
     {
+      Header: "HỌ TÊN",
+      accessor: "fullName",
+    },
+    {
+      Header: "CĂN HỘ",
+      accessor: "apartmentNumbers",
+    },
+    {
+      Header: "QUAN HỆ CHỦ HỘ",
+      accessor: "relationshipToHead",
+    },
+    {
       Header: "ROLE",
       accessor: "role",
     },
