@@ -18,6 +18,7 @@ import {
 import { InfoIcon, CheckCircleIcon, CalendarIcon, StarIcon } from '@chakra-ui/icons';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
+import StatisticsDashboard from './StatisticsDashboard';
 // Adjust paths as needed
 import playImg from '../../../assets/img/play.jpg';
 import gymImg from '../../../assets/img/gym.jpg';
@@ -40,6 +41,8 @@ const HomePage = () => {
   return (
     <Box minH="100vh" bg="gray.100" py={8} px={4} mt={16}>
       <SimpleGrid columns={{ base: 1, md: 2 }} templateColumns={{ base: '1fr', md: '3fr 1fr' }} spacing={6} maxW="1200px" mx="auto">
+        <StatisticsDashboard />
+
         {/* Introduction Section with Images */}
         <Box gridColumn={{ base: '1 / -1', md: '1 / -1' }} bg="white" borderRadius="2xl" shadow="lg" p={6}>
           <FormLabel
