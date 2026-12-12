@@ -1,6 +1,7 @@
 package com.example.demo.entity;
 
 import com.example.demo.validation.ValidPassword;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
@@ -24,6 +25,8 @@ public class User implements UserDetails {
 
     private String name;
 
+    /** Mã băm mật khẩu: chỉ nhận từ JSON (đăng nhập), không bao giờ trả ra trong phản hồi. */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
     private String role = "USER";
 

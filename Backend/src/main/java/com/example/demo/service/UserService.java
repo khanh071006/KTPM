@@ -7,6 +7,7 @@ import com.example.demo.entity.Resident;
 import com.example.demo.entity.User;
 import com.example.demo.repository.ResidentRepository;
 import com.example.demo.repository.UserRepository;
+import com.example.demo.validation.ValidPasswordValidator;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -180,6 +181,7 @@ public class UserService {
         return false;
     }
 
+    /** Đổi mật khẩu: phải đúng mật khẩu cũ và mật khẩu mới phải đủ mạnh như khi đăng ký. */
     public String changePassword(Long userId, String oldPassword, String newPassword) {
         User user = userRepository.findById(userId).orElse(null);
 
@@ -187,8 +189,12 @@ public class UserService {
             return "error_user_not_found";
         }
 
-        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+        if (oldPassword == null || !passwordEncoder.matches(oldPassword, user.getPassword())) {
             return "error_wrong_old_password";
+        }
+
+        if (!ValidPasswordValidator.isStrong(newPassword)) {
+            return ValidPasswordValidator.WEAK_PASSWORD_MESSAGE;
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
