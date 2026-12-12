@@ -143,6 +143,34 @@ class FeeServiceTest {
     }
 
     @Test
+    void oldFundWithoutDatesCanStillBeStopped() {
+        Fee fund = new Fee();
+        fund.setId(2L);
+        fund.setName("Quỹ cũ");
+        fund.setFeeType(FeeType.VOLUNTARY);
+        fund.setCalculationMethod(CalculationMethod.FREE_AMOUNT);
+        fund.setCycle(FeeCycle.ONE_TIME);
+        fund.setActive(true);
+        when(feeRepository.findById(2L)).thenReturn(Optional.of(fund));
+        when(feeRepository.save(any(Fee.class))).thenAnswer(inv -> inv.getArgument(0));
+        request.setName("Quỹ cũ");
+        request.setFeeType(FeeType.VOLUNTARY);
+        request.setCalculationMethod(CalculationMethod.FREE_AMOUNT);
+        request.setUnitPrice(null);
+        request.setCycle(FeeCycle.ONE_TIME);
+        request.setDueDayOfMonth(null);
+        request.setActive(false);
+
+        Fee saved = feeService.update(2L, request);
+
+        assertThat(saved.isActive()).isFalse();
+
+        request.setActive(true);
+        assertThatThrownBy(() -> feeService.update(2L, request))
+                .hasMessage("Đợt đóng góp tự nguyện cần có ngày bắt đầu và ngày kết thúc");
+    }
+
+    @Test
     void voluntaryCampaignRequiresStartAndEndDate() {
         request.setName("Quỹ biển đảo");
         request.setFeeType(FeeType.VOLUNTARY);

@@ -65,9 +65,9 @@ public class PaymentService {
         }
         LocalDate earliest = earliestPaidDate(bill);
         if (earliest != null && request.getPaidDate().isBefore(earliest)) {
+            boolean fromCreation = bill.getCreatedAt() != null && earliest.equals(bill.getCreatedAt().toLocalDate());
             throw new BusinessException("Ngày nộp không được trước ngày " + earliest.format(DATE_LABEL)
-                    + (bill.getBillingPeriod() != null && isMonthPeriod(bill.getBillingPeriod())
-                        ? " (ngày đầu kỳ thu của hóa đơn)" : " (ngày lập hóa đơn)"));
+                    + (fromCreation ? " (ngày lập hóa đơn)" : " (ngày đầu kỳ thu của hóa đơn)"));
         }
 
         Payment payment = new Payment();
@@ -86,21 +86,25 @@ public class PaymentService {
         return toResponse(payment, bill, feeNames(List.of(bill.getFeeId())));
     }
 
-    /** Ngày nộp sớm nhất: ngày đầu kỳ thu (yyyy-MM), khoản thu một lần thì lấy ngày lập hóa đơn. */
+    /**
+     * Ngày nộp sớm nhất: ngày đầu kỳ thu (yyyy-MM) hoặc ngày lập hóa đơn, lấy ngày sớm hơn.
+     * Hóa đơn tạo trước cho kỳ sau (VD kỳ 01/2027 lập ngày 12/12/2026) thì nộp được từ ngày lập;
+     * hóa đơn tạo bù cho kỳ trước thì nộp được từ đầu kỳ đó. Khoản một lần thì lấy ngày lập hóa đơn.
+     */
     static LocalDate earliestPaidDate(Bill bill) {
-        if (bill.getBillingPeriod() != null && isMonthPeriod(bill.getBillingPeriod())) {
-            return YearMonth.parse(bill.getBillingPeriod()).atDay(1);
+        LocalDate periodStart = null;
+        if (bill.getBillingPeriod() != null) {
+            try {
+                periodStart = YearMonth.parse(bill.getBillingPeriod()).atDay(1);
+            } catch (DateTimeParseException e) {
+                // ONCE: không có tháng của kỳ
+            }
         }
-        return bill.getCreatedAt() == null ? null : bill.getCreatedAt().toLocalDate();
-    }
-
-    private static boolean isMonthPeriod(String period) {
-        try {
-            YearMonth.parse(period);
-            return true;
-        } catch (DateTimeParseException e) {
-            return false;
+        LocalDate created = bill.getCreatedAt() == null ? null : bill.getCreatedAt().toLocalDate();
+        if (periodStart == null || created == null) {
+            return periodStart != null ? periodStart : created;
         }
+        return created.isBefore(periodStart) ? created : periodStart;
     }
 
     /** Hủy phiếu thu nhập nhầm: xóa khoản nộp và trả hóa đơn về Chưa nộp. */

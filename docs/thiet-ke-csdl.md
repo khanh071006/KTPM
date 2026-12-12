@@ -180,6 +180,8 @@ Kỳ thu khi sinh hàng loạt (khoản hằng tháng): không gửi `period` th
 
 Ghi nhận nộp khoản bắt buộc = 1 giao dịch: tạo `payments` + đổi `bills.status` sang `PAID`. Hủy phiếu thu (nhập nhầm) = xóa `payments` + trả hóa đơn về `UNPAID`.
 
+Ngày nộp của khoản bắt buộc: không sau hôm nay và không trước ngày sớm hơn trong hai ngày *đầu kỳ thu* và *ngày lập hóa đơn*. Hóa đơn tạo trước cho kỳ sau thì nộp được từ ngày lập, hóa đơn tạo bù kỳ trước thì nộp được từ đầu kỳ. Số tiền nộp và tiền góp phải là số nguyên (đồng).
+
 Đóng góp tự nguyện (#15): đợt đóng góp là một `fees` có `fee_type = VOLUNTARY`, bắt buộc có `start_date` và `end_date`. Mỗi lần hộ góp là một dòng `payments` với `bill_id = NULL`, một hộ góp nhiều lần thì có nhiều dòng. Ngày góp phải nằm trong thời gian của đợt và không sau hôm nay. Chỉ ghi nhận cho căn hộ đang có người ở, và đợt phải còn áp dụng. Tổng theo quỹ = `SUM(amount) GROUP BY fee_id` trên các dòng `bill_id IS NULL`.
 
 ### 3.4 `residents` – Nhân khẩu (CÓ SẴN, đề xuất thêm cột) · lớp `Resident` · **Tùng code (#12)**

@@ -90,4 +90,15 @@ class ContributionControllerTest {
                 .andExpect(status().isNoContent());
         verify(contributionService).cancel(5L);
     }
+
+    @Test
+    void fractionalAmountIsRejected() throws Exception {
+        mockMvc.perform(post("/api/admin/contributions").principal(ADMIN).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"feeId":2,"apartmentNumber":"A0001","payerName":"B","amount":0.4,"paidDate":"2026-12-10"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.amount").value("Số tiền phải là số nguyên (đồng)"));
+        verifyNoInteractions(contributionService);
+    }
 }
