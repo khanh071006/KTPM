@@ -124,6 +124,34 @@ class OTPServiceTest {
     }
 
     @Test
+    void parallelSendRequestsRespectTheLimit() throws Exception {
+        account(1L, "p1", 11L, "p1@example.com");
+        int threads = 12;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> results = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            results.add(pool.submit(() -> {
+                start.await();
+                try {
+                    return otpService.sendResetPasswordOTP("p1");
+                } catch (BusinessException e) {
+                    return false;
+                }
+            }));
+        }
+        start.countDown();
+        int sent = 0;
+        for (Future<Boolean> r : results) {
+            if (r.get(30, TimeUnit.SECONDS)) sent++;
+        }
+        pool.shutdown();
+
+        assertEquals(OTPService.MAX_SEND_OTP, sent);
+        verify(mailService, times(OTPService.MAX_SEND_OTP)).sendOTP(eq("p1@example.com"), any());
+    }
+
+    @Test
     void parallelRequestsWithSameOtpSucceedOnlyOnce() throws Exception {
         account(1L, "p1", 11L, "p1@example.com");
         String otp = requestOtp("p1", "p1@example.com");

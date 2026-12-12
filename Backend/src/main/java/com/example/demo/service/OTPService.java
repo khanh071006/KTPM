@@ -120,14 +120,19 @@ public class OTPService {
 
     /** Chặn khi đã yêu cầu gửi OTP quá số lần cho phép (trả 400 qua BusinessException, không phải 500). */
     private void countSendAttempt(String attemptKey) {
-        Integer attempts = attemptOtpCache.getIfPresent(attemptKey);
-        if (attempts == null) {
-            attempts = 0;
+        Integer current = attemptOtpCache.getIfPresent(attemptKey);
+        if (current != null && current >= MAX_SEND_OTP) {
+            throw tooManyRequests();
         }
-        if (attempts >= MAX_SEND_OTP) {
-            throw new BusinessException("Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau 15 phút.");
+        // Tăng bộ đếm nguyên tử: nhiều yêu cầu gửi cùng lúc thì chỉ MAX_SEND_OTP yêu cầu đầu được gửi mã
+        int attempts = attemptOtpCache.asMap().merge(attemptKey, 1, Integer::sum);
+        if (attempts > MAX_SEND_OTP) {
+            throw tooManyRequests();
         }
-        attemptOtpCache.put(attemptKey, attempts + 1);
+    }
+
+    private static BusinessException tooManyRequests() {
+        return new BusinessException("Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau 15 phút.");
     }
 
     /** Lưu mã băm của OTP mới và xóa số lần nhập sai của mã cũ. */
