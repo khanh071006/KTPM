@@ -36,6 +36,7 @@ import ForgotSignUpCentered from 'views/auth/forgotPassword';
 import VerifyForgotSignUpCentered from 'views/auth/verifyForgot';
 import AdminApartment from 'views/admin/apartment';
 import FeeList from 'views/admin/fees';
+import UnpaidHouseholds from 'views/admin/unpaid';
 import RecordPayment from 'views/admin/payments';
 import FeeConfig from 'views/admin/feeConfig';
 import ContributionCampaigns from 'views/admin/contributions';
@@ -115,8 +116,16 @@ export const adminRoutes = [
     icon: <Icon as={MdReceiptLong} width="20px" height="20px" color="inherit" />,
     component: <Bill />,
   },
-];
 
+
+{
+    name: 'Hộ chưa nộp',
+    layout: '/admin',
+    path: '/unpaid-households',
+    icon: <Icon as={MdNotifications} width="20px" height="20px" color="inherit" />,
+    component: <UnpaidHouseholds />,
+  },
+];
 // User routes
 export const userRoutes = [
     {
