@@ -9,7 +9,6 @@ import com.example.demo.service.ApartmentService;
 import com.example.demo.service.ResidentService;
 import com.example.demo.service.UserService;
 import jakarta.validation.Valid;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -109,14 +108,14 @@ public class AdminListUserController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
-    @Transactional
     @PostMapping("/delete/{id}")
     public ResponseEntity<String> deleteUser(@PathVariable Long id) {
-        User user = userService.findById(id);
-        if (user == null || user.getResidentId() == null) return ResponseEntity.status(404).body("User not found");
-        Resident resident = residentService.findById(user.getResidentId());
-        boolean deleted = userService.deleteUser(id) && residentService.deleteResident(user.getResidentId());
-        return deleted ? ResponseEntity.ok("success") : ResponseEntity.status(500).body("error");
+        try {
+            boolean deleted = userService.deleteUserAndResident(id);
+            return deleted ? ResponseEntity.ok("success") : ResponseEntity.status(404).body("Không tìm thấy cư dân");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @PostMapping("/deactivate/{id}")
@@ -212,24 +211,27 @@ public class AdminListUserController {
 
         int count = 0;
         List<Long> failed = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
 
+        // Mỗi tài khoản xóa trong giao dịch riêng: một chủ hộ bị chặn không làm hỏng các tài khoản khác
         for (Long id : ids) {
-            User user = userService.findById(id);
-            if (user == null || user.getResidentId() == null) {
+            try {
+                if (userService.deleteUserAndResident(id)) {
+                    count++;
+                } else {
+                    failed.add(id);
+                    errors.add("Không tìm thấy tài khoản " + id);
+                }
+            } catch (IllegalArgumentException e) {
                 failed.add(id);
-                continue;
-            }
-            Resident resident = residentService.findById(user.getResidentId());
-            if (resident == null || !userService.deleteUser(id) || !residentService.deleteResident(user.getResidentId())) {
-                failed.add(id);
-            } else {
-                count++;
+                errors.add(e.getMessage());
             }
         }
 
         result.put("success", failed.isEmpty());
         result.put("deletedCount", count);
         result.put("failedIds", failed);
+        result.put("errors", errors);
         return ResponseEntity.ok(result);
     }
 

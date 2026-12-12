@@ -31,13 +31,25 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView, tableData })
         return;
       }
 
-      await fetch(`${API_BASE_URL}/api/admin/users/delete/${row.id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/users/delete/${row.id}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
+      if (!response.ok) {
+        // Ví dụ: chủ hộ còn thành viên thì backend chặn (400) kèm lý do
+        setStatus('idle');
+        toast({
+          title: 'Không thể xóa',
+          description: (await response.text()) || 'Có lỗi khi xóa dữ liệu.',
+          status: 'error',
+          duration: 5000,
+          isClosable: true,
+        });
+        return;
+      }
 
       setStatus('success'); // Chuyển icon thành check-circle
 

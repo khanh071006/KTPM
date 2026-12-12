@@ -7,6 +7,7 @@ import com.example.demo.entity.Bill;
 import com.example.demo.entity.Fee;
 import com.example.demo.entity.Payment;
 import com.example.demo.enums.BillStatus;
+import com.example.demo.exception.BusinessException;
 import com.example.demo.repository.BillRepository;
 import com.example.demo.repository.FeeRepository;
 import com.example.demo.repository.PaymentRepository;
@@ -72,7 +73,7 @@ public class StatisticsService {
             collectedByFee.merge(p.getFeeId(), amt, Double::sum);
             paidCountByFee.merge(p.getFeeId(), 1L, Long::sum);
 
-            if (pPeriod != null && pPeriod.matches("\\d{4}-\\d{2}")) {
+            if (isMonthOrOnce(pPeriod)) {
                 collectedByMonth.merge(pPeriod, amt, Double::sum);
             }
         }
@@ -88,7 +89,7 @@ public class StatisticsService {
             unpaidByFee.merge(b.getFeeId(), amt, Double::sum);
             unpaidCountByFee.merge(b.getFeeId(), 1L, Long::sum);
 
-            if (b.getBillingPeriod() != null && b.getBillingPeriod().matches("\\d{4}-\\d{2}")) {
+            if (isMonthOrOnce(b.getBillingPeriod())) {
                 unpaidByMonth.merge(b.getBillingPeriod(), amt, Double::sum);
             }
         }
@@ -106,7 +107,8 @@ public class StatisticsService {
             ));
         }
 
-        Set<String> allMonths = new TreeSet<>();
+        // Các tháng tăng dần, dòng "Thu một lần" (ONCE) ở cuối để tổng các dòng bằng tổng chung
+        Set<String> allMonths = new TreeSet<>(Comparator.comparing((String m) -> ONCE.equals(m)).thenComparing(m -> m));
         allMonths.addAll(collectedByMonth.keySet());
         allMonths.addAll(unpaidByMonth.keySet());
 
@@ -190,7 +192,7 @@ public class StatisticsService {
             int mIdx = 1;
             for (MonthlyStatisticsDTO m : data.getByMonth()) {
                 Row row = monthSheet.createRow(mIdx++);
-                row.createCell(0).setCellValue(m.getMonth());
+                row.createCell(0).setCellValue(ONCE.equals(m.getMonth()) ? ONCE_LABEL : m.getMonth());
 
                 Cell cPaid = row.createCell(1);
                 cPaid.setCellValue(m.getTotalCollected());
@@ -210,6 +212,14 @@ public class StatisticsService {
         }
     }
 
+    /** Kỳ thu của khoản thu một lần (bills.billing_period). */
+    static final String ONCE = "ONCE";
+    static final String ONCE_LABEL = "Thu một lần";
+
+    private static boolean isMonthOrOnce(String period) {
+        return period != null && (ONCE.equals(period) || period.matches("\\d{4}-\\d{2}"));
+    }
+
     private String validateAndNormalizePeriod(String period) {
         if (period == null || period.isBlank()) {
             return null;
@@ -219,13 +229,13 @@ public class StatisticsService {
             return "ONCE";
         }
         if (!trimmed.matches("\\d{4}-\\d{2}")) {
-            throw new IllegalArgumentException("Kỳ thu không hợp lệ. Định dạng đúng là yyyy-MM (ví dụ: 2026-12) hoặc ONCE.");
+            throw new BusinessException("Kỳ thu không hợp lệ. Định dạng đúng là yyyy-MM (ví dụ: 2026-12) hoặc ONCE.");
         }
         try {
             YearMonth.parse(trimmed);
             return trimmed;
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Tháng trong kỳ thu không hợp lệ (chỉ nhận từ 01 đến 12).");
+            throw new BusinessException("Tháng trong kỳ thu không hợp lệ (chỉ nhận từ 01 đến 12).");
         }
     }
 

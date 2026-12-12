@@ -1,8 +1,9 @@
 package com.example.demo.controller;
 
 import com.example.demo.dto.StatisticsOverviewDTO;
+import com.example.demo.exception.BlueMoonApi;
 import com.example.demo.service.StatisticsService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,12 +14,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 
+/** Thống kê thu phí. Gắn {@link BlueMoonApi}: kỳ sai hoặc feeId không phải số trả 400 kèm câu tiếng Việt. */
 @RestController
 @RequestMapping("/api/admin/statistics")
+@RequiredArgsConstructor
+@BlueMoonApi
 public class StatisticsController {
 
-    @Autowired
-    private StatisticsService statisticsService;
+    private final StatisticsService statisticsService;
 
     @GetMapping("/overview")
     public ResponseEntity<StatisticsOverviewDTO> getOverview(

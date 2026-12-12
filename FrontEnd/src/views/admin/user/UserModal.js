@@ -22,6 +22,22 @@ import {
   import { WarningIcon } from '@chakra-ui/icons';
   import { MdCheckCircle } from 'react-icons/md';
   
+  // Trẻ dưới 14 tuổi chưa được cấp CCCD nên được để trống; từ 14 tuổi phải nhập 9 hoặc 12 chữ số
+  const CITIZEN_ID_AGE = 14;
+  const ageOn = (dateOfBirth) => {
+    const dob = new Date(dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    if (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) age--;
+    return age;
+  };
+  const isCitizenIdValid = (citizenId, dateOfBirth) => {
+    const value = (citizenId || '').trim();
+    if (value === '') return dateOfBirth !== '' && ageOn(dateOfBirth) < CITIZEN_ID_AGE;
+    return /^(\d{9}|\d{12})$/.test(value);
+  };
+  const isDateOfBirthValid = (dateOfBirth) => dateOfBirth !== '' && dateOfBirth >= '1900-01-01';
+
   const UserModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) => {
     const brandStars = useColorModeValue('brand.500', 'brand.400');
     const textColor = useColorModeValue('secondaryGray.900', 'white');
@@ -89,8 +105,8 @@ import {
             formData.password.trim() !== '' &&
             formData.phone.trim() !== '' &&
             formData.fullName.trim() !== '' &&
-            formData.dateOfBirth !== '' &&
-            /^(\d{9}|\d{12})$/.test((formData.citizenId || '').trim()) &&
+            isDateOfBirthValid(formData.dateOfBirth) &&
+            isCitizenIdValid(formData.citizenId, formData.dateOfBirth) &&
             (formData.relationshipToHead || '').trim() !== '' &&
             formData.apartmentNumbers.trim() !== '' &&
             formData.status !== ''
@@ -98,8 +114,8 @@ import {
         } else if (mode === 'edit') {
           return (
             formData.fullName.trim() !== '' &&
-            formData.dateOfBirth !== '' &&
-            /^(\d{9}|\d{12})$/.test((formData.citizenId || '').trim()) &&
+            isDateOfBirthValid(formData.dateOfBirth) &&
+            isCitizenIdValid(formData.citizenId, formData.dateOfBirth) &&
             (formData.relationshipToHead || '').trim() !== '' &&
             formData.phone.trim() !== '' &&
             formData.apartmentNumbers.trim() !== '' &&
@@ -409,6 +425,7 @@ import {
                     <Input
                       type="date"
                       name="dateOfBirth"
+                      min="1900-01-01"
                       isRequired={true}
                       variant="auth"
                       fontSize="sm"
@@ -428,12 +445,11 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Số CCCD (9 hoặc 12 số)<Text color={brandStars}>*</Text>
+                      Số CCCD (9 hoặc 12 số, trẻ dưới 14 tuổi để trống)
                     </FormLabel>
                     <Input
                       type="text"
                       name="citizenId"
-                      isRequired={true}
                       variant="auth"
                       fontSize="sm"
                       mb="24px"

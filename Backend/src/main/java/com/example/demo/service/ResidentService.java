@@ -2,16 +2,21 @@ package com.example.demo.service;
 
 import com.example.demo.dto.ResidentDTO;
 import com.example.demo.entity.Apartment;
+import com.example.demo.entity.ManualNotification;
 import com.example.demo.entity.Resident;
 import com.example.demo.entity.User;
 import com.example.demo.enums.ResidentStatus;
 import com.example.demo.repository.ApartmentRepository;
+import com.example.demo.repository.ManualNotificationRepository;
+import com.example.demo.repository.NotificationRepository;
 import com.example.demo.repository.ResidentRepository;
 import com.example.demo.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.ArrayList;
@@ -23,8 +28,21 @@ import java.util.stream.Collectors;
 
 @Service
 public class ResidentService {
+    static final LocalDate MIN_DATE_OF_BIRTH = LocalDate.of(1900, 1, 1);
+    /** Công dân Việt Nam được cấp CCCD từ 14 tuổi. */
+    static final int CITIZEN_ID_REQUIRED_AGE = 14;
+
+    /** Đồng hồ để tính tuổi; test thay bằng Clock.fixed. */
+    Clock clock = Clock.systemDefaultZone();
+
     @Autowired
     private ResidentRepository residentRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
+    private ManualNotificationRepository manualNotificationRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -53,10 +71,19 @@ public class ResidentService {
         return residentRepository.findByIdIn(residentIds);
     }
 
+    /**
+     * Xóa hồ sơ cư dân. Thông báo của cư dân (bảng notifications) và tên trong danh sách người nhận
+     * thông báo thủ công trỏ khóa ngoại tới residents, nên phải gỡ trước, nếu không MySQL báo lỗi khóa ngoại.
+     */
+    @Transactional
     public boolean deleteResident(Long id) {
         Resident resident = residentRepository.findById(id).orElse(null);
         if (resident == null) {
             return false;
+        }
+        notificationRepository.deleteByResidentId(id);
+        for (ManualNotification sent : manualNotificationRepository.findByResidentId(id)) {
+            sent.getResidents().removeIf(r -> id.equals(r.getId()));
         }
         resident.getApartmentNumbers().clear();
         residentRepository.saveAndFlush(resident);
@@ -64,7 +91,31 @@ public class ResidentService {
         return true;
     }
 
+    /**
+     * Chủ hộ còn thành viên khác trong hộ thì không được xóa, vì hộ sẽ không còn chủ hộ.
+     * Gọi trước khi xóa tài khoản / hồ sơ (lúc đó căn hộ của cư dân chưa bị gỡ).
+     */
+    public void checkCanDelete(Long residentId) {
+        Resident resident = residentRepository.findById(residentId).orElse(null);
+        if (resident == null || !isHead(resident)) {
+            return;
+        }
+        for (String apartmentNumber : sorted(resident.getApartmentNumbers())) {
+            long others = countOtherMembers(apartmentNumber, residentId);
+            if (others > 0) {
+                throw new IllegalArgumentException("Không thể xóa chủ hộ " + resident.getFullName() + " vì căn hộ "
+                        + apartmentNumber + " còn " + others + " thành viên. Hãy chuyển chủ hộ cho thành viên khác "
+                        + "hoặc chuyển các thành viên đi trước.");
+            }
+        }
+    }
+
     public void validateResidentRules(Long excludeId, ResidentDTO dto) {
+        checkDateOfBirthAndCitizenId(dto);
+        if (excludeId != null) {
+            checkOldHouseholdsKeepHead(excludeId, dto);
+        }
+
         String citizenId = dto.getCitizenId() != null ? dto.getCitizenId().trim() : null;
         if (citizenId != null && !citizenId.isEmpty()) {
             residentRepository.findByCitizenId(citizenId).ifPresent(existing -> {
@@ -90,6 +141,68 @@ public class ResidentService {
                 }
             }
         }
+    }
+
+    /** Ngày sinh từ 01/01/1900; từ 14 tuổi trở lên phải có CCCD (trẻ dưới 14 tuổi chưa được cấp, cho để trống). */
+    void checkDateOfBirthAndCitizenId(ResidentDTO dto) {
+        LocalDate dateOfBirth = dto.getDateOfBirth();
+        if (dateOfBirth == null) {
+            return;
+        }
+        if (dateOfBirth.isBefore(MIN_DATE_OF_BIRTH)) {
+            throw new IllegalArgumentException("Ngày sinh không được trước ngày 01/01/1900.");
+        }
+        boolean noCitizenId = dto.getCitizenId() == null || dto.getCitizenId().isBlank();
+        int age = Period.between(dateOfBirth, LocalDate.now(clock)).getYears();
+        if (noCitizenId && age >= CITIZEN_ID_REQUIRED_AGE) {
+            throw new IllegalArgumentException("Cư dân từ " + CITIZEN_ID_REQUIRED_AGE
+                    + " tuổi trở lên phải có số CCCD. Chỉ trẻ dưới " + CITIZEN_ID_REQUIRED_AGE + " tuổi được để trống.");
+        }
+    }
+
+    /**
+     * Khi sửa một chủ hộ: nếu người này rời căn hộ (chuyển sang căn khác) hoặc thôi làm chủ hộ
+     * mà căn hộ cũ vẫn còn thành viên khác, thì hộ cũ sẽ mất chủ hộ, nên chặn lại.
+     * Kiểm tra trên dữ liệu trước khi sửa, trước mọi thao tác cập nhật căn hộ.
+     */
+    void checkOldHouseholdsKeepHead(Long residentId, ResidentDTO dto) {
+        Resident current = residentRepository.findById(residentId).orElse(null);
+        if (current == null || !isHead(current)) {
+            return;
+        }
+        String relationship = dto.getRelationshipToHead() != null ? dto.getRelationshipToHead().trim() : "";
+        boolean staysHead = Boolean.TRUE.equals(dto.getHouseholdHead()) || "chủ hộ".equalsIgnoreCase(relationship);
+        Set<String> newApartments = dto.getApartmentNumbers() == null ? Set.of()
+                : dto.getApartmentNumbers().stream().filter(a -> a != null).map(String::trim).collect(Collectors.toSet());
+
+        for (String apartmentNumber : sorted(current.getApartmentNumbers())) {
+            boolean leaves = !newApartments.contains(apartmentNumber);
+            if (!leaves && staysHead) {
+                continue;
+            }
+            long others = countOtherMembers(apartmentNumber, residentId);
+            if (others > 0) {
+                throw new IllegalArgumentException("Căn hộ " + apartmentNumber + " còn " + others
+                        + " thành viên nên phải có chủ hộ. Hãy chuyển chủ hộ cho thành viên khác trước khi "
+                        + (leaves ? "chuyển " + current.getFullName() + " sang căn hộ khác."
+                                  : "đổi quan hệ của " + current.getFullName() + "."));
+            }
+        }
+    }
+
+    private static boolean isHead(Resident resident) {
+        String relationship = resident.getRelationshipToHead() != null ? resident.getRelationshipToHead().trim() : "";
+        return resident.isHouseholdHead() || "chủ hộ".equalsIgnoreCase(relationship);
+    }
+
+    private long countOtherMembers(String apartmentNumber, Long residentId) {
+        return residentRepository.findByApartmentNumber(apartmentNumber).stream()
+                .filter(r -> !r.getId().equals(residentId))
+                .count();
+    }
+
+    private static List<String> sorted(Set<String> apartmentNumbers) {
+        return apartmentNumbers == null ? List.of() : apartmentNumbers.stream().sorted().toList();
     }
 
     public boolean updateResident(Long id, ResidentDTO user) {
