@@ -56,6 +56,7 @@ public class UserService {
     public void addUser(ManualUserDTO request) {
         ResidentDTO checkDto = new ResidentDTO();
         checkDto.setCitizenId(request.getCitizenId());
+        checkDto.setDateOfBirth(request.getDateOfBirth());
         checkDto.setHouseholdHead(request.getHouseholdHead());
         checkDto.setRelationshipToHead(request.getRelationshipToHead());
         checkDto.setApartmentNumbers(request.getApartmentNumbers());
@@ -143,6 +144,26 @@ public class UserService {
         return false;
     }
 
+
+    /**
+     * Xóa tài khoản cùng hồ sơ cư dân trong một giao dịch: lỗi ở bước nào thì không xóa gì cả.
+     * Chủ hộ còn thành viên thì bị chặn trước khi xóa (IllegalArgumentException).
+     *
+     * @return false nếu không tìm thấy tài khoản / hồ sơ cư dân
+     */
+    @Transactional
+    public boolean deleteUserAndResident(Long userId) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null || user.getResidentId() == null) {
+            return false;
+        }
+        Long residentId = user.getResidentId();
+        residentService.checkCanDelete(residentId);
+        if (!deleteUser(userId) || !residentService.deleteResident(residentId)) {
+            throw new IllegalStateException("Không xóa được cư dân có mã " + residentId);
+        }
+        return true;
+    }
 
     public boolean deleteUser(Long id) {
         Optional<User> userOptional = userRepository.findById(id);

@@ -22,6 +22,9 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/admin/unpaid-households")
 public class UnpaidHouseholdController {
 
+    /** Căn hộ không có chủ hộ: không lấy tên thành viên khác thay vào, tránh nhắc nhầm người. */
+    static final String NO_HEAD = "Chưa có chủ hộ";
+
     @Autowired
     private BillRepository billRepository;
 
@@ -83,7 +86,7 @@ public class UnpaidHouseholdController {
                             r.getRelationshipToHead() != null ? r.getRelationshipToHead().trim() : ""))
                     .map(Resident::getFullName)
                     .findFirst()
-                    .orElse(residents.isEmpty() ? "Chưa có thông tin" : residents.get(0).getFullName());
+                    .orElse(NO_HEAD);
 
             result.add(new UnpaidHouseholdDTO(
                     b.getId(),

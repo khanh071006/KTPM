@@ -232,11 +232,12 @@ const batchDeleteAccounts = async (ids, toast, refreshData, tableData) => {
       );
 
       if (response.status === 200) {
+          const { deletedCount = 0, errors = [] } = response.data || {};
           toast({
-              title: 'Đã xóa các tài khoản',
-              description: `Đã xóa ${filteredIds.length} tài khoản.`,
-              status: 'success',
-              duration: 2000,
+              title: errors.length ? 'Một số tài khoản không xóa được' : 'Đã xóa các tài khoản',
+              description: `Đã xóa ${deletedCount} tài khoản.` + (errors.length ? ' ' + errors.join(' ') : ''),
+              status: errors.length ? 'warning' : 'success',
+              duration: errors.length ? 6000 : 2000,
               isClosable: true,
           });
           refreshData();
