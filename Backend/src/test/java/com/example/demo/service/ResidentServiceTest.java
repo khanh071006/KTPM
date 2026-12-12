@@ -6,6 +6,7 @@ import com.example.demo.entity.Resident;
 import com.example.demo.repository.ManualNotificationRepository;
 import com.example.demo.repository.NotificationRepository;
 import com.example.demo.repository.ResidentRepository;
+import com.example.demo.repository.ResidentChangeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +39,9 @@ class ResidentServiceTest {
     private NotificationRepository notificationRepository;
     @Mock
     private ManualNotificationRepository manualNotificationRepository;
+
+    @Mock
+    private ResidentChangeRepository residentChangeRepository;
 
     @InjectMocks
     private ResidentService residentService;

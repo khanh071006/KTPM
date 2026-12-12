@@ -10,6 +10,7 @@ import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.repository.ManualNotificationRepository;
 import com.example.demo.repository.NotificationRepository;
 import com.example.demo.repository.ResidentRepository;
+import com.example.demo.repository.ResidentChangeRepository;
 import com.example.demo.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ public class ResidentService {
 
     @Autowired
     private ResidentRepository residentRepository;
+
+    @Autowired
+    private ResidentChangeRepository residentChangeRepository;
 
     @Autowired
     private NotificationRepository notificationRepository;
@@ -81,6 +85,9 @@ public class ResidentService {
         if (resident == null) {
             return false;
         }
+        if (residentChangeRepository.existsByResidentId(id)) {
+            throw new IllegalArgumentException("Cư dân đã có lịch sử biến đổi, hãy ghi Chuyển đi thay vì xóa");
+        }
         notificationRepository.deleteByResidentId(id);
         for (ManualNotification sent : manualNotificationRepository.findByResidentId(id)) {
             sent.getResidents().removeIf(r -> id.equals(r.getId()));
@@ -96,6 +103,9 @@ public class ResidentService {
      * Gọi trước khi xóa tài khoản / hồ sơ (lúc đó căn hộ của cư dân chưa bị gỡ).
      */
     public void checkCanDelete(Long residentId) {
+        if (residentChangeRepository.existsByResidentId(residentId)) {
+            throw new IllegalArgumentException("Cư dân đã có lịch sử biến đổi, hãy ghi Chuyển đi thay vì xóa");
+        }
         Resident resident = residentRepository.findById(residentId).orElse(null);
         if (resident == null || !isHead(resident)) {
             return;
@@ -125,9 +135,16 @@ public class ResidentService {
             });
         }
 
+
         String relationship = dto.getRelationshipToHead() != null ? dto.getRelationshipToHead().trim() : "";
-        boolean isHead = Boolean.TRUE.equals(dto.getHouseholdHead())
-                || "chủ hộ".equalsIgnoreCase(relationship);
+        if (Boolean.TRUE.equals(dto.getHouseholdHead()) && !relationship.isEmpty() && !"chủ hộ".equalsIgnoreCase(relationship)) {
+            throw new IllegalArgumentException("Đã đánh dấu là Chủ hộ thì quan hệ với chủ hộ phải là 'Chủ hộ'.");
+        }
+        if (!Boolean.TRUE.equals(dto.getHouseholdHead()) && "chủ hộ".equalsIgnoreCase(relationship)) {
+            throw new IllegalArgumentException("Quan hệ là 'Chủ hộ' thì phải đánh dấu là Chủ hộ.");
+        }
+
+        boolean isHead = Boolean.TRUE.equals(dto.getHouseholdHead());
         if (dto.getApartmentNumbers() != null) {
             for (String aptNumber : dto.getApartmentNumbers()) {
                 if (aptNumber != null && !aptNumber.trim().isEmpty()) {
@@ -211,6 +228,19 @@ public class ResidentService {
             return false;
         }
         validateResidentRules(id, user);
+        if (resident.isHouseholdHead() && resident.getApartmentNumbers() != null) {
+            Set<String> newApts = user.getApartmentNumbers() != null ? user.getApartmentNumbers() : Set.of();
+            for (String oldApt : resident.getApartmentNumbers()) {
+                if (oldApt != null && !newApts.contains(oldApt)) {
+                    boolean hasOtherResidents = residentRepository.findByApartmentNumber(oldApt).stream()
+                            .anyMatch(r -> !r.getId().equals(id));
+                    boolean stillHasHead = residentRepository.existsHeadInApartment(oldApt, id);
+                    if (hasOtherResidents && !stillHasHead) {
+                        throw new IllegalArgumentException("Căn hộ " + oldApt + " vẫn còn cư dân nhưng sẽ bị mất chủ hộ. Vui lòng chọn chủ hộ mới cho căn hộ cũ trước khi chuyển.");
+                    }
+                }
+            }
+        }
         resident.setFullName(user.getFullName());
         resident.setGender(user.getGender());
         resident.setDateOfBirth(user.getDateOfBirth());

@@ -41,6 +41,7 @@ import RecordPayment from 'views/admin/payments';
 import FeeConfig from 'views/admin/feeConfig';
 import ContributionCampaigns from 'views/admin/contributions';
 import UserTable from 'views/admin/user';
+import ResidentChanges from 'views/admin/residentChanges';
 import UserHomePage from 'views/user/homepage';
 import AdminHomePage from 'views/admin/homepage';
 // Admin routes
@@ -116,9 +117,14 @@ export const adminRoutes = [
     icon: <Icon as={MdReceiptLong} width="20px" height="20px" color="inherit" />,
     component: <Bill />,
   },
-
-
 {
+    name: 'Biến đổi nhân khẩu',
+    layout: '/admin',
+    path: '/changes',
+    icon: <Icon as={MdPeople} width="20px" height="20px" color="inherit" />,
+    component: <ResidentChanges />,
+  },
+  {
     name: 'Hộ chưa nộp',
     layout: '/admin',
     path: '/unpaid-households',
