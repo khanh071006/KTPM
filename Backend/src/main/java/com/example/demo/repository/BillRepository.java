@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -29,6 +30,9 @@ public interface BillRepository extends JpaRepository<Bill, Long>, JpaSpecificat
     boolean existsByFeeIdAndBillingPeriodAndApartmentNumber(Long feeId, String billingPeriod, String apartmentNumber);
 
     boolean existsByFeeId(Long feeId);
+
+    /** Hóa đơn của các khoản thu trong một kỳ (bảng nhập thu hộ, issue #21). */
+    List<Bill> findByFeeIdInAndBillingPeriod(Collection<Long> feeIds, String billingPeriod);
 
     /** Khóa dòng hóa đơn (SELECT ... FOR UPDATE) để hai người ghi nhận nộp cùng lúc phải xếp hàng. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

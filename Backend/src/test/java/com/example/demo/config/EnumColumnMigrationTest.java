@@ -39,7 +39,7 @@ class EnumColumnMigrationTest {
         migration.syncColumn("bills", "bill_type", BillType.class);
 
         verify(jdbcTemplate).execute("ALTER TABLE `bills` MODIFY `bill_type` enum('CONTRIBUTION','ELECTRICITY',"
-                + "'FIXED_COST','OTHER','SERVICE_COST','WATER','LEGACY','PARKING') NULL");
+                + "'FIXED_COST','OTHER','SERVICE_COST','WATER','LEGACY','PARKING','INTERNET') NULL");
     }
 
     @Test
@@ -54,7 +54,7 @@ class EnumColumnMigrationTest {
 
     @Test
     void doesNothingWhenColumnAlreadyHasAllValues() {
-        String all = "enum('FIXED_COST','SERVICE_COST','CONTRIBUTION','ELECTRICITY','WATER','OTHER','PARKING')";
+        String all = "enum('FIXED_COST','SERVICE_COST','CONTRIBUTION','ELECTRICITY','WATER','OTHER','PARKING','INTERNET')";
         when(jdbcTemplate.queryForList(QUERY, "bills", "bill_type")).thenReturn(List.of(Map.of(
                 "DATA_TYPE", "enum", "COLUMN_TYPE", all, "IS_NULLABLE", "YES")));
 

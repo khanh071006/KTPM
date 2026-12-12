@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** Issue #20: khoản thu hệ thống "Phí gửi xe" không đi theo luồng của phí dịch vụ / phí quản lý. */
+/** Issue #20, #21: phí gửi xe và các khoản thu hộ không đi theo luồng của phí dịch vụ / phí quản lý. */
 @ExtendWith(MockitoExtension.class)
 class ParkingSystemFeeRulesTest {
 
@@ -86,6 +86,35 @@ class ParkingSystemFeeRulesTest {
         verify(feeRepository).findBySystemFee(SystemFee.SERVICE);
         verify(feeRepository).findBySystemFee(SystemFee.MANAGEMENT);
         verify(feeRepository, never()).findBySystemFee(SystemFee.PARKING);
+        verify(feeRepository, never()).findBySystemFee(SystemFee.ELECTRICITY);
+        verify(feeRepository, never()).findBySystemFee(SystemFee.WATER);
+        verify(feeRepository, never()).findBySystemFee(SystemFee.INTERNET);
+    }
+
+    /** Issue #21: khoản thu hộ cũng không tạo bằng nút chung và không đổi được đơn giá. */
+    @Test
+    void utilityFeeHasItsOwnScreen() {
+        Fee electricity = new Fee();
+        electricity.setId(20L);
+        electricity.setName("Tiền điện (thu hộ)");
+        electricity.setSystemFee(SystemFee.ELECTRICITY);
+        electricity.setFeeType(FeeType.MANDATORY);
+        electricity.setCalculationMethod(CalculationMethod.FIXED);
+        electricity.setCycle(FeeCycle.MONTHLY);
+        electricity.setDueDayOfMonth(10);
+        electricity.setActive(true);
+        when(feeServiceMock.getById(20L)).thenReturn(electricity);
+        when(feeRepository.findById(20L)).thenReturn(Optional.of(electricity));
+
+        assertThatThrownBy(() -> billGenerationService.generate(20L, "2026-12"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Hóa đơn \"Tiền điện (thu hộ)\" không tạo ở đây: "
+                        + "số tiền mỗi căn khác nhau, hãy nhập ở màn Thu hộ điện, nước, internet");
+        FeeRequest request = shapeOf(electricity);
+        request.setUnitPrice(3_000L);
+        assertThatThrownBy(() -> feeService.update(20L, request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("số tiền nhập theo từng căn ở màn Thu hộ");
     }
 
     @Test

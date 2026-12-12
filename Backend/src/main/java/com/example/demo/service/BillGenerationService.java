@@ -100,7 +100,7 @@ public class BillGenerationService {
         LocalDate dueDate = LocalDate.now(clock).plusDays(FeeRules.LATE_BILL_DUE_DAYS);
         for (SystemFee systemFee : SystemFee.values()) {
             if (!systemFee.isAreaBased()) {
-                continue; // phí gửi xe tính theo số xe, tạo ở màn Phương tiện
+                continue; // phí gửi xe, thu hộ: có màn hình tạo hóa đơn riêng
             }
             Fee fee = feeRepository.findBySystemFee(systemFee).orElse(null);
             if (fee == null || !fee.isActive()
@@ -119,7 +119,7 @@ public class BillGenerationService {
     private void checkCanGenerate(Fee fee) {
         if (fee.getSystemFee() != null && !fee.getSystemFee().isAreaBased()) {
             throw new BusinessException("Hóa đơn \"" + fee.getName() + "\" không tạo ở đây: "
-                    + "phí gửi xe tính theo số xe của từng hộ, hãy tạo ở màn Phương tiện");
+                    + fee.getSystemFee().getOwnScreenHint());
         }
         if (fee.getFeeType() != FeeType.MANDATORY) {
             throw new BusinessException("Khoản thu tự nguyện không tạo hóa đơn, hộ đóng góp bao nhiêu thì ghi nhận bấy nhiêu");
