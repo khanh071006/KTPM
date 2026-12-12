@@ -36,7 +36,7 @@ class VehicleServiceTest {
 
     @Test
     void createNormalizesPlateAndApartmentNumber() {
-        when(vehicleRepository.findByLicensePlate("30A-123.45")).thenReturn(Optional.empty());
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of());
         when(apartmentRepository.findByApartmentNumber("A0001")).thenReturn(apartment("A0001", ApartmentStatus.OCCUPIED));
         when(vehicleRepository.save(any(Vehicle.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -50,12 +50,47 @@ class VehicleServiceTest {
 
     @Test
     void duplicatePlateIsRejectedWithOwnerApartment() {
-        when(vehicleRepository.findByLicensePlate("30A-123.45")).thenReturn(Optional.of(vehicle(7L, "30A-123.45", "A0002")));
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of(vehicle(7L, "30A-123.45", "A0002")));
 
         assertThatThrownBy(() -> vehicleService.create(request("30a-123.45", VehicleType.XE_MAY, "A0001", null)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Biển số 30A-123.45 đã được đăng ký cho căn hộ A0002");
         verify(vehicleRepository, never()).save(any());
+    }
+
+    @Test
+    void samePlateWrittenDifferentlyIsTheSameVehicle() {
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of(vehicle(7L, "30A-123.45", "A0002")));
+
+        for (String typed : List.of("30A123.45", "30a-12345", " 30A 123.45 ", "30A12345")) {
+            assertThatThrownBy(() -> vehicleService.create(request(typed, VehicleType.XE_MAY, "A0001", null)))
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessageEndingWith("trùng với xe 30A-123.45 đã đăng ký cho căn hộ A0002");
+        }
+        verify(vehicleRepository, never()).save(any());
+    }
+
+    @Test
+    void updateCanReformatOwnPlate() {
+        Vehicle existing = vehicle(5L, "30A12345", "A0001");
+        when(vehicleRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of(existing));
+        when(apartmentRepository.findByApartmentNumber("A0001")).thenReturn(apartment("A0001", ApartmentStatus.OCCUPIED));
+        when(vehicleRepository.save(existing)).thenReturn(existing);
+
+        assertThat(vehicleService.update(5L, request("30A-123.45", VehicleType.XE_MAY, "A0001", null)).licensePlate())
+                .isEqualTo("30A-123.45");
+    }
+
+    @Test
+    void updateIsRejectedWhenAnotherVehicleHasSamePlateKey() {
+        Vehicle existing = vehicle(5L, "29B1-555.55", "A0001");
+        when(vehicleRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of(vehicle(7L, "30A-123.45", "A0002")));
+
+        assertThatThrownBy(() -> vehicleService.update(5L, request("30A12345", VehicleType.XE_MAY, "A0001", null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Biển số 30A12345 trùng với xe 30A-123.45 đã đăng ký cho căn hộ A0002");
     }
 
     @Test
@@ -69,7 +104,7 @@ class VehicleServiceTest {
 
     @Test
     void unknownApartmentIs404() {
-        when(vehicleRepository.findByLicensePlate("29B1-555.55")).thenReturn(Optional.empty());
+        when(vehicleRepository.findByPlateKey("29B155555")).thenReturn(List.of());
 
         assertThatThrownBy(() -> vehicleService.create(request("29B1-555.55", VehicleType.XE_MAY, "A999", null)))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -78,7 +113,7 @@ class VehicleServiceTest {
 
     @Test
     void vacantApartmentCannotRegisterVehicle() {
-        when(vehicleRepository.findByLicensePlate("29B1-555.55")).thenReturn(Optional.empty());
+        when(vehicleRepository.findByPlateKey("29B155555")).thenReturn(List.of());
         when(apartmentRepository.findByApartmentNumber("A0003")).thenReturn(apartment("A0003", ApartmentStatus.VACANT));
 
         assertThatThrownBy(() -> vehicleService.create(request("29B1-555.55", VehicleType.XE_MAY, "A0003", null)))
@@ -90,7 +125,7 @@ class VehicleServiceTest {
     void updateKeepsOwnPlateAndMovesToAnotherApartment() {
         Vehicle existing = vehicle(5L, "30A-123.45", "A0001");
         when(vehicleRepository.findById(5L)).thenReturn(Optional.of(existing));
-        when(vehicleRepository.findByLicensePlate("30A-123.45")).thenReturn(Optional.of(existing));
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of(existing));
         when(apartmentRepository.findByApartmentNumber("A0002")).thenReturn(apartment("A0002", ApartmentStatus.RENT));
         when(vehicleRepository.save(existing)).thenReturn(existing);
 
@@ -111,10 +146,11 @@ class VehicleServiceTest {
 
     @Test
     void searchNormalizesFilters() {
-        when(vehicleRepository.search("A0001", VehicleType.XE_MAY, "30A")).thenReturn(List.of(vehicle(1L, "30A-123.45", "A0001")));
+        when(vehicleRepository.search("A0001", VehicleType.XE_MAY, "30A123")).thenReturn(List.of(vehicle(1L, "30A-123.45", "A0001")));
 
-        assertThat(vehicleService.search(" a0001 ", VehicleType.XE_MAY, " 30a ")).hasSize(1);
-        verify(vehicleRepository).search("A0001", VehicleType.XE_MAY, "30A");
+        // Gõ "30a-123" hay "30A123" đều tìm ra xe 30A-123.45
+        assertThat(vehicleService.search(" a0001 ", VehicleType.XE_MAY, " 30a-123 ")).hasSize(1);
+        verify(vehicleRepository).search("A0001", VehicleType.XE_MAY, "30A123");
     }
 
     @Test
@@ -122,6 +158,8 @@ class VehicleServiceTest {
         when(vehicleRepository.search(null, null, null)).thenReturn(List.of());
 
         assertThat(vehicleService.search("", null, " ")).isEmpty();
+        assertThat(vehicleService.search(null, null, " - . ")).isEmpty();
+        verify(vehicleRepository, times(2)).search(null, null, null);
     }
 
     private static VehicleRequest request(String plate, VehicleType type, String apartment, String note) {

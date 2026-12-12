@@ -31,7 +31,7 @@ public class VehicleService {
     @Transactional(readOnly = true)
     public List<VehicleResponse> search(String apartmentNumber, VehicleType type, String keyword) {
         String apartment = blankToNull(apartmentNumber) == null ? null : apartmentNumber.trim().toUpperCase(Locale.ROOT);
-        String plate = blankToNull(keyword) == null ? null : normalizePlate(keyword);
+        String plate = blankToNull(keyword) == null ? null : blankToNull(plateKey(normalizePlate(keyword)));
         return vehicleRepository.search(apartment, type, plate).stream().map(VehicleResponse::of).toList();
     }
 
@@ -66,11 +66,14 @@ public class VehicleService {
             throw new BusinessException("Biển số chỉ gồm chữ, số, dấu gạch ngang và dấu chấm (5 đến 15 ký tự), "
                     + "ví dụ 30A-123.45");
         }
-        vehicleRepository.findByLicensePlate(plate)
+        vehicleRepository.findByPlateKey(plateKey(plate)).stream()
                 .filter(other -> !other.getId().equals(currentId))
+                .findFirst()
                 .ifPresent(other -> {
-                    throw new BusinessException("Biển số " + plate + " đã được đăng ký cho căn hộ "
-                            + other.getApartmentNumber());
+                    throw new BusinessException(other.getLicensePlate().equals(plate)
+                            ? "Biển số " + plate + " đã được đăng ký cho căn hộ " + other.getApartmentNumber()
+                            : "Biển số " + plate + " trùng với xe " + other.getLicensePlate()
+                                    + " đã đăng ký cho căn hộ " + other.getApartmentNumber());
                 });
         Apartment apartment = findOccupiedApartment(request.getApartmentNumber());
 
@@ -97,6 +100,11 @@ public class VehicleService {
     /** Viết hoa, bỏ mọi khoảng trắng: "30a 123.45" → "30A123.45", " 30a-123.45 " → "30A-123.45". */
     static String normalizePlate(String plate) {
         return plate == null ? "" : plate.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+    }
+
+    /** Khóa so khớp biển số: bỏ "-" và ".", "30A-123.45" → "30A12345". Biển số hiển thị vẫn giữ như người dùng nhập. */
+    static String plateKey(String normalizedPlate) {
+        return normalizedPlate.replace("-", "").replace(".", "");
     }
 
     private static String blankToNull(String value) {
