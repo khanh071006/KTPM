@@ -67,6 +67,19 @@ public class FeeService {
         if (feeRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
             throw new BusinessException("Tên khoản thu \"" + name + "\" đã tồn tại");
         }
+        if (fee.getSystemFee() != null && !fee.getSystemFee().isAreaBased()) {
+            // Phí gửi xe: chỉ đổi tên, mô tả, hạn nộp, ngừng / áp dụng lại; đơn giá theo loại xe nằm trong FeeRules
+            checkOwnScreenFeeShape(fee, request);
+            if (request.getDueDayOfMonth() == null) {
+                throw new BusinessException("Vui lòng nhập ngày hạn nộp hằng tháng (từ 1 đến 28)");
+            }
+            apply(fee, request);
+            fee.setUnitPrice(null);
+            if (request.getActive() != null) {
+                fee.setActive(request.getActive());
+            }
+            return feeRepository.save(fee);
+        }
         if (fee.getSystemFee() != null) {
             checkSystemFeeShape(fee, request);
         }
@@ -84,8 +97,9 @@ public class FeeService {
     public void delete(Long id) {
         Fee fee = getById(id);
         if (fee.getSystemFee() != null) {
-            throw new BusinessException("Không thể xóa khoản thu hệ thống \"" + fee.getName()
-                    + "\". Hãy sửa đơn giá trong màn hình cấu hình");
+            throw new BusinessException("Không thể xóa khoản thu hệ thống \"" + fee.getName() + "\". "
+                    + (fee.getSystemFee().isAreaBased() ? "Hãy sửa đơn giá trong màn hình cấu hình"
+                                                        : "Nếu không thu nữa, hãy chuyển sang ngừng áp dụng"));
         }
         if (billRepository.existsByFeeId(id) || paymentRepository.existsByFeeId(id)) {
             throw new BusinessException("Khoản thu \"" + fee.getName()
@@ -218,6 +232,18 @@ public class FeeService {
                 || request.getCycle() != FeeCycle.MONTHLY) {
             throw new BusinessException("Khoản thu hệ thống \"" + fee.getName()
                     + "\" luôn là khoản bắt buộc, tính theo m² và thu hằng tháng");
+        }
+    }
+
+    /** Khoản thu hệ thống có màn hình riêng (phí gửi xe): giữ nguyên bắt buộc, cố định, hằng tháng, không đơn giá. */
+    private void checkOwnScreenFeeShape(Fee fee, FeeRequest request) {
+        if (request.getFeeType() != FeeType.MANDATORY
+                || request.getCalculationMethod() != CalculationMethod.FIXED
+                || request.getCycle() != FeeCycle.MONTHLY
+                || request.getUnitPrice() != null) {
+            throw new BusinessException("Khoản thu hệ thống \"" + fee.getName() + "\" luôn là khoản bắt buộc thu hằng tháng, "
+                    + "đơn giá theo loại xe (xe máy " + FeeRules.money(FeeRules.PARKING_MOTORBIKE_PRICE) + " đ, ô tô "
+                    + FeeRules.money(FeeRules.PARKING_CAR_PRICE) + " đ), không sửa cách tính hay đơn giá ở đây");
         }
     }
 
