@@ -38,12 +38,16 @@ public class AdminController {
         return Map.of("userId", user.getId());
     }
 
+    /** Đổi mật khẩu của chính admin đang đăng nhập; userId trong body được bỏ qua. */
     @PostMapping("/change-password")
-    public Map<String, String> changePassword(@RequestBody Map<String, String> payload) {
-        Long userId = Long.parseLong(payload.get("userId"));
+    public ResponseEntity<Map<String, String>> changePassword(@RequestBody Map<String, String> payload, Principal principal) {
+        Long userId = userService.findByName(principal.getName()).getId();
         String oldPassword = payload.get("oldPassword");
         String newPassword = payload.get("newPassword");
         String result = userService.changePassword(userId, oldPassword, newPassword);
-        return Map.of("message", result);
+        // Lỗi (sai mật khẩu cũ, mật khẩu yếu) trả 400 thay vì 200 để giao diện không báo thành công nhầm
+        return "success".equals(result)
+                ? ResponseEntity.ok(Map.of("message", result))
+                : ResponseEntity.badRequest().body(Map.of("message", result));
     }
 }

@@ -52,9 +52,14 @@ public class UserController {
     }
     
     
+    /**
+     * Đổi mật khẩu của chính tài khoản đang đăng nhập.
+     * userId trong body được bỏ qua để không đổi được mật khẩu của tài khoản khác.
+     */
     @PostMapping("/change-password")
-    public ResponseEntity<Map<String, String>> changePassword(@RequestBody ChangePasswordRequest request) {
-        String result = userService.changePassword(request.getUserId(), request.getOldPassword(), request.getNewPassword());
+    public ResponseEntity<Map<String, String>> changePassword(@RequestBody ChangePasswordRequest request, Principal principal) {
+        User user = userService.findByName(principal.getName());
+        String result = userService.changePassword(user.getId(), request.getOldPassword(), request.getNewPassword());
         Map<String, String> response = new HashMap<>();
 
         if ("success".equals(result)) {

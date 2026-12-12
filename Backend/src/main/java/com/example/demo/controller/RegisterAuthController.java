@@ -53,7 +53,8 @@ public class RegisterAuthController {
         session.removeAttribute("tempUser");
         session.removeAttribute("email");
 
-        return ResponseEntity.ok(Map.of("message", "Xác thực thành công!"));
+        return ResponseEntity.ok(Map.of("message",
+                "Đăng ký thành công. Tài khoản sẽ dùng được sau khi Ban quản trị kiểm tra và kích hoạt."));
     }
 
     @PostMapping("/resend-otp")

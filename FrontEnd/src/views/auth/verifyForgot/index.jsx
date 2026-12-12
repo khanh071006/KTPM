@@ -133,7 +133,7 @@ function SignIn() {
           title: 'Không đặt lại được mật khẩu',
           description: data.message === 'Invalid OTP!'
             ? 'Mã OTP không đúng hoặc đã hết hạn. Vui lòng kiểm tra và thử lại.'
-            : 'Vui lòng kiểm tra thông tin và thử lại.',
+            : data.message || 'Vui lòng kiểm tra thông tin và thử lại.',
           status: 'error',
           isClosable: true,
         });

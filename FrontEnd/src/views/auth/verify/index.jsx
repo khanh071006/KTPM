@@ -115,9 +115,15 @@ function SignIn() {
       const data = await response.json();
 
       if (response.ok) {
-        toast({ title: 'Đăng ký thành công', status: 'success', duration: 2000, isClosable: true });
+        toast({
+          title: 'Đăng ký thành công',
+          description: data.message || 'Tài khoản sẽ dùng được sau khi Ban quản trị kích hoạt.',
+          status: 'success',
+          duration: 5000,
+          isClosable: true,
+        });
         localStorage.clear();
-        setTimeout(() => navigate('/auth/sign-in'), 2000);
+        setTimeout(() => navigate('/auth/sign-in'), 5000);
         return;
       }
 
