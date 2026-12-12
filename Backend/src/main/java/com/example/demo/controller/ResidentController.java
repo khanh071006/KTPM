@@ -4,10 +4,7 @@ import com.example.demo.entity.Apartment;
 import com.example.demo.entity.Resident;
 import com.example.demo.entity.User;
 import com.example.demo.enums.ApartmentStatus;
-import com.example.demo.enums.ApartmentType;
 import com.example.demo.enums.ResidentStatus;
-import com.example.demo.repository.ResidentRepository;
-import com.example.demo.repository.UserRepository;
 import com.example.demo.service.ApartmentService;
 import com.example.demo.service.ResidentService;
 import com.example.demo.service.UserService;
@@ -15,19 +12,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/residents")
 public class ResidentController {
 
-//    @Autowired
-//    private ResidentRepository residentRepository;
     
     @Autowired
     private UserService userService;
-//    private UserRepository userRepository;
 
     
     @Autowired
@@ -62,40 +55,8 @@ public class ResidentController {
             @RequestParam(value = "role", required = false) String role,
             @RequestParam(value = "filterLogic", defaultValue = "AND") String filterLogic) {
 
-        Map<String, Object> filterParams = new HashMap<>();
-        
-        if (fullName != null && !fullName.isEmpty()) {
-            filterParams.put("fullName", fullName);
-        }
-        
-        if (username != null && !username.isEmpty()) {
-            filterParams.put("username", username);
-        }
-        
-        if (apartments != null && !apartments.isEmpty()) {
-            filterParams.put("apartments", apartments);
-        }
-        
-        if (floor != null) {
-            filterParams.put("floor", floor);
-        }
-        
-        if (floors != null && !floors.isEmpty()) {
-            filterParams.put("floors", floors);
-        }
-
-        if (status != null) {
-            filterParams.put("status", status);
-        }
-        if (residentStatus != null) {
-            filterParams.put("residentStatus", parseStatusValues(residentStatus));
-        }
-        
-        if (role != null && !role.isEmpty()) {
-            filterParams.put("role", role);
-        }
-        
-        filterParams.put("filterLogic", filterLogic);
+        Map<String, Object> filterParams = buildFilterParams(
+                fullName, username, apartments, floor, floors, status, residentStatus, role, filterLogic);
         
         return residentService.filterResidents(filterParams);
     }
@@ -111,41 +72,9 @@ public class ResidentController {
             @RequestParam(value = "residentStatus", required = false) String residentStatus,
             @RequestParam(value = "role", required = false) String role,
             @RequestParam(value = "filterLogic", defaultValue = "AND") String filterLogic) {
-        
-        Map<String, Object> filterParams = new HashMap<>();
-        
-        if (fullName != null && !fullName.isEmpty()) {
-            filterParams.put("fullName", fullName);
-        }
-        
-        if (username != null && !username.isEmpty()) {
-            filterParams.put("username", username);
-        }
-        
-        if (apartments != null && !apartments.isEmpty()) {
-            filterParams.put("apartments", apartments);
-        }
-        
-        if (floor != null) {
-            filterParams.put("floor", floor);
-        }
-        
-        if (floors != null && !floors.isEmpty()) {
-            filterParams.put("floors", floors);
-        }
-        
 
-        if (status != null) {
-            filterParams.put("status", status);
-        }
-        if (residentStatus != null) {
-            filterParams.put("residentStatus", parseStatusValues(residentStatus));
-        }
-        if (role != null && !role.isEmpty()) {
-            filterParams.put("role", role);
-        }
-
-        filterParams.put("filterLogic", filterLogic);
+        Map<String, Object> filterParams = buildFilterParams(
+                fullName, username, apartments, floor, floors, status, residentStatus, role, filterLogic);
         
         List<Resident> residents = residentService.filterResidents(filterParams);
         List<User> allUsers = userService.allUsers();
@@ -191,22 +120,37 @@ public class ResidentController {
             .collect(Collectors.toList());
     }
 
-    private List<Integer> parseMultipleValues(String values) {
-        if (values == null || values.isEmpty()) {
-            return new ArrayList<>();
+    private Map<String, Object> buildFilterParams(
+            String fullName, String username, List<String> apartments,
+            Integer floor, List<Integer> floors, Boolean status,
+            String residentStatus, String role, String filterLogic) {
+        Map<String, Object> filterParams = new HashMap<>();
+        if (fullName != null && !fullName.isEmpty()) {
+            filterParams.put("fullName", fullName);
         }
-
-        return Arrays.stream(values.split("\\|"))
-                .filter(s -> !s.isEmpty())
-                .map(s -> {
-                    try {
-                        return Integer.parseInt(s.trim());
-                    } catch (NumberFormatException e) {
-                        return null;
-                    }
-                })
-                .filter(value -> value != null)
-                .collect(Collectors.toList());
+        if (username != null && !username.isEmpty()) {
+            filterParams.put("username", username);
+        }
+        if (apartments != null && !apartments.isEmpty()) {
+            filterParams.put("apartments", apartments);
+        }
+        if (floor != null) {
+            filterParams.put("floor", floor);
+        }
+        if (floors != null && !floors.isEmpty()) {
+            filterParams.put("floors", floors);
+        }
+        if (status != null) {
+            filterParams.put("status", status);
+        }
+        if (residentStatus != null) {
+            filterParams.put("residentStatus", parseStatusValues(residentStatus));
+        }
+        if (role != null && !role.isEmpty()) {
+            filterParams.put("role", role);
+        }
+        filterParams.put("filterLogic", filterLogic);
+        return filterParams;
     }
 
     private List<ResidentStatus> parseStatusValues(String status) {
