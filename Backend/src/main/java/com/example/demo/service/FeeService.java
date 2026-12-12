@@ -68,7 +68,7 @@ public class FeeService {
             throw new BusinessException("Tên khoản thu \"" + name + "\" đã tồn tại");
         }
         if (fee.getSystemFee() != null && !fee.getSystemFee().isAreaBased()) {
-            // Phí gửi xe: chỉ đổi tên, mô tả, hạn nộp, ngừng / áp dụng lại; đơn giá theo loại xe nằm trong FeeRules
+            // Phí gửi xe, thu hộ: chỉ đổi tên, mô tả, hạn nộp, ngừng / áp dụng lại; số tiền tính ở màn hình riêng
             checkOwnScreenFeeShape(fee, request);
             if (request.getDueDayOfMonth() == null) {
                 throw new BusinessException("Vui lòng nhập ngày hạn nộp hằng tháng (từ 1 đến 28)");
@@ -241,15 +241,18 @@ public class FeeService {
         }
     }
 
-    /** Khoản thu hệ thống có màn hình riêng (phí gửi xe): giữ nguyên bắt buộc, cố định, hằng tháng, không đơn giá. */
+    /** Khoản thu hệ thống có màn hình riêng (phí gửi xe, thu hộ): giữ nguyên bắt buộc, cố định, hằng tháng, không đơn giá. */
     private void checkOwnScreenFeeShape(Fee fee, FeeRequest request) {
         if (request.getFeeType() != FeeType.MANDATORY
                 || request.getCalculationMethod() != CalculationMethod.FIXED
                 || request.getCycle() != FeeCycle.MONTHLY
                 || request.getUnitPrice() != null) {
+            String amountRule = fee.getSystemFee() == SystemFee.PARKING
+                    ? "đơn giá theo loại xe (xe máy " + FeeRules.money(FeeRules.PARKING_MOTORBIKE_PRICE) + " đ, ô tô "
+                            + FeeRules.money(FeeRules.PARKING_CAR_PRICE) + " đ)"
+                    : "số tiền nhập theo từng căn ở màn Thu hộ";
             throw new BusinessException("Khoản thu hệ thống \"" + fee.getName() + "\" luôn là khoản bắt buộc thu hằng tháng, "
-                    + "đơn giá theo loại xe (xe máy " + FeeRules.money(FeeRules.PARKING_MOTORBIKE_PRICE) + " đ, ô tô "
-                    + FeeRules.money(FeeRules.PARKING_CAR_PRICE) + " đ), không sửa cách tính hay đơn giá ở đây");
+                    + amountRule + ", không sửa cách tính hay đơn giá ở đây");
         }
     }
 
