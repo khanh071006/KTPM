@@ -4,7 +4,6 @@ import com.example.demo.entity.Apartment;
 import com.example.demo.entity.Resident;
 import com.example.demo.enums.ApartmentStatus;
 import com.example.demo.enums.ApartmentType;
-import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.service.ApartmentService;
 import com.example.demo.service.ResidentService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +21,6 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/apartments")
 public class ApartmentAPIController {
-
-//    @Autowired
-//    private ApartmentRepository apartmentRepository;
 
     @Autowired
     private ApartmentService apartmentService;
@@ -50,46 +46,62 @@ public class ApartmentAPIController {
             @RequestParam(value = "type", required = false) String type,
             @RequestParam(value = "filterLogic", defaultValue = "AND") String filterLogic) {
 
-        Map<String, Object> filterParams = new HashMap<>();
-
-        if (apartmentNumber != null && !apartmentNumber.isEmpty()) {
-            filterParams.put("apartmentNumber", apartmentNumber);
-        }
-
-        if (roomNumber != null && !roomNumber.isEmpty()) {
-            filterParams.put("roomNumber", roomNumber);
-        }
-
-        if (floor != null && !floor.isEmpty()) {
-            filterParams.put("floors", parseMultipleValues(floor));
-        }
-
-        if (minArea != null) {
-            filterParams.put("minArea", minArea);
-        }
-
-        if (maxArea != null) {
-            filterParams.put("maxArea", maxArea);
-        }
-
-        if (status != null && !status.isEmpty()) {
-            List<ApartmentStatus> statusList = parseStatusValues(status);
-            if (!statusList.isEmpty()) {
-                filterParams.put("status", statusList);
-            }
-        }
-
-        if (type != null && !type.isEmpty()) {
-            List<ApartmentType> typeList = parseTypeValues(type);
-            filterParams.put("type", typeList);
-        }
-
-        filterParams.put("filterLogic", filterLogic);
+        Map<String, Object> filterParams = buildFilterParams(
+                apartmentNumber, roomNumber, floor, minArea, maxArea, status, type, filterLogic);
 
         List<Apartment> apartments = apartmentService.filterApartments(filterParams);
 
         return apartments.stream()
                 .map(this::convertToDto)
+                .collect(Collectors.toList());
+    }
+
+    private Map<String, Object> buildFilterParams(
+            String apartmentNumber, String roomNumber, String floor,
+            Double minArea, Double maxArea, String status, String type, String filterLogic) {
+        Map<String, Object> filterParams = new HashMap<>();
+        if (apartmentNumber != null && !apartmentNumber.isEmpty()) {
+            filterParams.put("apartmentNumber", apartmentNumber);
+        }
+        if (roomNumber != null && !roomNumber.isEmpty()) {
+            filterParams.put("roomNumber", roomNumber);
+        }
+        if (floor != null && !floor.isEmpty()) {
+            filterParams.put("floors", parseMultipleValues(floor));
+        }
+        if (minArea != null) {
+            filterParams.put("minArea", minArea);
+        }
+        if (maxArea != null) {
+            filterParams.put("maxArea", maxArea);
+        }
+        if (status != null && !status.isEmpty()) {
+            List<ApartmentStatus> statusList = parseEnumValues(status, ApartmentStatus.class);
+            if (!statusList.isEmpty()) {
+                filterParams.put("status", statusList);
+            }
+        }
+        if (type != null && !type.isEmpty()) {
+            filterParams.put("type", parseEnumValues(type, ApartmentType.class));
+        }
+        filterParams.put("filterLogic", filterLogic);
+        return filterParams;
+    }
+
+    private <E extends Enum<E>> List<E> parseEnumValues(String values, Class<E> enumClass) {
+        if (values == null || values.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return Arrays.stream(values.split("\\|"))
+                .filter(s -> !s.isEmpty())
+                .map(s -> {
+                    try {
+                        return Enum.valueOf(enumClass, s.trim());
+                    } catch (IllegalArgumentException e) {
+                        return null;
+                    }
+                })
+                .filter(value -> value != null)
                 .collect(Collectors.toList());
     }
 
@@ -111,41 +123,9 @@ public class ApartmentAPIController {
                 .collect(Collectors.toList());
     }
 
-    private List<ApartmentStatus> parseStatusValues(String status) {
-        if (status == null || status.isEmpty()) {
-            return new ArrayList<>();
-        }
 
-        return Arrays.stream(status.split("\\|"))
-                .filter(s -> !s.isEmpty())
-                .map(s -> {
-                    try {
-                        return ApartmentStatus.valueOf(s.trim());
-                    } catch (IllegalArgumentException e) {
-                        return null;
-                    }
-                })
-                .filter(value -> value != null)
-                .collect(Collectors.toList());
-    }
 
-    private List<ApartmentType> parseTypeValues(String types) {
-        if (types == null || types.isEmpty()) {
-            return new ArrayList<>();
-        }
 
-        return Arrays.stream(types.split("\\|"))
-                .filter(s -> !s.isEmpty())
-                .map(s -> {
-                    try {
-                        return ApartmentType.valueOf(s.trim());
-                    } catch (IllegalArgumentException e) {
-                        return null;
-                    }
-                })
-                .filter(value -> value != null)
-                .collect(Collectors.toList());
-    }
 
     private Map<String, Object> convertToDto(Apartment apartment) {
         Map<String, Object> dto = new HashMap<>();
