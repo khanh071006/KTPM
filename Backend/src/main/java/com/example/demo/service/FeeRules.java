@@ -26,6 +26,10 @@ public final class FeeRules {
     public static final int BILLING_MONTHS_BACK = 3;
     public static final int BILLING_MONTHS_AHEAD = 1;
 
+    /** Phí gửi xe theo đề bài (đ/xe/tháng), issue #20. */
+    public static final long PARKING_MOTORBIKE_PRICE = 70_000L;
+    public static final long PARKING_CAR_PRICE = 1_200_000L;
+
     /** Số ngày cho hộ nộp khi hóa đơn được tạo mà hạn nộp thường lệ đã qua (hoặc khi cư dân mới chuyển vào). */
     public static final int LATE_BILL_DUE_DAYS = 10;
 
