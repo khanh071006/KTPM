@@ -21,9 +21,8 @@ public class CustomUserDetailsService implements UserDetailsService {
             throw new UsernameNotFoundException("User not found");
         }
 
-        if (!user.isActivation()) {
-            throw new UsernameNotFoundException("Account is not activated");
-        }
+        // Không chặn tài khoản chưa kích hoạt ở đây: Spring kiểm tra trạng thái trước mật khẩu nên sẽ lộ trạng thái
+        // cho người không biết mật khẩu. AuthController kiểm tra kích hoạt sau khi mật khẩu đúng.
 
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getName())

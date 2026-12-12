@@ -138,9 +138,15 @@ function SignIn() {
       });
 
       if (!response.ok) {
-        setError(response.status === 401 || response.status === 403
-          ? "Tên đăng nhập hoặc mật khẩu không đúng."
-          : "Không thể đăng nhập. Vui lòng thử lại.");
+        // 401: sai tên/mật khẩu; 403: tài khoản chờ duyệt hoặc bị khóa. Hiện câu báo máy chủ gửi về.
+        const serverMessage = (await response.text().catch(() => "")).trim();
+        if (response.status === 401 || response.status === 403) {
+          setError(serverMessage && serverMessage.length <= 200 && !serverMessage.startsWith("{")
+            ? serverMessage
+            : "Tên đăng nhập hoặc mật khẩu không đúng.");
+        } else {
+          setError("Không thể đăng nhập. Vui lòng thử lại.");
+        }
         return;
       }
 
