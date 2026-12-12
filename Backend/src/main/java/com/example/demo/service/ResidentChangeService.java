@@ -2,6 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.dto.ResidentChangeRequest;
 import com.example.demo.dto.ResidentChangeResponse;
+import com.example.demo.entity.Apartment;
 import com.example.demo.entity.Resident;
 import com.example.demo.entity.ResidentChange;
 import com.example.demo.enums.ResidentChangeType;
@@ -35,18 +36,36 @@ public class ResidentChangeService {
         Resident resident = residentRepository.findById(request.getResidentId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy cư dân"));
 
-        String aptNumber = request.getApartmentNumber().trim();
-        if (apartmentRepository.findByApartmentNumber(aptNumber) == null) {
-            throw new IllegalArgumentException("Không tìm thấy căn hộ " + aptNumber);
+        String rawApt = request.getApartmentNumber().trim();
+        Apartment apartment = apartmentRepository.findByApartmentNumber(rawApt);
+        if (apartment == null) {
+            apartment = apartmentRepository.findByApartmentNumber(rawApt.toUpperCase());
         }
+        if (apartment == null) {
+            throw new IllegalArgumentException("Không tìm thấy căn hộ " + rawApt);
+        }
+        String aptNumber = apartment.getApartmentNumber();
 
         ResidentChangeType type = request.getChangeType();
-        if (type == ResidentChangeType.MOVE_OUT) {
-            Set<String> residentApts = resident.getApartmentNumbers();
-            if (residentApts == null || !residentApts.contains(aptNumber)) {
+        Set<String> residentApts = resident.getApartmentNumbers();
+        boolean livesInApt = residentApts != null && residentApts.contains(aptNumber);
+
+        if (type == ResidentChangeType.MOVE_OUT
+                || type == ResidentChangeType.TEMPORARY_RESIDENCE
+                || type == ResidentChangeType.TEMPORARY_ABSENCE) {
+            if (!livesInApt) {
+                String actionLabel = switch (type) {
+                    case MOVE_OUT -> "chuyển đi";
+                    case TEMPORARY_RESIDENCE -> "tạm trú";
+                    case TEMPORARY_ABSENCE -> "tạm vắng";
+                    default -> "";
+                };
                 throw new IllegalArgumentException("Cư dân " + resident.getFullName()
-                        + " hiện không ở căn hộ " + aptNumber + ", không thể ghi nhận chuyển đi.");
+                        + " hiện không ở căn hộ " + aptNumber + ", không thể ghi nhận " + actionLabel + ".");
             }
+        } else if (type == ResidentChangeType.MOVE_IN && livesInApt) {
+            throw new IllegalArgumentException("Cư dân " + resident.getFullName()
+                    + " hiện đã ở căn hộ " + aptNumber + ", không thể ghi nhận chuyển đến.");
         }
 
         LocalDate maxValidDate = LocalDate.now().plusYears(10);

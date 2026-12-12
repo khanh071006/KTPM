@@ -59,6 +59,7 @@ export default function ResidentChanges() {
   const [isOpen, setIsOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [residents, setResidents] = useState([]);
   const toast = useToast();
 
   async function fetchHistory(rId = filterResidentId, apt = filterApartment, type = filterType) {
@@ -80,9 +81,19 @@ export default function ResidentChanges() {
     }
   }
 
-  useEffect(() => {
-    fetchHistory('', '', '');
-  }, []);
+  async function fetchResidents() {
+      try {
+        const res = await api.get('/residents/admin/filter');
+        setResidents(Array.isArray(res.data) ? res.data : []);
+      } catch {
+        setResidents([]);
+      }
+    }
+
+    useEffect(() => {
+      fetchHistory('', '', '');
+      fetchResidents();
+    }, []);
 
   function handleFilter(e) {
     e.preventDefault();
@@ -262,13 +273,18 @@ export default function ResidentChanges() {
           <ModalCloseButton />
           <ModalBody>
             <FormControl mb={3} isRequired>
-              <FormLabel>Mã cư dân (ID)</FormLabel>
-              <Input
-                type="number"
-                placeholder="VD: 1"
+              <FormLabel>Cư dân</FormLabel>
+              <Select
+                placeholder="-- Chọn cư dân --"
                 value={form.residentId}
                 onChange={(e) => setForm({ ...form, residentId: e.target.value })}
-              />
+              >
+                {residents.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.fullName} (#{r.id}{r.apartmentNumbers ? ` - ${r.apartmentNumbers}` : ''})
+                  </option>
+                ))}
+              </Select>
             </FormControl>
 
             <FormControl mb={3} isRequired>

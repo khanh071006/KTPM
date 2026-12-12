@@ -3,6 +3,7 @@ package com.example.demo.dto;
 import com.example.demo.enums.ResidentChangeType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -24,5 +25,6 @@ public class ResidentChangeRequest {
 
     private LocalDate endDate;
 
+    @Size(max = 500, message = "Lý do không được vượt quá 500 ký tự")
     private String reason;
 }

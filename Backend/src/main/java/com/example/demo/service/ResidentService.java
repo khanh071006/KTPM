@@ -10,6 +10,7 @@ import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.repository.ManualNotificationRepository;
 import com.example.demo.repository.NotificationRepository;
 import com.example.demo.repository.ResidentRepository;
+import com.example.demo.repository.ResidentChangeRepository;
 import com.example.demo.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ public class ResidentService {
 
     @Autowired
     private ResidentRepository residentRepository;
+
+    @Autowired
+    private ResidentChangeRepository residentChangeRepository;
 
     @Autowired
     private NotificationRepository notificationRepository;
@@ -81,6 +85,9 @@ public class ResidentService {
         if (resident == null) {
             return false;
         }
+        if (residentChangeRepository.existsByResidentId(id)) {
+            throw new IllegalArgumentException("Cư dân đã có lịch sử biến đổi, hãy ghi Chuyển đi thay vì xóa");
+        }
         notificationRepository.deleteByResidentId(id);
         for (ManualNotification sent : manualNotificationRepository.findByResidentId(id)) {
             sent.getResidents().removeIf(r -> id.equals(r.getId()));
@@ -96,6 +103,9 @@ public class ResidentService {
      * Gọi trước khi xóa tài khoản / hồ sơ (lúc đó căn hộ của cư dân chưa bị gỡ).
      */
     public void checkCanDelete(Long residentId) {
+        if (residentChangeRepository.existsByResidentId(residentId)) {
+            throw new IllegalArgumentException("Cư dân đã có lịch sử biến đổi, hãy ghi Chuyển đi thay vì xóa");
+        }
         Resident resident = residentRepository.findById(residentId).orElse(null);
         if (resident == null || !isHead(resident)) {
             return;
@@ -125,9 +135,6 @@ public class ResidentService {
             });
         }
 
-        if (dto.getApartmentNumbers() == null || dto.getApartmentNumbers().stream().noneMatch(a -> a != null && !a.trim().isEmpty())) {
-            throw new IllegalArgumentException("Vui lòng chọn ít nhất một căn hộ cho cư dân.");
-        }
 
         String relationship = dto.getRelationshipToHead() != null ? dto.getRelationshipToHead().trim() : "";
         if (Boolean.TRUE.equals(dto.getHouseholdHead()) && !relationship.isEmpty() && !"chủ hộ".equalsIgnoreCase(relationship)) {

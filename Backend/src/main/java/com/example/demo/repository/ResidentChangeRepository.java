@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface ResidentChangeRepository extends JpaRepository<ResidentChange, Long> {
+    boolean existsByResidentId(Long residentId);
 
     @Query("""
             SELECT rc FROM ResidentChange rc
