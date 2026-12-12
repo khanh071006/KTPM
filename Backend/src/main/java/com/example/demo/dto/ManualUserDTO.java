@@ -46,7 +46,7 @@ public class ManualUserDTO {
     @Past(message = "Ngày sinh phải nhỏ hơn ngày hiện tại")
     private LocalDate dateOfBirth;
 
-    @NotBlank(message = "Số CCCD không được để trống")
+    /** Để trống được với trẻ dưới 14 tuổi; từ 14 tuổi trở lên bắt buộc (kiểm tra trong ResidentService). */
     @Pattern(regexp = "^(\\d{9}|\\d{12})?$", message = "Số CCCD phải gồm 9 hoặc 12 chữ số")
     private String citizenId;
 

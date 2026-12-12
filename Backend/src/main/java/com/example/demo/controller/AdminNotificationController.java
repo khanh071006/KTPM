@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -39,6 +40,17 @@ public class AdminNotificationController {
 
         if (residentIds == null || residentIds.isEmpty()) {
             return ResponseEntity.badRequest().body("Vui lòng chọn ít nhất một cư dân");
+        }
+        if (message == null || message.isBlank()) {
+            return ResponseEntity.badRequest().body("Vui lòng nhập nội dung thông báo");
+        }
+        // Kiểm tra hết trước khi gửi: có mã cư dân sai thì không gửi cho ai, tránh gửi nửa chừng
+        Set<Long> found = residentService.findAllById(residentIds).stream()
+                .map(Resident::getId).collect(Collectors.toSet());
+        List<Long> missing = residentIds.stream().filter(id -> id == null || !found.contains(id)).distinct().toList();
+        if (!missing.isEmpty()) {
+            return ResponseEntity.badRequest().body("Không tìm thấy cư dân có mã: "
+                    + missing.stream().map(String::valueOf).collect(Collectors.joining(", ")));
         }
 
         for (Long residentId : residentIds) {
