@@ -106,6 +106,24 @@ class ContributionServiceTest {
     }
 
     @Test
+    void recordStoresApartmentNumberAsInApartmentTable() {
+        request.setApartmentNumber(" a0001 ");
+        when(feeRepository.findById(2L)).thenReturn(Optional.of(fund));
+        Apartment apartment = new Apartment();
+        apartment.setApartmentNumber("A0001");
+        apartment.setStatus(ApartmentStatus.OCCUPIED);
+        // MySQL so khớp không phân biệt hoa thường nên "a0001" vẫn tìm ra căn A0001
+        when(apartmentRepository.findByApartmentNumber("a0001")).thenReturn(apartment);
+
+        ContributionResponse result = service.record(request, "admin");
+
+        ArgumentCaptor<Payment> saved = ArgumentCaptor.forClass(Payment.class);
+        verify(paymentRepository).save(saved.capture());
+        assertThat(saved.getValue().getApartmentNumber()).isEqualTo("A0001");
+        assertThat(result.apartmentNumber()).isEqualTo("A0001");
+    }
+
+    @Test
     void mandatoryFeeMustBeRecordedByBill() {
         when(feeRepository.findById(2L)).thenReturn(Optional.of(fee(2L, "Phí dịch vụ", FeeType.MANDATORY, null, null)));
 

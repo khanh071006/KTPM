@@ -99,6 +99,9 @@ public class BillGenerationService {
         String period = YearMonth.now(clock).format(PERIOD_FORMAT);
         LocalDate dueDate = LocalDate.now(clock).plusDays(FeeRules.LATE_BILL_DUE_DAYS);
         for (SystemFee systemFee : SystemFee.values()) {
+            if (!systemFee.isAreaBased()) {
+                continue; // phí gửi xe, thu hộ: có màn hình tạo hóa đơn riêng
+            }
             Fee fee = feeRepository.findBySystemFee(systemFee).orElse(null);
             if (fee == null || !fee.isActive()
                     || billRepository.existsByFeeIdAndBillingPeriodAndApartmentNumber(fee.getId(), period, apartment.getApartmentNumber())) {
@@ -114,6 +117,10 @@ public class BillGenerationService {
     // ===================== Quy tắc =====================
 
     private void checkCanGenerate(Fee fee) {
+        if (fee.getSystemFee() != null && !fee.getSystemFee().isAreaBased()) {
+            throw new BusinessException("Hóa đơn \"" + fee.getName() + "\" không tạo ở đây: "
+                    + fee.getSystemFee().getOwnScreenHint());
+        }
         if (fee.getFeeType() != FeeType.MANDATORY) {
             throw new BusinessException("Khoản thu tự nguyện không tạo hóa đơn, hộ đóng góp bao nhiêu thì ghi nhận bấy nhiêu");
         }
@@ -126,7 +133,7 @@ public class BillGenerationService {
     }
 
     /** Kỳ thu lưu trong bills.billing_period: yyyy-MM (hằng tháng) hoặc ONCE (một đợt). */
-    String resolvePeriod(Fee fee, String period) {
+    public String resolvePeriod(Fee fee, String period) {
         if (fee.getCycle() == FeeCycle.ONE_TIME) {
             return ONE_TIME_PERIOD;
         }
@@ -164,7 +171,7 @@ public class BillGenerationService {
      * Nếu ngày đó đã qua lúc tạo (tạo muộn hoặc tạo bù) thì cho hộ thêm LATE_BILL_DUE_DAYS ngày tính từ hôm nay,
      * để hóa đơn không bị quá hạn ngay khi vừa tạo.
      */
-    LocalDate dueDate(Fee fee, String billingPeriod) {
+    public LocalDate dueDate(Fee fee, String billingPeriod) {
         LocalDate regular;
         if (ONE_TIME_PERIOD.equals(billingPeriod)) {
             regular = fee.getEndDate();
@@ -191,13 +198,16 @@ public class BillGenerationService {
         return Math.round(area * fee.getUnitPrice());
     }
 
-    /** Nhóm chốt giữ nguyên enum BillType: dịch vụ → SERVICE_COST, quản lý → FIXED_COST, còn lại → OTHER. */
+    /** Loại hóa đơn: dịch vụ → SERVICE_COST, quản lý → FIXED_COST, gửi xe → PARKING, còn lại → OTHER. */
     static BillType billTypeOf(Fee fee) {
         if (fee.getSystemFee() == SystemFee.SERVICE) {
             return BillType.SERVICE_COST;
         }
         if (fee.getSystemFee() == SystemFee.MANAGEMENT) {
             return BillType.FIXED_COST;
+        }
+        if (fee.getSystemFee() == SystemFee.PARKING) {
+            return BillType.PARKING;
         }
         return BillType.OTHER;
     }

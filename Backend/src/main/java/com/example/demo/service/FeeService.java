@@ -67,6 +67,19 @@ public class FeeService {
         if (feeRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
             throw new BusinessException("Tên khoản thu \"" + name + "\" đã tồn tại");
         }
+        if (fee.getSystemFee() != null && !fee.getSystemFee().isAreaBased()) {
+            // Phí gửi xe, thu hộ: chỉ đổi tên, mô tả, hạn nộp, ngừng / áp dụng lại; số tiền tính ở màn hình riêng
+            checkOwnScreenFeeShape(fee, request);
+            if (request.getDueDayOfMonth() == null) {
+                throw new BusinessException("Vui lòng nhập ngày hạn nộp hằng tháng (từ 1 đến 28)");
+            }
+            apply(fee, request);
+            fee.setUnitPrice(null);
+            if (request.getActive() != null) {
+                fee.setActive(request.getActive());
+            }
+            return feeRepository.save(fee);
+        }
         if (fee.getSystemFee() != null) {
             checkSystemFeeShape(fee, request);
         }
@@ -84,8 +97,9 @@ public class FeeService {
     public void delete(Long id) {
         Fee fee = getById(id);
         if (fee.getSystemFee() != null) {
-            throw new BusinessException("Không thể xóa khoản thu hệ thống \"" + fee.getName()
-                    + "\". Hãy sửa đơn giá trong màn hình cấu hình");
+            throw new BusinessException("Không thể xóa khoản thu hệ thống \"" + fee.getName() + "\". "
+                    + (fee.getSystemFee().isAreaBased() ? "Hãy sửa đơn giá trong màn hình cấu hình"
+                                                        : "Nếu không thu nữa, hãy chuyển sang ngừng áp dụng"));
         }
         if (billRepository.existsByFeeId(id) || paymentRepository.existsByFeeId(id)) {
             throw new BusinessException("Khoản thu \"" + fee.getName()
@@ -111,6 +125,12 @@ public class FeeService {
             throw new BusinessException("Vui lòng nhập đơn giá");
         }
 
+        // Khoản cũ có đơn giá vượt trần (tạo trước khi có quy tắc) vẫn ngừng áp dụng / sửa chỗ khác được
+        boolean priceChanged = existing == null || !Objects.equals(existing.getUnitPrice(), request.getUnitPrice());
+        if (priceChanged && request.getUnitPrice() != null) {
+            checkUnitPriceCap(method, request.getUnitPrice());
+        }
+
         if (mandatory && request.getCycle() == FeeCycle.MONTHLY && request.getDueDayOfMonth() == null) {
             throw new BusinessException("Vui lòng nhập ngày hạn nộp hằng tháng (từ 1 đến 28)");
         }
@@ -118,7 +138,9 @@ public class FeeService {
             throw new BusinessException("Vui lòng nhập hạn nộp");
         }
 
-        if (!mandatory && (request.getStartDate() == null || request.getEndDate() == null)) {
+        // Quỹ cũ tạo trước khi có quy tắc này có thể thiếu ngày: vẫn cho ngừng áp dụng mà không bắt nhập bổ sung
+        boolean stopping = existing != null && Boolean.FALSE.equals(request.getActive());
+        if (!mandatory && !stopping && (request.getStartDate() == null || request.getEndDate() == null)) {
             throw new BusinessException("Đợt đóng góp tự nguyện cần có ngày bắt đầu và ngày kết thúc");
         }
 
@@ -219,6 +241,21 @@ public class FeeService {
         }
     }
 
+    /** Khoản thu hệ thống có màn hình riêng (phí gửi xe, thu hộ): giữ nguyên bắt buộc, cố định, hằng tháng, không đơn giá. */
+    private void checkOwnScreenFeeShape(Fee fee, FeeRequest request) {
+        if (request.getFeeType() != FeeType.MANDATORY
+                || request.getCalculationMethod() != CalculationMethod.FIXED
+                || request.getCycle() != FeeCycle.MONTHLY
+                || request.getUnitPrice() != null) {
+            String amountRule = fee.getSystemFee() == SystemFee.PARKING
+                    ? "đơn giá theo loại xe (xe máy " + FeeRules.money(FeeRules.PARKING_MOTORBIKE_PRICE) + " đ, ô tô "
+                            + FeeRules.money(FeeRules.PARKING_CAR_PRICE) + " đ)"
+                    : "số tiền nhập theo từng căn ở màn Thu hộ";
+            throw new BusinessException("Khoản thu hệ thống \"" + fee.getName() + "\" luôn là khoản bắt buộc thu hằng tháng, "
+                    + amountRule + ", không sửa cách tính hay đơn giá ở đây");
+        }
+    }
+
     /**
      * Khoản thu đã có hóa đơn hoặc khoản nộp thì không được đổi loại, kỳ thu, cách tính:
      * các hóa đơn / khoản nộp cũ được tạo theo những thuộc tính này, đổi đi thì số liệu thống kê không còn đúng.
@@ -261,6 +298,17 @@ public class FeeService {
             case FIXED -> "cố định";
             case FREE_AMOUNT -> "hộ tự nhập số tiền";
         };
+    }
+
+    private static void checkUnitPriceCap(CalculationMethod method, long price) {
+        if (method == CalculationMethod.PER_M2 && price > FeeRules.UNIT_PRICE_PER_M2_MAX) {
+            throw new BusinessException("Đơn giá theo m² tối đa " + FeeRules.money(FeeRules.UNIT_PRICE_PER_M2_MAX)
+                    + " đ/m², hãy kiểm tra lại số đã nhập");
+        }
+        if (method == CalculationMethod.FIXED && price > FeeRules.UNIT_PRICE_FIXED_MAX) {
+            throw new BusinessException("Đơn giá cố định tối đa " + FeeRules.money(FeeRules.UNIT_PRICE_FIXED_MAX)
+                    + " đ/hộ, hãy kiểm tra lại số đã nhập");
+        }
     }
 
     /** Kiểm tra khung giá: phí dịch vụ 2.500–16.500, phí quản lý tối thiểu 7.000 (đ/m²/tháng). */

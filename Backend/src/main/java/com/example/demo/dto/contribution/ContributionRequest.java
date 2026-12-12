@@ -1,5 +1,6 @@
 package com.example.demo.dto.contribution;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
@@ -29,6 +30,7 @@ public class ContributionRequest {
 
     @NotNull(message = "Vui lòng nhập số tiền")
     @Positive(message = "Số tiền phải lớn hơn 0")
+    @Digits(integer = 15, fraction = 0, message = "Số tiền phải là số nguyên (đồng)")
     private Double amount;
 
     @NotNull(message = "Vui lòng nhập ngày góp")

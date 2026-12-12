@@ -58,10 +58,14 @@ class LegacyBillGuardTest {
     }
 
     private static BillDTO changes(String apartment, BillType type) {
+        return changes(apartment, type, 250_000.0);
+    }
+
+    private static BillDTO changes(String apartment, BillType type, Double amount) {
         BillDTO dto = new BillDTO();
         dto.setApartmentNumber(apartment);
         dto.setBillType(type);
-        dto.setAmount(300_000.0);
+        dto.setAmount(amount);
         return dto;
     }
 
@@ -105,28 +109,64 @@ class LegacyBillGuardTest {
     }
 
     @Test
-    void canEditAmountOfUnpaidFeeBill() {
+    void canEditOtherFieldsOfUnpaidFeeBillWhenAmountUnchanged() {
         assertThatCode(() -> service.checkEditable(feeBill, changes("A0001", BillType.SERVICE_COST)))
+                .doesNotThrowAnyException();
+        // Ô số tiền trên form có thể gửi lên số thực, vẫn coi là không đổi
+        assertThatCode(() -> service.checkEditable(feeBill, changes("A0001", BillType.SERVICE_COST, 250_000.000001)))
                 .doesNotThrowAnyException();
     }
 
     @Test
-    void cannotDeletePaidBill() {
-        feeBill.setStatus(BillStatus.PAID);
+    void cannotChangeAmountOfFeeBill() {
+        feeBill.setAmount(330_000.0);
+
+        assertThatThrownBy(() -> service.checkEditable(feeBill, changes("A0001", BillType.SERVICE_COST, 1.0)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Hóa đơn tạo từ khoản thu không được sửa số tiền (đang là 330.000 đ). "
+                        + "Số tiền được tính theo đơn giá của khoản thu");
+        assertThatThrownBy(() -> service.checkEditable(feeBill, changes("A0001", BillType.SERVICE_COST, 330_001.0)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void canChangeAmountOfManualBill() {
+        assertThatCode(() -> service.checkEditable(manualBill, changes("A0002", BillType.OTHER, 1.0)))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void cannotDeleteFeeBillPaidOrNot() {
         when(billRepository.findById(10L)).thenReturn(Optional.of(feeBill));
 
         assertThatThrownBy(() -> service.deleteBill(10L))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageStartingWith("Hóa đơn đã nộp, không thể xóa");
+                .hasMessage("Hóa đơn tạo từ khoản thu không xóa được ở màn Hóa đơn, "
+                        + "để danh sách hộ chưa nộp và thống kê không bị lệch");
+
+        feeBill.setStatus(BillStatus.PAID);
+        assertThatThrownBy(() -> service.deleteBill(10L))
+                .hasMessageStartingWith("Hóa đơn tạo từ khoản thu không xóa được");
         verify(billRepository, never()).deleteById(anyLong());
     }
 
     @Test
-    void canDeleteUnpaidBill() {
-        when(billRepository.findById(10L)).thenReturn(Optional.of(feeBill));
+    void cannotDeletePaidManualBill() {
+        manualBill.setStatus(BillStatus.PAID);
+        when(billRepository.findById(11L)).thenReturn(Optional.of(manualBill));
 
-        service.deleteBill(10L);
+        assertThatThrownBy(() -> service.deleteBill(11L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Hóa đơn đã nộp, không thể xóa");
+        verify(billRepository, never()).deleteById(anyLong());
+    }
 
-        verify(billRepository).deleteById(10L);
+    @Test
+    void canDeleteUnpaidManualBill() {
+        when(billRepository.findById(11L)).thenReturn(Optional.of(manualBill));
+
+        service.deleteBill(11L);
+
+        verify(billRepository).deleteById(11L);
     }
 }

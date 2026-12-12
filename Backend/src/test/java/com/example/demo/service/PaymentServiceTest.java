@@ -54,6 +54,7 @@ class PaymentServiceTest {
         bill.setBillType(BillType.SERVICE_COST);
         bill.setAmount(250_000.0);
         bill.setStatus(BillStatus.UNPAID);
+        bill.setCreatedAt(LocalDateTime.of(2026, 12, 10, 8, 0));
 
         request = new PaymentRequest();
         request.setBillId(10L);
@@ -207,5 +208,31 @@ class PaymentServiceTest {
         assertThatThrownBy(() -> service.record(request, "admin"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Ngày nộp không được trước ngày 08/12/2026 (ngày lập hóa đơn)");
+    }
+
+    @Test
+    void billCreatedBeforeItsPeriodCanBePaidFromCreationDate() {
+        bill.setBillingPeriod("2027-01");
+        bill.setCreatedAt(LocalDateTime.of(2026, 12, 12, 9, 0));
+        when(billRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(bill));
+        when(paymentRepository.findByBillId(10L)).thenReturn(Optional.empty());
+        when(feeRepository.findAllById(any())).thenReturn(List.of(fee(52L, "Phí dịch vụ")));
+
+        request.setPaidDate(LocalDate.of(2026, 12, 11));
+        assertThatThrownBy(() -> service.record(request, "admin"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Ngày nộp không được trước ngày 12/12/2026 (ngày lập hóa đơn)");
+
+        request.setPaidDate(LocalDate.of(2026, 12, 12));
+        service.record(request, "admin");
+        verify(paymentRepository).save(any(Payment.class));
+    }
+
+    @Test
+    void backfilledBillCanBePaidFromStartOfItsPeriod() {
+        bill.setBillingPeriod("2026-10");
+        bill.setCreatedAt(LocalDateTime.of(2026, 12, 12, 9, 0));
+
+        assertThat(PaymentService.earliestPaidDate(bill)).isEqualTo(LocalDate.of(2026, 10, 1));
     }
 }

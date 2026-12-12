@@ -1,0 +1,105 @@
+package com.example.demo.service;
+
+import com.example.demo.dto.vehicle.VehicleRequest;
+import com.example.demo.dto.vehicle.VehicleResponse;
+import com.example.demo.entity.Apartment;
+import com.example.demo.entity.Vehicle;
+import com.example.demo.enums.ApartmentStatus;
+import com.example.demo.enums.VehicleType;
+import com.example.demo.exception.BusinessException;
+import com.example.demo.exception.ResourceNotFoundException;
+import com.example.demo.repository.ApartmentRepository;
+import com.example.demo.repository.VehicleRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Locale;
+
+/** Issue #20: quản lý phương tiện của các hộ. */
+@Service
+@RequiredArgsConstructor
+public class VehicleService {
+
+    /** Biển số sau chuẩn hóa: chữ in hoa, số, dấu gạch ngang, dấu chấm; 5–15 ký tự, VD 30A-123.45. */
+    private static final String PLATE_PATTERN = "^[A-Z0-9][A-Z0-9.-]{3,13}[A-Z0-9]$";
+
+    private final VehicleRepository vehicleRepository;
+    private final ApartmentRepository apartmentRepository;
+
+    @Transactional(readOnly = true)
+    public List<VehicleResponse> search(String apartmentNumber, VehicleType type, String keyword) {
+        String apartment = blankToNull(apartmentNumber) == null ? null : apartmentNumber.trim().toUpperCase(Locale.ROOT);
+        String plate = blankToNull(keyword) == null ? null : normalizePlate(keyword);
+        return vehicleRepository.search(apartment, type, plate).stream().map(VehicleResponse::of).toList();
+    }
+
+    @Transactional
+    public VehicleResponse create(VehicleRequest request) {
+        Vehicle vehicle = new Vehicle();
+        apply(vehicle, request, null);
+        return VehicleResponse.of(vehicleRepository.save(vehicle));
+    }
+
+    @Transactional
+    public VehicleResponse update(Long id, VehicleRequest request) {
+        Vehicle vehicle = getById(id);
+        apply(vehicle, request, id);
+        return VehicleResponse.of(vehicleRepository.save(vehicle));
+    }
+
+    /** Xóa phương tiện. Hóa đơn phí gửi xe đã tạo trước đó giữ nguyên. */
+    @Transactional
+    public void delete(Long id) {
+        vehicleRepository.delete(getById(id));
+    }
+
+    private Vehicle getById(Long id) {
+        return vehicleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phương tiện có mã " + id));
+    }
+
+    private void apply(Vehicle vehicle, VehicleRequest request, Long currentId) {
+        String plate = normalizePlate(request.getLicensePlate());
+        if (!plate.matches(PLATE_PATTERN)) {
+            throw new BusinessException("Biển số chỉ gồm chữ, số, dấu gạch ngang và dấu chấm (5 đến 15 ký tự), "
+                    + "ví dụ 30A-123.45");
+        }
+        vehicleRepository.findByLicensePlate(plate)
+                .filter(other -> !other.getId().equals(currentId))
+                .ifPresent(other -> {
+                    throw new BusinessException("Biển số " + plate + " đã được đăng ký cho căn hộ "
+                            + other.getApartmentNumber());
+                });
+        Apartment apartment = findOccupiedApartment(request.getApartmentNumber());
+
+        vehicle.setLicensePlate(plate);
+        vehicle.setType(request.getType());
+        vehicle.setApartmentNumber(apartment.getApartmentNumber());
+        vehicle.setNote(blankToNull(request.getNote()) == null ? null : request.getNote().trim());
+    }
+
+    /** Lấy đúng mã căn theo bảng căn hộ (gửi "a0001" thì lưu "A0001"); căn trống không đăng ký xe. */
+    private Apartment findOccupiedApartment(String apartmentNumber) {
+        String number = apartmentNumber.trim().toUpperCase(Locale.ROOT);
+        Apartment apartment = apartmentRepository.findByApartmentNumber(number);
+        if (apartment == null) {
+            throw new ResourceNotFoundException("Không tìm thấy căn hộ " + number);
+        }
+        if (apartment.getStatus() == ApartmentStatus.VACANT) {
+            throw new BusinessException("Căn hộ " + apartment.getApartmentNumber()
+                    + " đang trống, không đăng ký phương tiện được");
+        }
+        return apartment;
+    }
+
+    /** Viết hoa, bỏ mọi khoảng trắng: "30a 123.45" → "30A123.45", " 30a-123.45 " → "30A-123.45". */
+    static String normalizePlate(String plate) {
+        return plate == null ? "" : plate.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
+}
