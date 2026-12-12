@@ -65,11 +65,13 @@ public class ContributionService {
                     + fee.getEndDate().format(DATE_LABEL) + ", ngày góp không được sau ngày này");
         }
 
-        String apartmentNumber = request.getApartmentNumber().trim();
-        Apartment apartment = apartmentRepository.findByApartmentNumber(apartmentNumber);
+        String typed = request.getApartmentNumber().trim();
+        Apartment apartment = apartmentRepository.findByApartmentNumber(typed);
         if (apartment == null) {
-            throw new ResourceNotFoundException("Không tìm thấy căn hộ " + apartmentNumber);
+            throw new ResourceNotFoundException("Không tìm thấy căn hộ " + typed);
         }
+        // MySQL so khớp không phân biệt hoa thường: "a0002" vẫn tìm ra A0002, nên lưu mã đúng như trong bảng căn hộ
+        String apartmentNumber = apartment.getApartmentNumber();
         if (apartment.getStatus() == ApartmentStatus.VACANT) {
             throw new BusinessException("Căn hộ " + apartmentNumber + " đang trống, không có hộ để ghi nhận đóng góp");
         }

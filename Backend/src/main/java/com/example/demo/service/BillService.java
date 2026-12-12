@@ -322,7 +322,8 @@ public class BillService {
     /**
      * Kiểm tra trước khi sửa hóa đơn ở màn hóa đơn cũ.
      * Hóa đơn đã nộp không được sửa vì số tiền phải khớp với phiếu thu;
-     * hóa đơn sinh từ khoản thu không được đổi căn hộ hoặc loại hóa đơn.
+     * hóa đơn sinh từ khoản thu không được đổi căn hộ, loại hóa đơn hoặc số tiền
+     * (số tiền tính từ đơn giá của khoản thu, sửa tay thì thống kê và hộ chưa nộp bị lệch).
      */
     public void checkEditable(Bill current, BillDTO changes) {
         if (current.isPaid()) {
@@ -335,6 +336,17 @@ public class BillService {
                     || current.getBillType() != changes.getBillType())) {
             throw new BusinessException("Hóa đơn tạo từ khoản thu không được đổi căn hộ hoặc loại hóa đơn");
         }
+        if (current.getFeeId() != null && !sameAmount(current.getAmount(), changes.getAmount())) {
+            throw new BusinessException("Hóa đơn tạo từ khoản thu không được sửa số tiền (đang là "
+                    + FeeRules.money(Math.round(current.getAmount())) + " đ). Số tiền được tính theo đơn giá của khoản thu");
+        }
+    }
+
+    private static boolean sameAmount(Double current, Double changed) {
+        if (current == null || changed == null) {
+            return current == changed;
+        }
+        return Math.round(current) == Math.round(changed);
     }
 
     @Transactional
@@ -346,10 +358,13 @@ public class BillService {
     public void deleteBill(Long id) {
         Bill bill = billRepository.findById(id).orElse(null);
         if (bill != null) {
+            // Hóa đơn khoản thu là khoản nợ của hộ: xóa đi thì hộ chưa nộp biến mất khỏi danh sách và thống kê bị lệch
+            if (bill.getFeeId() != null) {
+                throw new BusinessException("Hóa đơn tạo từ khoản thu không xóa được ở màn Hóa đơn, "
+                        + "để danh sách hộ chưa nộp và thống kê không bị lệch");
+            }
             if (bill.isPaid()) {
-                throw new BusinessException(bill.getFeeId() != null
-                        ? "Hóa đơn đã nộp, không thể xóa. Nếu ghi nhận nhầm, hãy hủy phiếu thu ở màn Thu phí trước"
-                        : "Hóa đơn đã nộp, không thể xóa");
+                throw new BusinessException("Hóa đơn đã nộp, không thể xóa");
             }
             Apartment apartment = apartmentRepository.findByApartmentNumber(bill.getApartmentNumber());
             if (apartment != null) {

@@ -10,6 +10,13 @@ public final class FeeRules {
     public static final long SERVICE_FEE_MAX = 16_500L;
     public static final long MANAGEMENT_FEE_MIN = 7_000L;
 
+    /**
+     * Trần đơn giá khoản thu, chặn nhập nhầm thừa số 0: 1.000.000 đ/m² cho khoản tính theo m²,
+     * 100.000.000 đ/hộ cho khoản cố định.
+     */
+    public static final long UNIT_PRICE_PER_M2_MAX = 1_000_000L;
+    public static final long UNIT_PRICE_FIXED_MAX = 100_000_000L;
+
     /** Đơn giá mặc định khi khởi tạo hai khoản thu hệ thống lần đầu. */
     public static final long DEFAULT_SERVICE_FEE = 10_000L;
     public static final long DEFAULT_MANAGEMENT_FEE = 7_000L;

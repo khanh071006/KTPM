@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -64,6 +65,47 @@ class FeeServiceTest {
         assertThat(saved.getUnitPrice()).isEqualTo(50_000L);
         assertThat(saved.getDueDayOfMonth()).isEqualTo(15);
         assertThat(saved.isActive()).isTrue();
+    }
+
+    @Test
+    void unitPriceHasCapByCalculationMethod() {
+        request.setUnitPrice(1_000_000_000_000_000L);
+        assertThatThrownBy(() -> feeService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Đơn giá cố định tối đa 100.000.000 đ/hộ, hãy kiểm tra lại số đã nhập");
+
+        request.setCalculationMethod(CalculationMethod.PER_M2);
+        request.setUnitPrice(1_000_001L);
+        assertThatThrownBy(() -> feeService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Đơn giá theo m² tối đa 1.000.000 đ/m², hãy kiểm tra lại số đã nhập");
+        verify(feeRepository, never()).save(any());
+    }
+
+    @Test
+    void unitPriceAtCapIsAccepted() {
+        when(feeRepository.existsByNameIgnoreCase("Phí vệ sinh")).thenReturn(false);
+        when(feeRepository.save(any(Fee.class))).thenAnswer(inv -> inv.getArgument(0));
+        request.setUnitPrice(100_000_000L);
+
+        assertThat(feeService.create(request).getUnitPrice()).isEqualTo(100_000_000L);
+    }
+
+    @Test
+    void oldFeeAboveCapCanStillBeStopped() {
+        Fee old = new Fee();
+        old.setId(9L);
+        old.setName("Phí vệ sinh");
+        old.setFeeType(FeeType.MANDATORY);
+        old.setCalculationMethod(CalculationMethod.FIXED);
+        old.setUnitPrice(1_000_000_000_000_000L);
+        old.setCycle(FeeCycle.MONTHLY);
+        old.setDueDayOfMonth(15);
+        old.setActive(true);
+        request.setUnitPrice(1_000_000_000_000_000L);
+        request.setActive(false);
+
+        assertThatCode(() -> feeService.validate(request, old)).doesNotThrowAnyException();
     }
 
     @Test
