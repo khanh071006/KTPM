@@ -38,6 +38,11 @@ public class UserService {
 
 
 
+    /**
+     * Tự đăng ký ở trang công khai: căn hộ do người dùng tự khai nên tài khoản chưa được kích hoạt,
+     * Ban quản trị kiểm tra rồi kích hoạt ở màn Quản lý người dùng. Nếu kích hoạt ngay thì ai cũng khai
+     * được căn của người khác và xem được CCCD, SĐT của cư dân căn đó.
+     */
     public void addUser(UserDTO request) {
         Resident resident = new Resident();
         resident.setFullName(request.getFullName());
@@ -51,6 +56,7 @@ public class UserService {
         user.setResidentId(resident.getId()); // Lấy ID sau khi lưu
         user.setName(request.getName());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setActivation(false);
         userRepository.save(user);
     }
 
