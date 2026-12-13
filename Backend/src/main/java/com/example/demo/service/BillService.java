@@ -32,8 +32,7 @@ public class BillService {
     private NotificationService notificationService;
     @Autowired
     private ResidentRepository residentRepository;
-    // @Autowired
-    // private SepayQrService sepayQrService;
+
     @Autowired
     private ApartmentFeeUnitService apartmentFeeUnitService;
 
@@ -216,56 +215,7 @@ public class BillService {
         }
     }
 
-    // public void saveParkingBill(ParkingRental rental) {
-    //     Bill bill = new Bill();
-    //     bill.setApartmentNumber(rental.getApartment().getApartmentNumber());
-    //     bill.setBillType(BillType.SERVICE_COST);
-    //     bill.setDueDate(rental.getEndDate());
-    //     bill.setDescription("Phí thuê bãi đỗ xe từ " + rental.getStartDate() + " đến " + rental.getEndDate());
-    //     bill.setStatus(BillStatus.UNPAID);
-
-    //     // Tính số ngày thuê
-    //     long days = ChronoUnit.DAYS.between(rental.getStartDate(), rental.getEndDate());
-
-    //     // Tính phí
-    //     ApartmentFeeUnit apartmentFeeUnit = apartmentFeeUnitService.getFeeUnit();
-    //     long dailyRate = switch (rental.getParkingLot().getType()) {
-    //         case CAR -> apartmentFeeUnit.getCarParkingFeeByHour();
-    //         case MOTORBIKE -> apartmentFeeUnit.getMotorbikeParkingFeeByHour();
-    //         default -> throw new IllegalArgumentException("Loại phương tiện không hợp lệ");
-    //     };
-
-    //     double fee = dailyRate * days;
-    //     bill.setAmount(fee);
-
-    //     // Lưu tạm trước để lấy ID
-    //     billRepository.save(bill);
-
-    //     // Gán mã tham chiếu và tạo mã QR
-    //     bill.setPaymentReferenceCode(sepayQrService.generateReferenceCode(bill));
-    //     try {
-    //         String qrCodeUrl = sepayQrService.generateQrCodeUrl(bill, false);
-    //         bill.setQrCodeUrl(qrCodeUrl);
-    //         billRepository.save(bill);
-    //     } catch (Exception e) {
-    //         bill.setPaymentError("Lỗi tạo mã QR: " + e.getMessage());
-    //         billRepository.save(bill);
-    //     }
-
-    //     sendBillNotification(bill);
-
-    //     // Gán bill vào căn hộ
-    //     Apartment apartment = apartmentRepository.findByApartmentNumber(rental.getApartment().getApartmentNumber());
-    //     if (apartment != null) {
-    //         Set<Long> billIds = apartment.getBillIds();
-    //         if (billIds == null) {
-    //             billIds = new HashSet<>();
-    //         }
-    //         billIds.add(bill.getId());
-    //         apartment.setBillIds(billIds);
-    //         apartmentRepository.save(apartment);
-    //     }
-    // }
+    
 
     public void saveApartmentBill(Apartment apartment, String message, Long fee) {
         Bill bill = new Bill();
