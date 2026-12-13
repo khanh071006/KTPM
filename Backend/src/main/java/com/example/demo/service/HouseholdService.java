@@ -2,6 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.dto.household.ChangeHeadRequest;
 import com.example.demo.dto.household.HouseholdResponse;
+import com.example.demo.dto.household.HouseholdSummary;
 import com.example.demo.entity.Apartment;
 import com.example.demo.entity.Resident;
 import com.example.demo.exception.BusinessException;
@@ -13,9 +14,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
@@ -29,6 +34,10 @@ public class HouseholdService {
 
     static final String HEAD = "Chủ hộ";
 
+    /** Chủ hộ đứng đầu, sau đó theo mã cư dân: dùng chung cho danh sách thành viên và tóm tắt hộ. */
+    private static final Comparator<Resident> HEAD_FIRST =
+            Comparator.comparing((Resident r) -> !isHead(r)).thenComparing(Resident::getId);
+
     private final ResidentRepository residentRepository;
     private final ApartmentRepository apartmentRepository;
 
@@ -37,6 +46,34 @@ public class HouseholdService {
         Apartment apartment = findApartment(apartmentNumber);
         return toResponse(apartment.getApartmentNumber(),
                 residentRepository.findByApartmentNumber(apartment.getApartmentNumber()), null);
+    }
+
+    /**
+     * Chủ hộ và số nhân khẩu của nhiều căn hộ, lấy bằng một truy vấn (dùng cho danh sách căn hộ).
+     * Thành viên và cách xác định chủ hộ giống {@link #members(String)}, nên số liệu khớp với màn đổi chủ hộ.
+     * Căn không có cư dân nào thì không có trong kết quả; tra mã căn không phân biệt hoa thường.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, HouseholdSummary> summaries(Collection<String> apartmentNumbers) {
+        Map<String, HouseholdSummary> result = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        if (apartmentNumbers == null || apartmentNumbers.isEmpty()) {
+            return result;
+        }
+        Map<String, Map<Long, Resident>> byApartment = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (Object[] row : residentRepository.findMembersOfApartments(apartmentNumbers)) {
+            Resident resident = (Resident) row[1];
+            byApartment.computeIfAbsent((String) row[0], key -> new LinkedHashMap<>()).put(resident.getId(), resident);
+        }
+        byApartment.forEach((number, residents) -> {
+            List<Resident> sorted = residents.values().stream().sorted(HEAD_FIRST).toList();
+            Resident head = sorted.stream().filter(HouseholdService::isHead).findFirst().orElse(null);
+            result.put(number, new HouseholdSummary(
+                    head == null ? null : head.getId(),
+                    head == null ? null : head.getFullName(),
+                    sorted.size(),
+                    sorted.stream().map(Resident::getFullName).toList()));
+        });
+        return result;
     }
 
     /**
@@ -127,7 +164,7 @@ public class HouseholdService {
 
     private static HouseholdResponse toResponse(String apartmentNumber, List<Resident> residents, String message) {
         List<HouseholdResponse.Member> members = residents.stream()
-                .sorted(Comparator.comparing((Resident r) -> !isHead(r)).thenComparing(Resident::getId))
+                .sorted(HEAD_FIRST)
                 .map(r -> new HouseholdResponse.Member(r.getId(), r.getFullName(), r.getRelationshipToHead(),
                         isHead(r), r.getDateOfBirth(), r.getStatus()))
                 .toList();

@@ -1,11 +1,11 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.household.HouseholdSummary;
 import com.example.demo.entity.Apartment;
-import com.example.demo.entity.Resident;
 import com.example.demo.enums.ApartmentStatus;
 import com.example.demo.enums.ApartmentType;
 import com.example.demo.service.ApartmentService;
-import com.example.demo.service.ResidentService;
+import com.example.demo.service.HouseholdService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,14 +25,11 @@ public class ApartmentAPIController {
     @Autowired
     private ApartmentService apartmentService;
     @Autowired
-    private ResidentService residentService;
+    private HouseholdService householdService;
 
     @GetMapping("/list")
     public List<Map<String, Object>> getAllApartments() {
-        List<Apartment> apartments = apartmentService.getAllApartments();
-        return apartments.stream()
-                .map(this::convertToDto)
-                .collect(Collectors.toList());
+        return toDtos(apartmentService.getAllApartments());
     }
 
     @GetMapping("/filter")
@@ -49,10 +46,16 @@ public class ApartmentAPIController {
         Map<String, Object> filterParams = buildFilterParams(
                 apartmentNumber, roomNumber, floor, minArea, maxArea, status, type, filterLogic);
 
-        List<Apartment> apartments = apartmentService.filterApartments(filterParams);
+        return toDtos(apartmentService.filterApartments(filterParams));
+    }
 
+    /** Kèm chủ hộ và số nhân khẩu của từng căn, tính một lần cho cả danh sách (không truy vấn theo từng cư dân). */
+    private List<Map<String, Object>> toDtos(List<Apartment> apartments) {
+        Map<String, HouseholdSummary> households = householdService.summaries(
+                apartments.stream().map(Apartment::getApartmentNumber).toList());
         return apartments.stream()
-                .map(this::convertToDto)
+                .map(apartment -> convertToDto(apartment,
+                        households.getOrDefault(apartment.getApartmentNumber(), HouseholdSummary.EMPTY)))
                 .collect(Collectors.toList());
     }
 
@@ -127,7 +130,7 @@ public class ApartmentAPIController {
 
 
 
-    private Map<String, Object> convertToDto(Apartment apartment) {
+    private Map<String, Object> convertToDto(Apartment apartment, HouseholdSummary household) {
         Map<String, Object> dto = new HashMap<>();
         dto.put("id", apartment.getId());
         dto.put("apartmentNumber", apartment.getApartmentNumber());
@@ -136,17 +139,10 @@ public class ApartmentAPIController {
         dto.put("area", apartment.getArea());
         dto.put("status", apartment.getStatus().name());
         dto.put("type", apartment.getType().name());
-        List<String> residentName = new ArrayList<>();
-        if (apartment.getResidentIds() != null && !apartment.getResidentIds().isEmpty()) {
-            for (Long id : apartment.getResidentIds()) {
-                Resident resident = residentService.findById(id);
-                if (resident != null) {
-                    residentName.add(resident.getFullName());
-                }
-            }
-        }
-        String residentNameStr = String.join(", ", residentName);
-        dto.put("residentName", residentNameStr);
+        dto.put("headId", household.headId());
+        dto.put("headName", household.headName());
+        dto.put("memberCount", household.memberCount());
+        dto.put("residentName", String.join(", ", household.memberNames()));
 
         return dto;
     }
