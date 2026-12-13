@@ -53,6 +53,7 @@ import UserModal from './UserModal';
 import UserFilterModal from './FilterModal';
 import NotificationModal from './NotifModal';
 import columnsIcon from './IconButton';
+import { matchesSearch } from 'variables/search';
 
 const columnHelper = createColumnHelper();
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -519,7 +520,14 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       apartmentNumbers: '',
   });
   const [selectedRows, setSelectedRows] = React.useState([]);
-  const [isAllSelected, setIsAllSelected] = React.useState(false);
+  const [isFiltered, setIsFiltered] = React.useState(false);
+  // Mã tài khoản của bộ lọc đang áp dụng (null = không lọc). Giữ qua các lần danh sách tự tải lại,
+  // chỉ xóa khi người dùng bấm Bỏ lọc.
+  const filterUserIdsRef = React.useRef(null);
+  const applyActiveFilter = (rows) => {
+      const ids = filterUserIdsRef.current;
+      return ids ? rows.filter((user) => ids.has(user.id)) : rows;
+  };
   const {
       isOpen: isActivateModalOpen,
       onOpen: onActivateModalOpen,
@@ -554,8 +562,9 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   React.useEffect(() => {
       setIsLoading(true);
       if (Array.isArray(tableData) && tableData.length > 0) {
-          setOriginalData(tableData);
-          setData(tableData);
+          const rows = applyActiveFilter(tableData);
+          setOriginalData(rows);
+          setData(rows);
           setIsLoading(false);
       } else {
           console.warn('tableData is not an array or is empty, showing loading state');
@@ -563,11 +572,42 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       }
   }, [tableData]);
 
-  const handleFilterSuccess = (newData) => {
-      setOriginalData(newData);
-      setData(newData);
+  // API lọc trả về cư dân (id là mã cư dân, userId là mã tài khoản), còn bảng này là danh sách tài khoản
+  // (id là mã tài khoản). Chỉ dùng kết quả lọc để chọn dòng, dữ liệu hiển thị vẫn lấy từ danh sách tài khoản,
+  // để các nút Sửa, Xóa, Kích hoạt luôn tác động đúng tài khoản.
+  const handleFilterSuccess = (residents) => {
+      const userIds = new Set(
+          (Array.isArray(residents) ? residents : [])
+              .map((resident) => resident.userId)
+              .filter((id) => id !== null && id !== undefined),
+      );
+      filterUserIdsRef.current = userIds;
+      const rows = (Array.isArray(tableData) ? tableData : []).filter((user) => userIds.has(user.id));
+      if (residents?.length > 0 && rows.length === 0) {
+          toast({
+              title: 'Chưa có tài khoản phù hợp',
+              description: 'Có cư dân khớp bộ lọc nhưng chưa có tài khoản đăng nhập.',
+              status: 'info',
+              duration: 5000,
+              isClosable: true,
+          });
+      }
+      setOriginalData(rows);
+      setData(rows);
+      setSelectedRows([]);
       setCurrentPage(1);
+      setIsFiltered(true);
       setIsLoading(false);
+  };
+
+  const handleClearFilter = () => {
+      filterUserIdsRef.current = null;
+      const rows = Array.isArray(tableData) ? tableData : [];
+      setOriginalData(rows);
+      setData(rows);
+      setSelectedRows([]);
+      setCurrentPage(1);
+      setIsFiltered(false);
   };
 
   const submitUserData = async (
@@ -773,8 +813,9 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   React.useEffect(() => {
       setIsLoading(true);
       if (Array.isArray(tableData)) {
-          setOriginalData(tableData);
-          setData(tableData);
+          const rows = applyActiveFilter(tableData);
+          setOriginalData(rows);
+          setData(rows);
           setIsLoading(false);
       } else {
           console.warn('tableData is not an array, skipping update');
@@ -785,14 +826,18 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   const toggleStatusHandler = (id, accessor) =>
       toggleStatus(id, accessor, setOriginalData, setData, tableData, toast);
 
+  // Tính từ các ô đang chọn thực tế, nên Lọc, Bỏ lọc, tải lại hay thao tác hàng loạt đều không làm nút lệch trạng thái.
+  const isAllSelected = React.useMemo(() => {
+      const selectable = data.filter((row) => row.name !== 'admin').map((row) => row.id);
+      return selectable.length > 0 && selectable.every((id) => selectedRows.includes(id));
+  }, [data, selectedRows]);
+
   const handleToggleSelectAll = () => {
       if (isAllSelected) {
           setSelectedRows([]);
-          setIsAllSelected(false);
       } else {
           const validRows = data.filter(row => row.name !== 'admin').map(row => row.id);
           setSelectedRows(validRows);
-          setIsAllSelected(true);
           if (data.some(row => row.name === 'admin')) {
               toast({
                   title: 'Không thể chọn tài khoản',
@@ -890,11 +935,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       if (searchTerm.trim() === '') {
           return originalData;
       }
-      return originalData.filter((item) =>
-          Object.values(item).some((value) =>
-              String(value).toLowerCase().includes(searchTerm.toLowerCase()),
-          ),
-      );
+      return originalData.filter((item) => matchesSearch(item, searchTerm));
   }, [searchTerm, originalData]);
 
   const table = useReactTable({
@@ -997,10 +1038,38 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
                   >
                       Xóa
                   </Button>
+                  <Button
+                      leftIcon={<FiFilter />}
+                      variant="darkBrand"
+                      color="white"
+                      fontSize="sm"
+                      fontWeight="500"
+                      borderRadius="10px"
+                      px="15px"
+                      py="5px"
+                      onClick={onFilterOpen}
+                  >
+                      Lọc
+                  </Button>
+                  {isFiltered && (
+                      <Button
+                          leftIcon={<FiXSquare />}
+                          variant="outline"
+                          colorScheme="brand"
+                          fontSize="sm"
+                          fontWeight="500"
+                          borderRadius="10px"
+                          px="15px"
+                          py="5px"
+                          onClick={handleClearFilter}
+                      >
+                          Bỏ lọc ({originalData.length} tài khoản)
+                      </Button>
+                  )}
               </Flex>
               <Box w={{ base: '100%', md: '300px' }}>
                   <Input
-                      placeholder="Tìm theo tên đăng nhập…"
+                      placeholder="Tìm theo họ tên, CCCD, tên đăng nhập…"
                       onChange={(e) => debouncedSetSearch(e.target.value)}
                       size="sm"
                       bg="whiteAlpha.800"

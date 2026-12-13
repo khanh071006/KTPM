@@ -47,6 +47,7 @@ public class ResidentController {
     public List<Resident> filterResidents(
             @RequestParam(value = "fullName", required = false) String fullName,
             @RequestParam(value = "username", required = false) String username,
+            @RequestParam(value = "citizenId", required = false) String citizenId,
             @RequestParam(value = "apartment", required = false) List<String> apartments,
             @RequestParam(value = "floor", required = false) Integer floor,
             @RequestParam(value = "floors", required = false) List<Integer> floors,
@@ -56,7 +57,7 @@ public class ResidentController {
             @RequestParam(value = "filterLogic", defaultValue = "AND") String filterLogic) {
 
         Map<String, Object> filterParams = buildFilterParams(
-                fullName, username, apartments, floor, floors, status, residentStatus, role, filterLogic);
+                fullName, username, citizenId, apartments, floor, floors, status, residentStatus, role, filterLogic);
         
         return residentService.filterResidents(filterParams);
     }
@@ -65,6 +66,7 @@ public class ResidentController {
     public List<Map<String, Object>> adminFilterResidents(
             @RequestParam(value = "fullName", required = false) String fullName,
             @RequestParam(value = "username", required = false) String username,
+            @RequestParam(value = "citizenId", required = false) String citizenId,
             @RequestParam(value = "apartment", required = false) List<String> apartments,
             @RequestParam(value = "floor", required = false) Integer floor,
             @RequestParam(value = "floors", required = false) List<Integer> floors,
@@ -74,7 +76,7 @@ public class ResidentController {
             @RequestParam(value = "filterLogic", defaultValue = "AND") String filterLogic) {
 
         Map<String, Object> filterParams = buildFilterParams(
-                fullName, username, apartments, floor, floors, status, residentStatus, role, filterLogic);
+                fullName, username, citizenId, apartments, floor, floors, status, residentStatus, role, filterLogic);
         
         List<Resident> residents = residentService.filterResidents(filterParams);
         List<User> allUsers = userService.allUsers();
@@ -121,7 +123,7 @@ public class ResidentController {
     }
 
     private Map<String, Object> buildFilterParams(
-            String fullName, String username, List<String> apartments,
+            String fullName, String username, String citizenId, List<String> apartments,
             Integer floor, List<Integer> floors, Boolean status,
             String residentStatus, String role, String filterLogic) {
         Map<String, Object> filterParams = new HashMap<>();
@@ -130,6 +132,11 @@ public class ResidentController {
         }
         if (username != null && !username.isEmpty()) {
             filterParams.put("username", username);
+        }
+        // CCCD chỉ gồm chữ số: bỏ khoảng trắng người dùng gõ kèm, cho phép tìm theo một phần
+        String citizenIdDigits = citizenId == null ? "" : citizenId.replaceAll("\\s+", "");
+        if (!citizenIdDigits.isEmpty()) {
+            filterParams.put("citizenId", citizenIdDigits);
         }
         if (apartments != null && !apartments.isEmpty()) {
             filterParams.put("apartments", apartments);

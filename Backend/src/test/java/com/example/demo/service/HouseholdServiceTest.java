@@ -2,6 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.dto.household.ChangeHeadRequest;
 import com.example.demo.dto.household.HouseholdResponse;
+import com.example.demo.dto.household.HouseholdSummary;
 import com.example.demo.entity.Apartment;
 import com.example.demo.entity.Resident;
 import com.example.demo.exception.BusinessException;
@@ -18,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -171,5 +173,78 @@ class HouseholdServiceTest {
         assertThat(binh.isHouseholdHead()).isFalse();
         assertThat(binh.getRelationshipToHead()).isEqualTo("Vợ");
         verify(residentRepository, never()).saveAll(any());
+    }
+
+    // ===================== Tóm tắt hộ cho danh sách căn hộ (#11) =====================
+
+    private static Object[] row(String apartmentNumber, Resident resident) {
+        return new Object[]{apartmentNumber, resident};
+    }
+
+    @Test
+    void summariesGiveHeadFirstAndMemberCountPerApartment() {
+        Resident dung = resident(4L, "Lê Văn Dũng", false, "Chủ hộ", "A0002");
+        when(residentRepository.findMembersOfApartments(List.of("A0001", "A0002", "A0003")))
+                .thenReturn(List.of(row("A0001", cuc), row("A0001", binh), row("A0001", an), row("A0002", dung)));
+
+        Map<String, HouseholdSummary> result = service.summaries(List.of("A0001", "A0002", "A0003"));
+
+        assertThat(result.get("A0001")).isEqualTo(new HouseholdSummary(1L, "Nguyễn Văn An", 3,
+                List.of("Nguyễn Văn An", "Trần Thị Bình", "Nguyễn Thị Cúc")));
+        // Quan hệ ghi "Chủ hộ" cũng là chủ hộ, giống màn đổi chủ hộ
+        assertThat(result.get("A0002").headName()).isEqualTo("Lê Văn Dũng");
+        assertThat(result.get("A0002").memberCount()).isEqualTo(1);
+        // Căn không có ai: không có trong kết quả, controller dùng HouseholdSummary.EMPTY
+        assertThat(result).doesNotContainKey("A0003");
+        verify(residentRepository, times(1)).findMembersOfApartments(any());
+        verify(residentRepository, never()).findByApartmentNumber(any());
+    }
+
+    @Test
+    void summaryOfHouseholdWithoutHeadCountsMembersButHasNoHead() {
+        when(residentRepository.findMembersOfApartments(List.of("A0001")))
+                .thenReturn(List.of(row("A0001", binh), row("A0001", cuc)));
+
+        HouseholdSummary summary = service.summaries(List.of("A0001")).get("A0001");
+
+        assertThat(summary.headId()).isNull();
+        assertThat(summary.headName()).isNull();
+        assertThat(summary.memberCount()).isEqualTo(2);
+    }
+
+    @Test
+    void summaryMatchesHouseholdMembersEvenWithTwoHeadsAndDuplicateRows() {
+        Resident giang = resident(5L, "Phạm Thị Giang", true, "Chủ hộ", "A0001");
+        when(residentRepository.findMembersOfApartments(List.of("A0001")))
+                .thenReturn(List.of(row("A0001", giang), row("A0001", an), row("A0001", an), row("A0001", binh)));
+        when(residentRepository.findByApartmentNumber("A0001")).thenReturn(List.of(giang, an, binh));
+
+        HouseholdSummary summary = service.summaries(List.of("A0001")).get("A0001");
+        HouseholdResponse household = service.members("A0001");
+
+        // Dữ liệu lỗi có 2 chủ hộ: chọn cùng một người như GET /api/admin/households/{căn}
+        assertThat(summary.headId()).isEqualTo(household.headId()).isEqualTo(1L);
+        assertThat(summary.memberCount()).isEqualTo(household.members().size()).isEqualTo(3);
+    }
+
+    @Test
+    void residentInTwoApartmentsIsCountedInBoth() {
+        Resident hai = resident(6L, "Đỗ Văn Hải", false, "Con", "A0001", "A0002");
+        when(residentRepository.findMembersOfApartments(List.of("A0001", "A0002")))
+                .thenReturn(List.of(row("A0001", an), row("A0001", hai), row("a0002", hai)));
+
+        Map<String, HouseholdSummary> result = service.summaries(List.of("A0001", "A0002"));
+
+        assertThat(result.get("A0001").memberCount()).isEqualTo(2);
+        // MySQL so mã căn không phân biệt hoa thường, nên tra cũng không phân biệt
+        assertThat(result.get("A0002").memberCount()).isEqualTo(1);
+        assertThat(result.get("A0002").headName()).isNull();
+    }
+
+    @Test
+    void summariesOfNoApartmentSkipQuery() {
+        assertThat(service.summaries(List.of())).isEmpty();
+        assertThat(service.summaries(null)).isEmpty();
+        verify(residentRepository, never()).findMembersOfApartments(any());
     }
 }
