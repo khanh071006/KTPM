@@ -15,12 +15,12 @@ export default function AdminNavbar(props) {
 		};
 	});
 
-	const { secondary, message, brandText, solidBackground } = props;
+	const { secondary, message, brandText, solidBackground, inPage } = props;
 
 	// Here are all the props that may change depending on navbar's type or state.(secondary, variant, scrolled)
 	let mainText = useColorModeValue('navy.700', 'white');
 	let secondaryText = useColorModeValue('gray.700', 'white');
-	let navbarPosition = 'fixed';
+	const navbarPosition = inPage ? 'static' : 'fixed';
 	let navbarFilter = 'none';
 	let navbarBackdrop = solidBackground ? 'none' : 'blur(20px)';
 	let navbarShadow = 'none';
@@ -42,6 +42,7 @@ export default function AdminNavbar(props) {
 
 	return (
 		<Box
+			as={inPage ? 'header' : undefined}
 			position={navbarPosition}
 			boxShadow={navbarShadow}
 			bg={navbarBg}
@@ -75,7 +76,7 @@ export default function AdminNavbar(props) {
 			}}
 			pt='8px'
 			top={{ base: '12px', md: '16px', lg: '20px', xl: '20px' }}
-			w={{
+			w={inPage ? 'full' : {
 				base: 'calc(100vw - 6%)',
 				md: 'calc(100vw - 8%)',
 				lg: 'calc(100vw - 6%)',
@@ -84,10 +85,7 @@ export default function AdminNavbar(props) {
 			}}>
 			<Flex
 				w='100%'
-				flexDirection={{
-					sm: 'column',
-					md: 'row'
-				}}
+				flexDirection={inPage ? { base: 'column', md: 'row' } : { sm: 'column', md: 'row' }}
 				alignItems={{ xl: 'center' }}
 				mb={gap}>
 				<Box mb={{ sm: '8px', md: '0px' }}>
@@ -124,7 +122,7 @@ export default function AdminNavbar(props) {
 						{brandText}
 					</Link>
 				</Box>
-				<Box ms='auto' w={{ sm: '100%', md: 'unset' }}>
+				<Box ms='auto' w={inPage ? { base: '100%', md: 'unset' } : { sm: '100%', md: 'unset' }}>
 					<AdminNavbarLinks
 						onOpen={props.onOpen}
 						logoText={props.logoText}
@@ -145,5 +143,6 @@ AdminNavbar.propTypes = {
 	secondary: PropTypes.bool,
 	fixed: PropTypes.bool,
 	solidBackground: PropTypes.bool,
+	inPage: PropTypes.bool,
 	onOpen: PropTypes.func
 };
