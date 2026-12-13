@@ -75,7 +75,7 @@ function UtilityGrid({ rows, drafts, errors, disabled, onChange }) {
                         }} />
                       <FormErrorMessage whiteSpace="normal" maxW="245px">{errors[key]}</FormErrorMessage>
                       {cell && (
-                        <Badge mt={1} colorScheme={paid ? 'green' : 'orange'} textTransform="none">
+                        <Badge display="block" w="fit-content" mt={1} colorScheme={paid ? 'green' : 'orange'} textTransform="none">
                           {paid ? 'Đã nộp' : 'Chưa nộp'}
                         </Badge>
                       )}

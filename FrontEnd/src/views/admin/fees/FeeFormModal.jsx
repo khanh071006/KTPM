@@ -34,6 +34,15 @@ const initialValues = {
   description: '',
 };
 
+// Khoản thu hệ thống tính tiền ở màn riêng: backend chỉ cho sửa tên, mô tả, hạn nộp, ngày áp dụng,
+// còn loại, cách tính, kỳ thu giữ nguyên và đơn giá phải để trống.
+const ownScreenFeeNotes = {
+  PARKING: 'Số tiền tính theo số xe của từng căn ở màn Quản lý phương tiện.',
+  ELECTRICITY: 'Số tiền nhập theo từng căn ở màn Thu hộ điện, nước, internet.',
+  WATER: 'Số tiền nhập theo từng căn ở màn Thu hộ điện, nước, internet.',
+  INTERNET: 'Số tiền nhập theo từng căn ở màn Thu hộ điện, nước, internet.',
+};
+
 const validationMessages = {
   name: 'Tên khoản thu không được để trống.',
   feeType: 'Vui lòng chọn loại khoản thu.',
@@ -56,7 +65,8 @@ export default function FeeFormModal({ fee, onClose, onSaved }) {
   const [isSubmitting, setSubmitting] = useState(false);
   const mandatory = values.feeType === 'MANDATORY';
   const monthly = values.cycle === 'MONTHLY';
-  const requiresPrice = values.calculationMethod && values.calculationMethod !== 'FREE_AMOUNT';
+  const ownScreenNote = ownScreenFeeNotes[fee?.systemFee];
+  const requiresPrice = !ownScreenNote && values.calculationMethod && values.calculationMethod !== 'FREE_AMOUNT';
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -144,6 +154,12 @@ export default function FeeFormModal({ fee, onClose, onSaved }) {
                 {error}
               </Alert>
             )}
+            {ownScreenNote && (
+              <Alert status="info">
+                <AlertIcon />
+                {ownScreenNote} Ở đây chỉ sửa được tên, mô tả, hạn nộp và ngày áp dụng.
+              </Alert>
+            )}
             <FormControl isRequired isInvalid={Boolean(fieldErrors.name)}>
               <FormLabel>Tên khoản thu</FormLabel>
               <Input name="name" value={values.name} onChange={updateField} maxLength={255} />
@@ -152,7 +168,7 @@ export default function FeeFormModal({ fee, onClose, onSaved }) {
             <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>
               <FormControl isRequired isInvalid={Boolean(fieldErrors.feeType)}>
                 <FormLabel>Loại khoản thu</FormLabel>
-                <Select name="feeType" value={values.feeType} onChange={updateField} placeholder="Chọn loại">
+                <Select name="feeType" value={values.feeType} onChange={updateField} placeholder="Chọn loại" isDisabled={Boolean(ownScreenNote)}>
                   <option value="MANDATORY">Bắt buộc</option>
                   <option value="VOLUNTARY" disabled={Boolean(fee?.systemFee)}>Tự nguyện</option>
                 </Select>
@@ -160,7 +176,7 @@ export default function FeeFormModal({ fee, onClose, onSaved }) {
               </FormControl>
               <FormControl isRequired isInvalid={Boolean(fieldErrors.calculationMethod)}>
                 <FormLabel>Cách tính</FormLabel>
-                <Select name="calculationMethod" value={values.calculationMethod} onChange={updateField} placeholder="Chọn cách tính">
+                <Select name="calculationMethod" value={values.calculationMethod} onChange={updateField} placeholder="Chọn cách tính" isDisabled={Boolean(ownScreenNote)}>
                   <option value="PER_M2">Theo diện tích (m²)</option>
                   <option value="FIXED">Cố định mỗi hộ</option>
                   <option value="FREE_AMOUNT" disabled={mandatory}>Hộ tự nhập số tiền</option>
@@ -176,7 +192,7 @@ export default function FeeFormModal({ fee, onClose, onSaved }) {
               )}
               <FormControl isRequired isInvalid={Boolean(fieldErrors.cycle)}>
                 <FormLabel>Kỳ thu</FormLabel>
-                <Select name="cycle" value={values.cycle} onChange={updateField} placeholder="Chọn kỳ thu">
+                <Select name="cycle" value={values.cycle} onChange={updateField} placeholder="Chọn kỳ thu" isDisabled={Boolean(ownScreenNote)}>
                   <option value="MONTHLY">Hằng tháng</option>
                   <option value="ONE_TIME">Một lần</option>
                 </Select>

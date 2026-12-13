@@ -301,11 +301,9 @@ export default function FeeList() {
                   </Td>
                   <Td>
                     <HStack spacing={1} flexWrap="wrap">
-                      {fee.systemFee !== 'PARKING' && (
-                        <Button size="sm" variant="ghost" aria-label={`Sửa ${fee.name}`} onClick={() => openFeeForm(fee)}>
-                          Sửa
-                        </Button>
-                      )}
+                      <Button size="sm" variant="ghost" aria-label={`Sửa ${fee.name}`} onClick={() => openFeeForm(fee)}>
+                        Sửa
+                      </Button>
                       {fee.active && (
                         <Button
                           size="sm"
