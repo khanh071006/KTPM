@@ -521,7 +521,13 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   });
   const [selectedRows, setSelectedRows] = React.useState([]);
   const [isFiltered, setIsFiltered] = React.useState(false);
-  const [isAllSelected, setIsAllSelected] = React.useState(false);
+  // Mã tài khoản của bộ lọc đang áp dụng (null = không lọc). Giữ qua các lần danh sách tự tải lại,
+  // chỉ xóa khi người dùng bấm Bỏ lọc.
+  const filterUserIdsRef = React.useRef(null);
+  const applyActiveFilter = (rows) => {
+      const ids = filterUserIdsRef.current;
+      return ids ? rows.filter((user) => ids.has(user.id)) : rows;
+  };
   const {
       isOpen: isActivateModalOpen,
       onOpen: onActivateModalOpen,
@@ -556,9 +562,9 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   React.useEffect(() => {
       setIsLoading(true);
       if (Array.isArray(tableData) && tableData.length > 0) {
-          setOriginalData(tableData);
-          setData(tableData);
-          setIsFiltered(false);
+          const rows = applyActiveFilter(tableData);
+          setOriginalData(rows);
+          setData(rows);
           setIsLoading(false);
       } else {
           console.warn('tableData is not an array or is empty, showing loading state');
@@ -575,6 +581,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
               .map((resident) => resident.userId)
               .filter((id) => id !== null && id !== undefined),
       );
+      filterUserIdsRef.current = userIds;
       const rows = (Array.isArray(tableData) ? tableData : []).filter((user) => userIds.has(user.id));
       if (residents?.length > 0 && rows.length === 0) {
           toast({
@@ -594,6 +601,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   };
 
   const handleClearFilter = () => {
+      filterUserIdsRef.current = null;
       const rows = Array.isArray(tableData) ? tableData : [];
       setOriginalData(rows);
       setData(rows);
@@ -805,8 +813,9 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   React.useEffect(() => {
       setIsLoading(true);
       if (Array.isArray(tableData)) {
-          setOriginalData(tableData);
-          setData(tableData);
+          const rows = applyActiveFilter(tableData);
+          setOriginalData(rows);
+          setData(rows);
           setIsLoading(false);
       } else {
           console.warn('tableData is not an array, skipping update');
@@ -817,14 +826,18 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   const toggleStatusHandler = (id, accessor) =>
       toggleStatus(id, accessor, setOriginalData, setData, tableData, toast);
 
+  // Tính từ các ô đang chọn thực tế, nên Lọc, Bỏ lọc, tải lại hay thao tác hàng loạt đều không làm nút lệch trạng thái.
+  const isAllSelected = React.useMemo(() => {
+      const selectable = data.filter((row) => row.name !== 'admin').map((row) => row.id);
+      return selectable.length > 0 && selectable.every((id) => selectedRows.includes(id));
+  }, [data, selectedRows]);
+
   const handleToggleSelectAll = () => {
       if (isAllSelected) {
           setSelectedRows([]);
-          setIsAllSelected(false);
       } else {
           const validRows = data.filter(row => row.name !== 'admin').map(row => row.id);
           setSelectedRows(validRows);
-          setIsAllSelected(true);
           if (data.some(row => row.name === 'admin')) {
               toast({
                   title: 'Không thể chọn tài khoản',
