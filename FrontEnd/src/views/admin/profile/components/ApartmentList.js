@@ -7,7 +7,8 @@ import BillListModal from './BillListModal';
 import AppartmentModal from "./ApartmentDetailModal";
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 const ApartmentList = () => {
-  const [apartmentNumbers, setApartmentNumbers] = useState([]);
+  const [apartmentNumbers, setApartmentNumbers] = useState(null);
+  const [apartmentsError, setApartmentsError] = useState(false);
   const [residents, setResidents] = useState([]);
   const [isUserListOpen, setUserListOpen] = useState(false);
 
@@ -26,7 +27,7 @@ const ApartmentList = () => {
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        console.log('Đang fetch');
+
         const token = localStorage.getItem("token");
         const response = await fetch(`${API_BASE_URL}/api/user/home`, {
           method: "GET",
@@ -35,11 +36,12 @@ const ApartmentList = () => {
             "Content-Type": "application/json"
           }
         });
-        const rawData = await response.json();
-        console.log('rawData = ', rawData);
-        setApartmentNumbers(rawData.resident?.apartmentNumbers || []);
-      } catch (error) {
-        console.error("Error fetching user data:", error);
+        if (!response.ok) throw new Error('Không tải được căn hộ');
+        const { resident } = await response.json();
+        if (!resident) throw new Error('Thiếu dữ liệu hồ sơ');
+        setApartmentNumbers(resident.apartmentNumbers ?? []);
+      } catch {
+        setApartmentsError(true);
       }
     };
 
@@ -121,9 +123,12 @@ const ApartmentList = () => {
         Căn hộ của bạn
       </Text>
       <VStack align="start" spacing={3} width="full">
-        {apartmentNumbers.map((number, index) => (
+        {apartmentsError && <Text role="alert">Không tải được danh sách căn hộ.</Text>}
+        {!apartmentNumbers && !apartmentsError && <Text role="status">Đang tải căn hộ…</Text>}
+        {apartmentNumbers?.length === 0 && <Text>Hồ sơ này chưa có căn hộ được liên kết.</Text>}
+        {apartmentNumbers?.map((number) => (
           <Box
-            key={index}
+            key={number}
             display="flex"
             alignItems="center"
             justifyContent="space-between"

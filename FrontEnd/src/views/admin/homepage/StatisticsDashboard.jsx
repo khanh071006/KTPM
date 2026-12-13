@@ -1,3 +1,5 @@
+import { ArrowForwardIcon, DownloadIcon } from '@chakra-ui/icons';
+import { Link as RouterLink } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert, AlertIcon, Box, Button, FormControl, FormLabel, Heading, HStack, Input,
@@ -46,27 +48,52 @@ function Breakdown({ title, label, rows, labelFor }) {
     { name: 'Còn nợ', data: rows.map((row) => row.totalUnpaid) },
   ];
   const options = {
-    chart: { type: 'bar', toolbar: { show: false }, animations: { enabled: false } },
+    chart: {
+      type: 'bar',
+      parentHeightOffset: 0,
+      toolbar: { show: false },
+      animations: { enabled: false },
+    },
     theme: { mode: colorMode },
-    colors: colorMode === 'dark' ? ['#60a5fa', '#fbbf24'] : ['#2563eb', '#a95813'],
+    colors: colorMode === 'dark' ? ['#5eead4', '#93c5fd'] : ['#0f766e', '#2563a9'],
     dataLabels: { enabled: false },
     plotOptions: { bar: { columnWidth: '55%', borderRadius: 3 } },
     legend: { position: 'top', horizontalAlign: 'left' },
     xaxis: { categories: rows.map(labelFor), labels: { hideOverlappingLabels: true, trim: true } },
     yaxis: { min: 0, labels: { formatter: (value) => compact.format(value) } },
-    tooltip: { shared: true, intersect: false, y: { formatter: (value) => currency.format(value) } },
+    tooltip: {
+      shared: true,
+      intersect: false,
+      fixed: { enabled: true, position: 'topRight', offsetY: 28 },
+      y: { formatter: (value) => currency.format(value) },
+    },
   };
 
   return (
     <Stack spacing={4}>
       {rows.some((row) => row.totalCollected || row.totalUnpaid) && (
-        <Box overflowX="auto" aria-label={'Biểu đồ ' + title.toLowerCase()}>
+        <Box
+          overflowX="auto"
+          overflowY="hidden"
+          pb={3}
+          role="region"
+          tabIndex={0}
+          aria-label={'Biểu đồ ' + title.toLowerCase()}
+          sx={{
+            '.apexcharts-tooltip': {
+              left: 'auto !important',
+              right: '12px',
+              maxWidth: 'calc(100% - 24px)',
+              transition: 'none',
+            },
+          }}
+        >
           <Box h="290px" minW={Math.max(300, rows.length * 78) + 'px'}>
             <BarChart key={colorMode} chartData={series} chartOptions={options} />
           </Box>
         </Box>
       )}
-      <TableContainer>
+      <TableContainer className="bluemoon-table">
         <Table size="sm" aria-label={'Chi tiết ' + title.toLowerCase()}>
           <Thead>
             <Tr>
@@ -181,77 +208,90 @@ export default function StatisticsDashboard() {
   }
 
   return (
-    <Card as="section" aria-labelledby="fee-statistics-title" minW={0} gridColumn="1 / -1"
-      p={{ base: 4, lg: 6 }} gap={5}>
-      <HStack justify="space-between" gap={3} wrap="wrap">
-        <Heading id="fee-statistics-title" as="h2" size="md">Thống kê thu phí</Heading>
-        <Button variant="outline" colorScheme="blue" onClick={download} isLoading={exporting}
-          isDisabled={!overview || unapplied}>Tải Excel</Button>
-      </HStack>
-      <Stack as="form" spacing={3} noValidate onSubmit={applyFilters}>
-        <SimpleGrid columns={{ base: 1, md: periodKind === 'month' ? 3 : 2 }} spacing={3}>
-          <FormControl>
-            <FormLabel>Kỳ thu</FormLabel>
-            <Select value={periodKind} onChange={(event) => {
-              setPeriodKind(event.target.value);
-              setFilterError('');
-            }}>
-              <option value="all">Tất cả kỳ thu</option>
-              <option value="month">Theo tháng</option>
-              <option value="once">Thu một lần</option>
-            </Select>
-          </FormControl>
-          {periodKind === 'month' && (
-            <FormControl isInvalid={Boolean(filterError)}>
-              <FormLabel>Tháng</FormLabel>
-              <Input type="month" value={month} onChange={(event) => {
-                setMonth(event.target.value);
-                setFilterError('');
-              }} />
-            </FormControl>
-          )}
-          <FormControl>
-            <FormLabel>Khoản thu</FormLabel>
-            <Select value={feeId} onChange={(event) => setFeeId(event.target.value)} isDisabled={!fees}>
-              <option value="">{fees || feesFailed ? 'Tất cả khoản thu' : 'Đang tải khoản thu…'}</option>
-              {fees?.map((fee) => <option key={fee.id} value={fee.id}>{fee.name}</option>)}
-            </Select>
-          </FormControl>
+    <Stack as="section" aria-labelledby="fee-statistics-title" spacing={5} minW={0}>
+      <Box className="bluemoon-overview-hero">
+        <Stack className="bluemoon-overview-intro" align="start" spacing={5}>
+          <Heading id="fee-statistics-title" as="h2">Thống kê thu phí</Heading>
+          <HStack wrap="wrap" spacing={3}>
+            <Button as={RouterLink} to="/admin/payments" className="bluemoon-overview-link" rightIcon={<ArrowForwardIcon />}>
+              Thu phí
+            </Button>
+            <Button as={RouterLink} to="/admin/fees" className="bluemoon-overview-link-secondary">
+              Quản lý khoản thu
+            </Button>
+          </HStack>
+        </Stack>
+        <SimpleGrid className="bluemoon-overview-totals" columns={{ base: 1, sm: 2 }} spacing={3}>
+          <Stat className="bluemoon-overview-metric bluemoon-overview-collected">
+            <StatLabel>Tổng đã thu</StatLabel>
+            <StatNumber>{overview ? currency.format(overview.totalCollected) : '—'}</StatNumber>
+          </Stat>
+          <Stat className="bluemoon-overview-metric">
+            <StatLabel>Tổng còn nợ</StatLabel>
+            <StatNumber>{overview ? currency.format(overview.totalUnpaid) : '—'}</StatNumber>
+          </Stat>
         </SimpleGrid>
-        {filterError && <Text role="alert" color="red.500">{filterError}</Text>}
-        {feesFailed && (
-          <ErrorNotice onRetry={() => {
-            setFeesFailed(false);
-            setFeesAttempt((current) => current + 1);
-          }}>Không tải được danh sách khoản thu.</ErrorNotice>
-        )}
-        <HStack wrap="wrap">
-          <Button type="submit" size="sm" colorScheme="blue" isDisabled={exporting}>Áp dụng</Button>
-          <Button type="button" size="sm" variant="ghost" onClick={resetFilters} isDisabled={exporting}>Xóa bộ lọc</Button>
+      </Box>
+
+      <Card className="bluemoon-panel" p={{ base: 4, lg: 6 }} gap={5}>
+        <HStack justify="space-between" gap={3} wrap="wrap">
+          <Heading className="bluemoon-title" as="h3" size="md">Chi tiết thu phí</Heading>
+          <Button variant="outline" colorScheme="blue" leftIcon={<DownloadIcon />}
+            onClick={download} isLoading={exporting} isDisabled={!overview || unapplied}>Tải Excel</Button>
         </HStack>
-      </Stack>
-      {exportError && <ErrorNotice>Không tải được Excel. Vui lòng thử lại.</ErrorNotice>}
-      {overviewFailed && (
-        <ErrorNotice onRetry={() => {
-          setOverviewFailed(false);
-          setOverviewAttempt((current) => current + 1);
-        }}>Không tải được thống kê thu phí.</ErrorNotice>
-      )}
-      {!overview && !overviewFailed && (
-        <HStack role="status"><Spinner size="sm" /><Text>Đang tải thống kê…</Text></HStack>
-      )}
-      {overview && (
-        <Stack spacing={4}>
-          <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
-            <Stat borderWidth="1px" borderRadius="lg" p={4}>
-              <StatLabel>Tổng đã thu</StatLabel>
-              <StatNumber>{currency.format(overview.totalCollected)}</StatNumber>
-            </Stat>
-            <Stat borderWidth="1px" borderRadius="lg" p={4}>
-              <StatLabel>Tổng còn nợ</StatLabel>
-              <StatNumber>{currency.format(overview.totalUnpaid)}</StatNumber>
-            </Stat>
+        <Stack as="form" className="bluemoon-controls" spacing={3} noValidate onSubmit={applyFilters}>
+          <SimpleGrid columns={{ base: 1, md: periodKind === 'month' ? 3 : 2 }} spacing={3}>
+            <FormControl>
+              <FormLabel>Kỳ thu</FormLabel>
+              <Select value={periodKind} onChange={(event) => {
+                setPeriodKind(event.target.value);
+                setFilterError('');
+              }}>
+                <option value="all">Tất cả kỳ thu</option>
+                <option value="month">Theo tháng</option>
+                <option value="once">Thu một lần</option>
+              </Select>
+            </FormControl>
+            {periodKind === 'month' && (
+              <FormControl isInvalid={Boolean(filterError)}>
+                <FormLabel>Tháng</FormLabel>
+                <Input type="month" value={month} onChange={(event) => {
+                  setMonth(event.target.value);
+                  setFilterError('');
+                }} />
+              </FormControl>
+            )}
+            <FormControl>
+              <FormLabel>Khoản thu</FormLabel>
+              <Select value={feeId} onChange={(event) => setFeeId(event.target.value)} isDisabled={!fees}>
+                <option value="">{fees || feesFailed ? 'Tất cả khoản thu' : 'Đang tải khoản thu…'}</option>
+                {fees?.map((fee) => <option key={fee.id} value={fee.id}>{fee.name}</option>)}
+              </Select>
+            </FormControl>
           </SimpleGrid>
+          {filterError && <Text role="alert" color="red.500">{filterError}</Text>}
+          {feesFailed && (
+            <ErrorNotice onRetry={() => {
+              setFeesFailed(false);
+              setFeesAttempt((current) => current + 1);
+            }}>Không tải được danh sách khoản thu.</ErrorNotice>
+          )}
+          <HStack wrap="wrap">
+            <Button className="bluemoon-primary" type="submit" size="sm" colorScheme="blue" isDisabled={exporting}>Áp dụng</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={resetFilters} isDisabled={exporting}>Xóa bộ lọc</Button>
+          </HStack>
+        </Stack>
+        {exportError && <ErrorNotice>Không tải được Excel. Vui lòng thử lại.</ErrorNotice>}
+        {overviewFailed && (
+          <ErrorNotice onRetry={() => {
+            setOverviewFailed(false);
+            setOverviewAttempt((current) => current + 1);
+          }}>Không tải được thống kê thu phí.</ErrorNotice>
+        )}
+        {!overview && !overviewFailed && (
+          <HStack role="status"><Spinner size="sm" /><Text>Đang tải thống kê…</Text></HStack>
+        )}
+        {overview && (
           <Tabs isLazy colorScheme="blue">
             <TabList>
               <Tab>Theo tháng</Tab>
@@ -269,8 +309,8 @@ export default function StatisticsDashboard() {
               </TabPanel>
             </TabPanels>
           </Tabs>
-        </Stack>
-      )}
-    </Card>
+        )}
+      </Card>
+    </Stack>
   );
 }

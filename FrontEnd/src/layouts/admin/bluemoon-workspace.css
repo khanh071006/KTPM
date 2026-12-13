@@ -1,0 +1,96 @@
+.bluemoon-workspace {
+  --bm-panel: #fff;
+  --bm-ink: #142b49;
+  --bm-line: #dbe6f3;
+  --bm-wash: #f2f7fd;
+  --bm-table-head: #eaf2fc;
+  --bm-accent: #2363a7;
+  --bm-action: #17559a;
+  --bm-action-hover: #104478;
+  --bm-action-text: #fff;
+}
+
+.chakra-ui-dark .bluemoon-workspace {
+  --bm-panel: #162640;
+  --bm-ink: #edf5ff;
+  --bm-line: #334967;
+  --bm-wash: #1b304d;
+  --bm-table-head: #213b5d;
+  --bm-accent: #8bbcff;
+  --bm-action: #a8ccff;
+  --bm-action-hover: #c0dbff;
+  --bm-action-text: #102747;
+}
+
+.bluemoon-workspace .bluemoon-panel,
+.bluemoon-workspace.bluemoon-panel {
+  background: var(--bm-panel);
+  border: 1px solid var(--bm-line);
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgb(20 43 73 / 6%);
+}
+
+.bluemoon-workspace .bluemoon-toolbar {
+  padding: 0.875rem 1rem;
+}
+
+.bluemoon-workspace .bluemoon-title {
+  color: var(--bm-ink);
+  border-inline-start: 3px solid var(--bm-accent);
+  padding-inline-start: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.bluemoon-workspace .bluemoon-controls {
+  background: var(--bm-wash);
+  border: 1px solid var(--bm-line);
+  border-radius: 12px;
+  padding: 0.875rem;
+}
+
+.bluemoon-workspace .bluemoon-controls input,
+.bluemoon-workspace .bluemoon-controls select {
+  background-color: var(--bm-panel);
+}
+
+.bluemoon-workspace .bluemoon-table {
+  border: 1px solid var(--bm-line);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.bluemoon-workspace .bluemoon-table thead th {
+  background: var(--bm-table-head);
+  color: var(--bm-ink);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.bluemoon-workspace .bluemoon-table tbody tr:hover > td,
+.bluemoon-workspace .bluemoon-table tbody tr:focus-within > td {
+  background-color: var(--bm-wash);
+}
+
+.bluemoon-workspace .bluemoon-table td[data-is-numeric] {
+  font-variant-numeric: tabular-nums;
+}
+
+.bluemoon-workspace .bluemoon-stat {
+  background: var(--bm-wash);
+  color: var(--bm-ink);
+  border-color: var(--bm-line);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.bluemoon-workspace .bluemoon-primary {
+  background: var(--bm-action);
+  color: var(--bm-action-text);
+}
+
+.bluemoon-workspace .bluemoon-primary:hover:not(:disabled),
+.bluemoon-workspace .bluemoon-primary:active:not(:disabled) {
+  background: var(--bm-action-hover);
+}
