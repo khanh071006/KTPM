@@ -47,7 +47,7 @@ function getChanges(rows, drafts) {
 
 function UtilityGrid({ rows, drafts, errors, disabled, onChange }) {
   return (
-    <TableContainer>
+    <TableContainer className="bluemoon-table">
       <Table size="sm" aria-label="Bảng nhập tiền thu hộ">
         <Thead>
           <Tr>
@@ -221,14 +221,14 @@ export default function UtilityBillEntry() {
   }
 
   return (
-    <Stack as="section" pt={{ base: '130px', md: '80px' }} spacing={4}>
-      <Card as="form" onSubmit={submit} p={{ base: 4, md: 6 }} minW={0} gap={4}>
+    <Stack as="section" className="bluemoon-workspace" pt={{ base: '130px', md: '80px' }} spacing={4}>
+      <Card as="form" className="bluemoon-panel" onSubmit={submit} p={{ base: 4, md: 6 }} minW={0} gap={4}>
         <HStack justify="space-between" flexWrap="wrap" gap={3}>
-          <Heading as="h2" size="md">Bảng nhập tiền thu hộ</Heading>
-          <Button type="submit" colorScheme="blue" isLoading={saving}
+          <Heading className="bluemoon-title" as="h2" size="md">Bảng nhập tiền thu hộ</Heading>
+          <Button className="bluemoon-primary" type="submit" colorScheme="blue" isLoading={saving}
             isDisabled={!hasDrafts || loading || Boolean(loadError) || Boolean(pendingPeriod)}>Lưu số tiền</Button>
         </HStack>
-        <FormControl maxW="220px">
+        <FormControl className="bluemoon-controls" maxW="260px">
           <FormLabel>Tháng thu hộ</FormLabel>
           <Select value={period} isDisabled={saving} onChange={(event) => {
             if (hasDrafts) setPendingPeriod(event.target.value);

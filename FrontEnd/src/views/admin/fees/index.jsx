@@ -49,7 +49,7 @@ export default function FeeList() {
   const [revision, setRevision] = useState(0);
   const hasFilters = Boolean(filters.keyword || filters.feeType);
   const tableBg = useColorModeValue('white', 'navy.700');
-  const headerBg = useColorModeValue('gray.50', 'whiteAlpha.100');
+  const headerBg = useColorModeValue('#eaf2fc', 'whiteAlpha.100');
   const tableBorder = useColorModeValue('gray.200', 'whiteAlpha.200');
 
   function applyFilters(event) {
@@ -150,17 +150,19 @@ export default function FeeList() {
   }, [filters, revision]);
 
   return (
-    <Box as="section" pt={{ base: "130px", md: "80px" }}>
-      <Flex justify="flex-end" mb={4}>
+    <Box as="section" className="bluemoon-workspace" pt={{ base: "130px", md: "80px" }}>
+      <Flex className="bluemoon-panel bluemoon-toolbar" justify="space-between" align="center" wrap="wrap" gap={3} mb={4}>
+        <Box as="h2" className="bluemoon-title">Danh sách khoản thu</Box>
         <Button
           colorScheme="blue"
+          className="bluemoon-primary"
           isDisabled={fees === null}
           onClick={() => openFeeForm()}
         >
           Thêm khoản thu
         </Button>
       </Flex>
-      <Flex as="form" role="search" onSubmit={applyFilters} gap={3} mb={4} wrap="wrap" align="end">
+      <Flex as="form" role="search" className="bluemoon-controls" onSubmit={applyFilters} gap={3} mb={4} wrap="wrap" align="end">
         <FormControl w={{ base: '100%', md: '260px' }}>
           <FormLabel htmlFor="fee-keyword">Tìm theo tên khoản thu</FormLabel>
           <Input id="fee-keyword" type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
@@ -174,7 +176,7 @@ export default function FeeList() {
             ))}
           </Select>
         </FormControl>
-        <Button type="submit" colorScheme="blue">Tìm kiếm</Button>
+        <Button type="submit" variant="outline" colorScheme="blue">Tìm kiếm</Button>
         {(hasFilters || searchInput) && (
           <Button type="button" variant="ghost" onClick={clearFilters}>Xóa bộ lọc</Button>
         )}
@@ -253,7 +255,7 @@ export default function FeeList() {
           {hasFilters ? 'Không tìm thấy khoản thu phù hợp.' : 'Chưa có khoản thu.'}
         </p>
       ) : (
-        <TableContainer
+        <TableContainer className="bluemoon-table"
           role="region"
           aria-label="Danh sách khoản thu"
           tabIndex={0}

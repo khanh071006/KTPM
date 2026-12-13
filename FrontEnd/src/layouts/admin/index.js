@@ -6,11 +6,13 @@ import Navbar from 'components/navbar/NavbarAdmin.js';
 import Sidebar from 'components/sidebar/Sidebar.js';
 import { SidebarContext } from 'contexts/SidebarContext';
 import React, { useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {adminRoutes} from 'routes.js';
+import './bluemoon-workspace.css';
 // Custom Chakra theme
 export default function Dashboard(props) {
   const { ...rest } = props;
+  const { pathname } = useLocation();
   // states and functions
   const [fixed] = useState(false);
   const [toggleSidebar, setToggleSidebar] = useState(false);
@@ -132,6 +134,7 @@ export default function Dashboard(props) {
                   secondary={getActiveNavbar(adminRoutes)}
                   message={getActiveNavbarText(adminRoutes)}
                   fixed={fixed}
+                  solidBackground={pathname === '/admin/data-tables'}
                   {...rest}
                 />
               </Box>

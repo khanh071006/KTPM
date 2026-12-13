@@ -178,8 +178,8 @@ export default function RecordPayment() {
   }
 
   return (
-    <Box as="section" pt={{ base: '130px', md: '80px' }}>
-      <Stack as="form" noValidate onSubmit={handleSubmit} spacing={5} bg={cardBg} borderRadius="16px" p={{ base: 4, md: 6 }}>
+    <Box as="section" className="bluemoon-workspace" pt={{ base: '130px', md: '80px' }}>
+      <Stack as="form" className="bluemoon-panel" noValidate onSubmit={handleSubmit} spacing={5} bg={cardBg} borderRadius="16px" p={{ base: 4, md: 6 }}>
         {optionsError && (
           <Alert status="error" borderRadius="md">
             <AlertIcon />
@@ -196,8 +196,9 @@ export default function RecordPayment() {
         )}
         {saveError && <Alert status="error" borderRadius="md"><AlertIcon />{saveError}</Alert>}
 
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
-          <FormControl isRequired isDisabled={!options?.fees.length || saving}>
+        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} className="bluemoon-controls">
+          <Box as="h2" className="bluemoon-title" gridColumn="1 / -1">Hóa đơn cần thu</Box>
+            <FormControl isRequired isDisabled={!options?.fees.length || saving}>
             <FormLabel>Khoản thu</FormLabel>
             <Select
               value={feeId}
@@ -244,8 +245,9 @@ export default function RecordPayment() {
           </Alert>
         )}
 
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
-          <FormControl isRequired isDisabled={saving} isInvalid={Boolean(fieldErrors.payerName)}>
+        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} className="bluemoon-controls">
+          <Box as="h2" className="bluemoon-title" gridColumn="1 / -1">Thông tin nộp tiền</Box>
+            <FormControl isRequired isDisabled={saving} isInvalid={Boolean(fieldErrors.payerName)}>
             <FormLabel>Người nộp</FormLabel>
             <Input
               name="payerName"
@@ -285,7 +287,7 @@ export default function RecordPayment() {
           <FormErrorMessage>{fieldErrors.note}</FormErrorMessage>
         </FormControl>
 
-        <Button type="submit" colorScheme="blue" alignSelf="flex-end" isDisabled={!selectedBill || !dateLimit} isLoading={saving}>
+        <Button className="bluemoon-primary" type="submit" colorScheme="blue" alignSelf="flex-end" isDisabled={!selectedBill || !dateLimit} isLoading={saving}>
           Ghi nhận thu phí
         </Button>
       </Stack>

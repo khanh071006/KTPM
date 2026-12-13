@@ -47,24 +47,24 @@ function LoadState({ resource, label }) {
 function ParkingSummary({ resource, onGenerate }) {
   const fee = resource.data;
   return (
-    <Card p={{ base: 4, md: 6 }} gap={4} minW={0}>
+    <Card className="bluemoon-panel" p={{ base: 4, md: 6 }} gap={4} minW={0}>
       <HStack justify="space-between" wrap="wrap">
-        <Heading as="h2" size="md">Phí gửi xe hằng tháng</Heading>
-        <Button colorScheme="blue" isDisabled={!fee} onClick={onGenerate}>Tạo hóa đơn phí gửi xe</Button>
+        <Heading className="bluemoon-title" as="h2" size="md">Phí gửi xe hằng tháng</Heading>
+        <Button className="bluemoon-primary" colorScheme="blue" isDisabled={!fee} onClick={onGenerate}>Tạo hóa đơn phí gửi xe</Button>
       </HStack>
       {fee ? (
         <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={3}>
-          <Stat borderWidth="1px" borderRadius="md" p={3}>
+          <Stat className="bluemoon-stat" borderWidth="1px" borderRadius="md" p={3}>
             <StatLabel>Xe máy</StatLabel>
             <StatNumber>{fee.motorbikeCount}</StatNumber>
             <StatHelpText mb={0}>{money.format(fee.motorbikePrice)}/xe/tháng</StatHelpText>
           </Stat>
-          <Stat borderWidth="1px" borderRadius="md" p={3}>
+          <Stat className="bluemoon-stat" borderWidth="1px" borderRadius="md" p={3}>
             <StatLabel>Ô tô</StatLabel>
             <StatNumber>{fee.carCount}</StatNumber>
             <StatHelpText mb={0}>{money.format(fee.carPrice)}/xe/tháng</StatHelpText>
           </Stat>
-          <Stat borderWidth="1px" borderRadius="md" p={3}>
+          <Stat className="bluemoon-stat" borderWidth="1px" borderRadius="md" p={3}>
             <StatLabel>Tổng ước tính theo xe đăng ký</StatLabel>
             <StatNumber>{money.format(fee.expectedTotal)}</StatNumber>
             <StatHelpText mb={0}>{fee.householdCount} căn hộ có xe</StatHelpText>
@@ -113,7 +113,7 @@ export default function VehiclesPage() {
   }
 
   return (
-    <Stack as="section" pt={{ base: '130px', md: '80px' }} spacing={4}>
+    <Stack as="section" className="bluemoon-workspace" pt={{ base: '130px', md: '80px' }} spacing={4}>
       {notice && (
         <Alert status={notice.status} role="status" borderRadius="md">
           <AlertIcon />
@@ -124,15 +124,15 @@ export default function VehiclesPage() {
         </Alert>
       )}
       <ParkingSummary resource={parking} onGenerate={() => open({ kind: 'billing' })} />
-      <Card p={{ base: 4, md: 6 }} gap={4} minW={0}>
+      <Card className="bluemoon-panel" p={{ base: 4, md: 6 }} gap={4} minW={0}>
         <HStack justify="space-between" gap={3} wrap="wrap">
-          <Heading as="h2" size="md">Danh sách phương tiện</Heading>
-          <Button colorScheme="blue" isDisabled={!eligible.length} onClick={() => open({ kind: 'edit' })}>
+          <Heading className="bluemoon-title" as="h2" size="md">Danh sách phương tiện</Heading>
+          <Button className="bluemoon-primary" colorScheme="blue" isDisabled={!eligible.length} onClick={() => open({ kind: 'edit' })}>
             Thêm phương tiện
           </Button>
         </HStack>
         {apartments.data ? (
-          <FormControl maxW="280px">
+          <FormControl className="bluemoon-controls" maxW="320px">
             <FormLabel>Lọc theo căn hộ</FormLabel>
             <Select value={apartmentNumber} onChange={(event) => setApartmentNumber(event.target.value)}>
               <option value="">Tất cả căn hộ</option>
@@ -145,7 +145,7 @@ export default function VehiclesPage() {
         {apartments.data && !eligible.length && <Text fontSize="sm">Chưa có căn hộ đang có người ở để đăng ký xe.</Text>}
         {!vehicles.data ? <LoadState resource={vehicles} label="danh sách phương tiện" /> : (
           vehicles.data.length ? (
-            <TableContainer>
+            <TableContainer className="bluemoon-table">
               <Table size="sm" aria-label="Danh sách phương tiện">
                 <Thead><Tr>{columns.map((column) => <Th key={column} scope="col">{column}</Th>)}</Tr></Thead>
                 <Tbody>

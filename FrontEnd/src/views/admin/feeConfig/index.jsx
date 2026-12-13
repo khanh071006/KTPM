@@ -103,8 +103,9 @@ export default function FeeConfig() {
   }
 
   return (
-    <Box as="section" pt={{ base: '130px', md: '80px' }}>
-      <Card maxW="760px" p={{ base: 4, md: 6 }}>
+    <Box as="section" className="bluemoon-workspace" pt={{ base: '130px', md: '80px' }}>
+      <Card className="bluemoon-panel" maxW="860px" p={{ base: 4, md: 6 }} gap={4}>
+        <Box as="h2" className="bluemoon-title">Mức phí dịch vụ và quản lý</Box>
         {loadError ? (
           <Stack align="start" spacing={4}>
             <Alert status="error" borderRadius="md"><AlertIcon />{loadError}</Alert>
@@ -119,7 +120,7 @@ export default function FeeConfig() {
           <Text role="status">Đang tải cấu hình đơn giá…</Text>
         ) : (
           <Stack as="form" spacing={5} onSubmit={handleSave}>
-            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={5}>
+            <SimpleGrid className="bluemoon-controls" columns={{ base: 1, md: 2 }} spacing={5}>
               {fields.map((field) => (
                 <FormControl
                   key={field.name}
@@ -144,7 +145,7 @@ export default function FeeConfig() {
             </SimpleGrid>
             {saveError && <Alert status="error" borderRadius="md"><AlertIcon />{saveError}</Alert>}
             {saved && <Alert status="success" borderRadius="md"><AlertIcon />Đã lưu cấu hình đơn giá.</Alert>}
-            <Button type="submit" colorScheme="blue" alignSelf="flex-start" isLoading={isSaving} loadingText="Đang lưu">
+            <Button className="bluemoon-primary" type="submit" colorScheme="blue" alignSelf="flex-start" isLoading={isSaving} loadingText="Đang lưu">
               Lưu đơn giá
             </Button>
           </Stack>

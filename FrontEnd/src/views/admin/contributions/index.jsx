@@ -65,7 +65,7 @@ function ListContents({ result, label, emptyMessage, children }) {
 
 function ContributionTable({ label, columns, children }) {
   return (
-    <TableContainer>
+    <TableContainer className="bluemoon-table">
       <Table size="sm" aria-label={label}>
         <Thead>
           <Tr>{columns.map((column) => <Th key={column} scope="col">{column}</Th>)}</Tr>
@@ -81,9 +81,9 @@ function CampaignContributions({ campaign, revision, onClose }) {
   const result = useList(load, revision);
 
   return (
-    <Card p={{ base: 4, md: 6 }} minW={0} gap={4}>
+    <Card className="bluemoon-panel" p={{ base: 4, md: 6 }} minW={0} gap={4}>
       <HStack justify="space-between" flexWrap="wrap">
-        <Heading as="h2" size="md">Các lượt góp · {campaign.name}</Heading>
+        <Heading className="bluemoon-title" as="h2" size="md">Các lượt góp · {campaign.name}</Heading>
         <Button variant="ghost" size="sm" onClick={onClose}>Ẩn lượt góp</Button>
       </HStack>
       <ListContents result={result} label="danh sách lượt góp" emptyMessage="Quỹ này chưa có lượt góp nào.">
@@ -132,12 +132,12 @@ export default function ContributionCampaigns() {
   }
 
   return (
-    <Stack as="section" pt={{ base: '130px', md: '80px' }} spacing={4}>
+    <Stack as="section" className="bluemoon-workspace" pt={{ base: '130px', md: '80px' }} spacing={4}>
       {notice && <Alert status="success" role="status" borderRadius="md"><AlertIcon />{notice}</Alert>}
-      <Card p={{ base: 4, md: 6 }} minW={0} gap={4}>
+      <Card className="bluemoon-panel" p={{ base: 4, md: 6 }} minW={0} gap={4}>
         <HStack justify="space-between" flexWrap="wrap">
-          <Heading as="h2" size="md">Danh sách đợt đóng góp</Heading>
-          <Button colorScheme="blue" onClick={() => setCreating(true)}>Tạo đợt đóng góp</Button>
+          <Heading className="bluemoon-title" as="h2" size="md">Danh sách đợt đóng góp</Heading>
+          <Button className="bluemoon-primary" colorScheme="blue" onClick={() => setCreating(true)}>Tạo đợt đóng góp</Button>
         </HStack>
         <ListContents
           result={result}
