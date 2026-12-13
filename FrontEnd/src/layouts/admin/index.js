@@ -6,13 +6,13 @@ import Navbar from 'components/navbar/NavbarAdmin.js';
 import Sidebar from 'components/sidebar/Sidebar.js';
 import { SidebarContext } from 'contexts/SidebarContext';
 import React, { useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useMatch } from 'react-router-dom';
 import {adminRoutes} from 'routes.js';
 import './bluemoon-workspace.css';
 // Custom Chakra theme
 export default function Dashboard(props) {
   const { ...rest } = props;
-  const { pathname } = useLocation();
+  const isOverview = Boolean(useMatch('/admin/data-tables'));
   // states and functions
   const [fixed] = useState(false);
   const [toggleSidebar, setToggleSidebar] = useState(false);
@@ -101,6 +101,19 @@ export default function Dashboard(props) {
   const { onOpen } = useDisclosure();
   document.documentElement.dir = 'ltr';
   console.log("admin Routes:", adminRoutes);
+  const navbar = (
+    <Navbar
+      onOpen={onOpen}
+      logoText={'Horizon UI Dashboard PRO'}
+      brandText={getActiveRoute(adminRoutes)}
+      secondary={getActiveNavbar(adminRoutes)}
+      message={getActiveNavbarText(adminRoutes)}
+      fixed={fixed}
+      solidBackground={isOverview}
+      inPage={isOverview}
+      {...rest}
+    />
+  );
   return (
     <Box>
       <Box>
@@ -125,20 +138,7 @@ export default function Dashboard(props) {
             transitionProperty="top, bottom, width"
             transitionTimingFunction="linear, linear, ease"
           >
-            <Portal>
-              <Box>
-                <Navbar
-                  onOpen={onOpen}
-                  logoText={'Horizon UI Dashboard PRO'}
-                  brandText={getActiveRoute(adminRoutes)}
-                  secondary={getActiveNavbar(adminRoutes)}
-                  message={getActiveNavbarText(adminRoutes)}
-                  fixed={fixed}
-                  solidBackground={pathname === '/admin/data-tables'}
-                  {...rest}
-                />
-              </Box>
-            </Portal>
+            {!isOverview && <Portal><Box>{navbar}</Box></Portal>}
 
             {getRoute() ? (
               <Box
@@ -146,8 +146,9 @@ export default function Dashboard(props) {
                 p={{ base: '20px', md: '30px' }}
                 pe="20px"
                 minH="100vh"
-                pt="50px"
+                pt={isOverview ? { base: '12px', md: '20px' } : '50px'}
               >
+                {isOverview && <Box maxW="1440px" mx="auto" mb={3}>{navbar}</Box>}
                 <Routes>
                   {getRoutes(adminRoutes)}
                   <Route

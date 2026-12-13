@@ -4,7 +4,7 @@ import './overview.css';
 
 export default function HomePage() {
   return (
-    <Stack className="bluemoon-workspace bluemoon-overview" pt={{ base: '130px', md: '80px' }} spacing={5} maxW="1440px" mx="auto">
+    <Stack className="bluemoon-workspace bluemoon-overview" spacing={5} maxW="1440px" mx="auto">
       <StatisticsDashboard />
       <Box as="details" className="bluemoon-panel bluemoon-overview-about">
         <Box as="summary" px={{ base: 4, md: 6 }} py={4}>
