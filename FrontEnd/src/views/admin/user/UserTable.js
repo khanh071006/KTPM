@@ -53,6 +53,7 @@ import UserModal from './UserModal';
 import UserFilterModal from './FilterModal';
 import NotificationModal from './NotifModal';
 import columnsIcon from './IconButton';
+import { matchesSearch } from 'variables/search';
 
 const columnHelper = createColumnHelper();
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -890,11 +891,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       if (searchTerm.trim() === '') {
           return originalData;
       }
-      return originalData.filter((item) =>
-          Object.values(item).some((value) =>
-              String(value).toLowerCase().includes(searchTerm.toLowerCase()),
-          ),
-      );
+      return originalData.filter((item) => matchesSearch(item, searchTerm));
   }, [searchTerm, originalData]);
 
   const table = useReactTable({
@@ -1000,7 +997,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
               </Flex>
               <Box w={{ base: '100%', md: '300px' }}>
                   <Input
-                      placeholder="Tìm theo tên đăng nhập…"
+                      placeholder="Tìm theo họ tên, CCCD, tên đăng nhập…"
                       onChange={(e) => debouncedSetSearch(e.target.value)}
                       size="sm"
                       bg="whiteAlpha.800"

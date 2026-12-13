@@ -32,7 +32,8 @@ import {
     const textColor = useColorModeValue('secondaryGray.900', 'white');
     const brandStars = useColorModeValue('brand.500', 'brand.400');
     const [filters, setFilters] = React.useState({
-      fullname: '',
+      fullName: '',
+      citizenId: '',
       username: '',
       apartment: '',
       floors: '',
@@ -122,7 +123,8 @@ import {
   
     const handleResetFilters = () => {
       setFilters({
-        fullname: '',
+        fullName: '',
+        citizenId: '',
         username: '',
         apartment: '',
         floors: '',
@@ -154,10 +156,35 @@ import {
                       Họ và tên<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
-                      name="fullname"
-                      value={filters.fullname}
+                      name="fullName"
+                      value={filters.fullName}
                       onChange={handleFilterChange}
                       placeholder="Nhập họ và tên"
+                      variant="auth"
+                      fontSize="sm"
+                      ms={{ base: '0px', md: '0px' }}
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                    />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Số CCCD
+                    </FormLabel>
+                    <Input
+                      name="citizenId"
+                      value={filters.citizenId}
+                      onChange={handleFilterChange}
+                      placeholder="Nhập toàn bộ hoặc một phần số CCCD"
+                      inputMode="numeric"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
