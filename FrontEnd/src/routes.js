@@ -20,6 +20,7 @@ import {
   MdExplore,
   MdLocationCity,
   MdTune,
+  MdDirectionsCar,
   MdVolunteerActivism,
 } from 'react-icons/md';
 
@@ -39,6 +40,7 @@ import FeeList from 'views/admin/fees';
 import UnpaidHouseholds from 'views/admin/unpaid';
 import RecordPayment from 'views/admin/payments';
 import FeeConfig from 'views/admin/feeConfig';
+import VehiclesPage from 'views/admin/vehicles';
 import UtilityBillEntry from 'views/admin/utilities/UtilityBillEntry';
 import ContributionCampaigns from 'views/admin/contributions';
 import UserTable from 'views/admin/user';
@@ -103,6 +105,13 @@ export const adminRoutes = [
     path: '/contributions',
     icon: <Icon as={MdVolunteerActivism} width="20px" height="20px" color="inherit" />,
     component: <ContributionCampaigns />,
+  },
+  {
+    name: 'Quản lý phương tiện',
+    layout: '/admin',
+    path: '/vehicles',
+    icon: <Icon as={MdDirectionsCar} width="20px" height="20px" color="inherit" />,
+    component: <VehiclesPage />,
   },
   {
     name: 'Thu hộ điện, nước, internet',
