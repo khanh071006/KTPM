@@ -30,9 +30,9 @@ import {
   export default function UserFilterModal({ isOpen, onClose, onFilterSuccess }) {
     const toast = useToast();
     const textColor = useColorModeValue('secondaryGray.900', 'white');
-    const brandStars = useColorModeValue('brand.500', 'brand.400');
     const [filters, setFilters] = React.useState({
-      fullname: '',
+      fullName: '',
+      citizenId: '',
       username: '',
       apartment: '',
       floors: '',
@@ -58,7 +58,8 @@ import {
         const filterParams = Object.entries(filters).reduce((acc, [key, value]) => {
           if (value !== '' && value !== null && value !== 'None') {
             if (['apartment', 'floors'].includes(key)) {
-              acc[key] = value.replace(/,/g, '|');
+              // Spring tách danh sách theo dấu phẩy: "A0001, A0002" -> ["A0001", "A0002"]
+              acc[key] = value.split(',').map((item) => item.trim()).filter(Boolean).join(',');
             } else if (key === 'status') {
               acc[key] = value === 'ACTIVATED' ? 'true' : 'false';
             } else {
@@ -122,7 +123,8 @@ import {
   
     const handleResetFilters = () => {
       setFilters({
-        fullname: '',
+        fullName: '',
+        citizenId: '',
         username: '',
         apartment: '',
         floors: '',
@@ -151,11 +153,11 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Họ và tên<Text color={brandStars}>*</Text>
+                      Họ và tên
                     </FormLabel>
                     <Input
-                      name="fullname"
-                      value={filters.fullname}
+                      name="fullName"
+                      value={filters.fullName}
                       onChange={handleFilterChange}
                       placeholder="Nhập họ và tên"
                       variant="auth"
@@ -175,7 +177,32 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Tên đăng nhập<Text color={brandStars}>*</Text>
+                      Số CCCD
+                    </FormLabel>
+                    <Input
+                      name="citizenId"
+                      value={filters.citizenId}
+                      onChange={handleFilterChange}
+                      placeholder="Nhập toàn bộ hoặc một phần số CCCD"
+                      inputMode="numeric"
+                      variant="auth"
+                      fontSize="sm"
+                      ms={{ base: '0px', md: '0px' }}
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                    />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Tên đăng nhập
                     </FormLabel>
                     <Input
                       name="username"
@@ -199,7 +226,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Căn hộ<Text color={brandStars}>*</Text>
+                      Căn hộ
                     </FormLabel>
                     <Input
                       name="apartment"
@@ -223,7 +250,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Điều kiện lọc<Text color={brandStars}>*</Text>
+                      Điều kiện lọc
                     </FormLabel>
                     <RadioGroup
                       name="filterLogic"
@@ -251,7 +278,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Tầng<Text color={brandStars}>*</Text>
+                      Tầng
                     </FormLabel>
                     <Input
                       name="floors"
@@ -275,7 +302,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Trạng thái<Text color={brandStars}>*</Text>
+                      Trạng thái
                     </FormLabel>
                     <Select
                       name="status"
@@ -303,7 +330,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Vai trò<Text color={brandStars}>*</Text>
+                      Vai trò
                     </FormLabel>
                     <Select
                       name="role"

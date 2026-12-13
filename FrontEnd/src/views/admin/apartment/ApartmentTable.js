@@ -1,4 +1,5 @@
 import { displayLabel } from "variables/displayLabels";
+import { matchesSearch } from "variables/search";
 import {
   Flex,
   Box,
@@ -179,6 +180,14 @@ const generateColumns = (
                   {cellValue ? 'Đã kích hoạt' : 'Chưa kích hoạt'}
                 </Text>
               </Flex>
+            );
+          }
+
+          if (accessor === 'headName' && !cellValue) {
+            return (
+              <Text color="gray.400" fontSize="sm" fontWeight="500">
+                {row.memberCount > 0 ? 'Chưa có chủ hộ' : '—'}
+              </Text>
             );
           }
 
@@ -581,11 +590,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
     if (searchTerm.trim() === '') {
       return originalData;
     }
-    return originalData.filter((item) =>
-      Object.values(item).some((value) =>
-        String(value).toLowerCase().includes(searchTerm.toLowerCase()),
-      ),
-    );
+    return originalData.filter((item) => matchesSearch(item, searchTerm));
   }, [searchTerm, originalData]);
 
   // Debounced search handler
@@ -710,7 +715,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
         </Flex>
         <Box w={{ base: '100%', md: '300px' }}>
           <Input
-            placeholder="Tìm theo mã căn hộ…"
+            placeholder="Tìm theo mã căn, chủ hộ, cư dân…"
             onChange={(e) => debouncedSetSearchTerm(e.target.value)}
             size="md"
             bg="whiteAlpha.800"

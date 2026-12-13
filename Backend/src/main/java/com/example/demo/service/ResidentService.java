@@ -268,6 +268,7 @@ public class ResidentService {
     public List<Resident> filterResidents(Map<String, Object> filterParams) {
         String fullName = (String) filterParams.get("fullName");
         String username = (String) filterParams.get("username");
+        String citizenId = (String) filterParams.get("citizenId");
         List<String> apartments = (List<String>) filterParams.get("apartments");
         Object floorObj = filterParams.get("floor");
         Object floorsObj = filterParams.get("floors");
@@ -319,6 +320,10 @@ public class ResidentService {
             if (username != null && !username.isEmpty()) {
                 results.addAll(residentRepository.findByUserNameContaining(username));
             }
+
+            if (citizenId != null && !citizenId.isEmpty()) {
+                results.addAll(residentRepository.findByCitizenIdContaining(citizenId));
+            }
             
             if (apartments != null && !apartments.isEmpty()) {
                 results.addAll(residentRepository.findByApartmentNumbersIn(apartments));
@@ -347,7 +352,7 @@ public class ResidentService {
             return new ArrayList<>(results);
         } else {
             // Logic AND
-            List<Resident> result = residentRepository.findByFilters(fullName, username);
+            List<Resident> result = residentRepository.findByFilters(fullName, username, citizenId);
             
             if (apartments != null && !apartments.isEmpty()) {
                 result = result.stream()

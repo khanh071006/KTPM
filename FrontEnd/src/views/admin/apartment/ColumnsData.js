@@ -69,6 +69,14 @@ export const columnsDataDevelopment = [
       accessor: "apartmentNumber",
     },
     {
+      Header: "Chủ hộ",
+      accessor: "headName",
+    },
+    {
+      Header: "Số nhân khẩu",
+      accessor: "memberCount",
+    },
+    {
       Header: "Số phòng",
       accessor: "roomNumber",
     },
