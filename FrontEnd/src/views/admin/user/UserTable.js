@@ -520,6 +520,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       apartmentNumbers: '',
   });
   const [selectedRows, setSelectedRows] = React.useState([]);
+  const [isFiltered, setIsFiltered] = React.useState(false);
   const [isAllSelected, setIsAllSelected] = React.useState(false);
   const {
       isOpen: isActivateModalOpen,
@@ -557,6 +558,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       if (Array.isArray(tableData) && tableData.length > 0) {
           setOriginalData(tableData);
           setData(tableData);
+          setIsFiltered(false);
           setIsLoading(false);
       } else {
           console.warn('tableData is not an array or is empty, showing loading state');
@@ -564,11 +566,40 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       }
   }, [tableData]);
 
-  const handleFilterSuccess = (newData) => {
-      setOriginalData(newData);
-      setData(newData);
+  // API lọc trả về cư dân (id là mã cư dân, userId là mã tài khoản), còn bảng này là danh sách tài khoản
+  // (id là mã tài khoản). Chỉ dùng kết quả lọc để chọn dòng, dữ liệu hiển thị vẫn lấy từ danh sách tài khoản,
+  // để các nút Sửa, Xóa, Kích hoạt luôn tác động đúng tài khoản.
+  const handleFilterSuccess = (residents) => {
+      const userIds = new Set(
+          (Array.isArray(residents) ? residents : [])
+              .map((resident) => resident.userId)
+              .filter((id) => id !== null && id !== undefined),
+      );
+      const rows = (Array.isArray(tableData) ? tableData : []).filter((user) => userIds.has(user.id));
+      if (residents?.length > 0 && rows.length === 0) {
+          toast({
+              title: 'Chưa có tài khoản phù hợp',
+              description: 'Có cư dân khớp bộ lọc nhưng chưa có tài khoản đăng nhập.',
+              status: 'info',
+              duration: 5000,
+              isClosable: true,
+          });
+      }
+      setOriginalData(rows);
+      setData(rows);
+      setSelectedRows([]);
       setCurrentPage(1);
+      setIsFiltered(true);
       setIsLoading(false);
+  };
+
+  const handleClearFilter = () => {
+      const rows = Array.isArray(tableData) ? tableData : [];
+      setOriginalData(rows);
+      setData(rows);
+      setSelectedRows([]);
+      setCurrentPage(1);
+      setIsFiltered(false);
   };
 
   const submitUserData = async (
@@ -994,6 +1025,34 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
                   >
                       Xóa
                   </Button>
+                  <Button
+                      leftIcon={<FiFilter />}
+                      variant="darkBrand"
+                      color="white"
+                      fontSize="sm"
+                      fontWeight="500"
+                      borderRadius="10px"
+                      px="15px"
+                      py="5px"
+                      onClick={onFilterOpen}
+                  >
+                      Lọc
+                  </Button>
+                  {isFiltered && (
+                      <Button
+                          leftIcon={<FiXSquare />}
+                          variant="outline"
+                          colorScheme="brand"
+                          fontSize="sm"
+                          fontWeight="500"
+                          borderRadius="10px"
+                          px="15px"
+                          py="5px"
+                          onClick={handleClearFilter}
+                      >
+                          Bỏ lọc ({originalData.length} tài khoản)
+                      </Button>
+                  )}
               </Flex>
               <Box w={{ base: '100%', md: '300px' }}>
                   <Input
