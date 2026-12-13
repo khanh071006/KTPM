@@ -28,7 +28,7 @@ import { FaEthereum } from 'react-icons/fa';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '@chakra-ui/react';
 import { adminRoutes, userRoutes } from 'routes';
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:9090';
 
 export default function HeaderLinks(props) {
   const { secondary } = props;
@@ -71,6 +71,7 @@ export default function HeaderLinks(props) {
           Authorization: `Bearer ${token}`,
         },
       });
+      if (!response.ok) return;
       const data = await response.json();
 
       // Check for new notifications
