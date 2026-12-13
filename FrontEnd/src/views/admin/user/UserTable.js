@@ -53,6 +53,7 @@ import UserModal from './UserModal';
 import UserFilterModal from './FilterModal';
 import NotificationModal from './NotifModal';
 import columnsIcon from './IconButton';
+import ChangeHeadDialog from './ChangeHeadDialog';
 import { matchesSearch } from 'variables/search';
 
 const columnHelper = createColumnHelper();
@@ -494,6 +495,7 @@ const generateColumns = (
 
 export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
   const [sorting, setSorting] = React.useState([]);
+  const { isOpen: isChangeHeadOpen, onOpen: openChangeHead, onClose: closeChangeHead } = useDisclosure();
   const textColor = useColorModeValue('secondaryGray.900', 'white');
   const borderColor = useColorModeValue('gray.200', 'whiteAlpha.100');
   const toast = useToast();
@@ -999,6 +1001,9 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
                   >
                       Thêm tài khoản
                   </Button>
+                  <Button size="sm" variant="outline" colorScheme="blue" onClick={openChangeHead}>
+                      Đổi chủ hộ
+                  </Button>
                   <Button
                       leftIcon={isAllSelected ? <FiXSquare /> : <FiCheckSquare />}
                       variant="darkBrand"
@@ -1187,6 +1192,14 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
               onSubmit={handleSubmit}
               error={error}
           />
+
+          {isChangeHeadOpen && (
+              <ChangeHeadDialog onClose={closeChangeHead} onSaved={(household) => {
+                  closeChangeHead();
+                  toast({ title: household.message || 'Đã cập nhật chủ hộ.', status: 'success', isClosable: true });
+                  refreshData();
+              }} />
+          )}
 
           <UserFilterModal
               isOpen={isFilterOpen}
