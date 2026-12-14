@@ -28,7 +28,7 @@ public class ManualUserDTO {
     @ValidPassword
     private String password;
 
-    @Pattern(regexp = "^(ADMIN|USER)$", message = "Role must be ADMIN or USER")
+    @Pattern(regexp = "^(ADMIN|MANAGER|CASHIER|PARKING|USER)$", message = "Vai trò không hợp lệ")
     private String role;
 
     @NotBlank(message = "Họ tên không được để trống")

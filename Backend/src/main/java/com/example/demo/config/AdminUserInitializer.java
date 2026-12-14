@@ -64,6 +64,8 @@ public class AdminUserInitializer implements CommandLineRunner {
             }
             Resident staff = new Resident();
             staff.setFullName(a[2]);
+            // Cột email bắt buộc và duy nhất; tên miền .test không bao giờ gửi thư thật
+            staff.setEmail(a[0] + "@bluemoon.test");
             residentRepository.save(staff);
 
             User user = new User();
