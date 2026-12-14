@@ -47,7 +47,7 @@ import {
         : {}),
       ...(mode === 'edit' ? { status: 'THUONGTRU' } : {}),
       phone: '',
-      ...(mode !== 'view' ? { role: 'ADMIN' } : { status: 'THUONGTRU' }),
+      ...(mode !== 'view' ? { role: 'USER' } : { status: 'THUONGTRU' }),
       fullName: '',
       age: '',
       apartmentNumbers: '',
@@ -67,7 +67,7 @@ import {
           relationshipToHead: userData.relationshipToHead || (userData.householdHead ? 'Chủ hộ' : ''),
           householdHead: Boolean(userData.householdHead),
           phone: userData.phone || '',
-          role: userData.role || 'ADMIN',
+          role: userData.role || 'USER',
           status: userData.status || 'THUONGTRU',
           apartmentNumbers: Array.isArray(userData.apartmentNumbers)
             ? userData.apartmentNumbers.join(',')
@@ -80,7 +80,7 @@ import {
           email: '',
           password: '',
           phone: '',
-          role: 'ADMIN',
+          role: 'USER',
           fullName: '',
           age: '',
           gender: 'Nam',

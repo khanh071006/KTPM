@@ -174,7 +174,7 @@ const ApartmentList = () => {
             <AppartmentModal
               isOpen={isApartmentOpen}
               onClose={() => setApartmentOpen(false)}
-              userData={details?.apartmentNumber ? details : { apartmentNumber: '', roomNumber: '', floor: '', area: '', dateCreated: '' }}
+              userData={details?.apartmentNumber ? details : { apartmentNumber: '', roomNumber: '', floor: '', area: '', type: '' }}
             />
     </Card>
   );

@@ -162,7 +162,7 @@ export const userRoutes = [
     name: 'Trang chủ',
     layout: '/user',
     path: '/profile',
-    icon: <Icon as={MdPerson} width="20px" height="20px" color="inherit" />,
+    icon: <Icon as={MdHome} width="20px" height="20px" color="inherit" />,
     component: <UserHomePage />,
   },
   {

@@ -1,4 +1,4 @@
-import { displayLabel } from "variables/displayLabels";
+import { displayLabel, formatDate, formatMoney } from "variables/displayLabels";
 import {
     Flex,
     Box,
@@ -234,13 +234,17 @@ import {
             }
             return (
               <Text color={textColor} fontSize="sm" fontWeight="700">
-                {value}
+                {accessor === 'amount'
+                  ? formatMoney(value)
+                  : ['dueDate', 'createdAt'].includes(accessor)
+                  ? formatDate(value)
+                  : value}
               </Text>
             );
           },
         }),
       );
-  
+
       const actionColumn = columnHelper.display({
         id: 'action',
         header: () => (

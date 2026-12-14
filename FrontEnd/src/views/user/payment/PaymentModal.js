@@ -26,9 +26,13 @@ const PaymentModal = ({ isOpen, onClose }) => {
         </ModalHeader>
         <ModalCloseButton aria-label="Đóng" />
         <ModalBody>
-          <Flex justify="center" align="center" h="150px">
+          <Flex direction="column" justify="center" gap="12px" minH="150px">
             <Text fontSize="md" fontWeight="500" color={textColor}>
-              Các bạn hãy hoàn thiện tiếp chức năng thanh toán
+              BlueMoon chưa hỗ trợ thanh toán trực tuyến.
+            </Text>
+            <Text fontSize="md" color={textColor}>
+              Hộ gia đình vui lòng nộp tiền tại văn phòng Ban quản trị. Hóa đơn sẽ chuyển sang
+              "Đã thanh toán" ngay khi Ban quản trị ghi nhận khoản nộp.
             </Text>
           </Flex>
         </ModalBody>

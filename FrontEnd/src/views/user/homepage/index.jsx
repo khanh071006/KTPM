@@ -9,7 +9,6 @@ import {
   Tr,
   Th,
   Td,
-  Button,
   FormLabel,
   useColorModeValue,
   Image,
@@ -57,7 +56,7 @@ const HomePage = () => {
               Giới thiệu về BlueMoon
             </Text>
           </FormLabel>
-          <Text color="gray.600" lineHeight="relaxed" mb={4}>
+          <Text as="div" color="gray.600" lineHeight="relaxed" mb={4}>
             Chung cư <strong>BlueMoon</strong> là một khu dân cư hiện đại tọa lạc tại trung tâm thành phố, được thiết kế để mang lại cuộc sống tiện nghi và đẳng cấp cho cư dân. Được thành lập vào năm 2015, BlueMoon đã trở thành biểu tượng của sự sang trọng và thân thiện với môi trường.
             <br /><br />
             <strong>Tính năng nổi bật:</strong>
@@ -92,19 +91,6 @@ const HomePage = () => {
             <br /><br />
             <strong>Địa chỉ:</strong> Số 1, đường Đại Cồ Việt, Hai Bà Trưng, Hà Nội, Việt Nam.
           </Text>
-          <Box mt={4} textAlign="center">
-            <Button
-              variant="darkBrand"
-              color="white"
-              fontSize="sm"
-              fontWeight="500"
-              borderRadius="10px"
-              px="15px"
-              py="5px"
-            >
-              Tìm hiểu thêm
-            </Button>
-          </Box>
         </Box>
 
         {/* Events Section */}
