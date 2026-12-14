@@ -17,3 +17,17 @@ export const BILL_STATUS = {
 export const money = (v) => new Intl.NumberFormat('vi-VN').format(Math.round(v || 0)) + ' đ';
 export const date = (v) => (v ? new Date(v).toLocaleDateString('vi-VN') : '—');
 export const label = (map, v) => (v && map[v]) || v || '—';
+
+export const FEEDBACK_CATEGORY = {
+  REPAIR: 'Sửa chữa, hỏng hóc',
+  COMPLAINT: 'Khiếu nại',
+  SUGGESTION: 'Góp ý',
+  FEE: 'Thắc mắc về phí',
+  OTHER: 'Khác',
+};
+export const FEEDBACK_STATUS = {
+  NEW: { label: 'Mới', color: 'blue' },
+  IN_PROGRESS: { label: 'Đang xử lý', color: 'yellow' },
+  RESOLVED: { label: 'Đã xử lý', color: 'green' },
+  REJECTED: { label: 'Từ chối', color: 'red' },
+};

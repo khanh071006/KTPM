@@ -50,6 +50,8 @@ import UserTable from 'views/admin/user';
 import ResidentChanges from 'views/admin/residentChanges';
 import UserHomePage from 'views/user/homepage';
 import MyHousehold from 'views/user/household';
+import ResidentFeedback from 'views/user/feedback';
+import FeedbackInbox from 'views/admin/feedback';
 import AdminHomePage from 'views/admin/homepage';
 // Admin routes
 export const adminRoutes = [
@@ -68,6 +70,14 @@ export const adminRoutes = [
     roles: [ROLES.MANAGER, ROLES.CASHIER],
     icon: <Icon as={MdPayment} width="20px" height="20px" color="inherit" />,
     component: <CashierDesk />,
+  },
+  {
+    name: 'Phản ánh cư dân',
+    layout: '/admin',
+    path: '/feedback',
+    roles: [ROLES.MANAGER],
+    icon: <Icon as={MdFeedback} width="20px" height="20px" color="inherit" />,
+    component: <FeedbackInbox />,
   },
   {
     name: 'Tổng quan',
@@ -204,6 +214,13 @@ export const userRoutes = [
     path: '/household',
     icon: <Icon as={MdPeople} width="20px" height="20px" color="inherit" />,
     component: <MyHousehold />,
+  },
+  {
+    name: 'Phản ánh, yêu cầu',
+    layout: '/user',
+    path: '/feedback',
+    icon: <Icon as={MdFeedback} width="20px" height="20px" color="inherit" />,
+    component: <ResidentFeedback />,
   },
   {
     name: 'Thanh toán hóa đơn',
