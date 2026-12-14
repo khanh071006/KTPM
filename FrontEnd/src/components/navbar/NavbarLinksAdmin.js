@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Avatar,
   Button,
@@ -59,6 +59,11 @@ export default function HeaderLinks(props) {
   const [deletingIds, setDeletingIds] = useState({});
   const [markAllStatus, setMarkAllStatus] = useState('idle'); // Thêm state cho Mark all read
 
+  // Mã các thông báo chưa đọc đã thấy ở lần tải trước, để chỉ báo toast khi có thông báo mới.
+  // Giữ trong ref: nếu để fetchNotifications phụ thuộc vào state thì mỗi lần setNotifications tạo hàm mới,
+  // useEffect chạy lại và gọi API liên tục.
+  const knownUnreadIds = useRef(null);
+
   // Fetch notifications
   const fetchNotifications = useCallback(async () => {
     try {
@@ -75,11 +80,10 @@ export default function HeaderLinks(props) {
       const data = await response.json();
 
       // Check for new notifications
-      const newUnread = data.unreadNotifications.filter(
-        (newNotif) => !notifications.unreadNotifications.some(
-          (oldNotif) => oldNotif.id === newNotif.id
-        )
-      );
+      const unread = data.unreadNotifications || [];
+      const known = knownUnreadIds.current;
+      const newUnread = known === null ? unread : unread.filter((newNotif) => !known.has(newNotif.id));
+      knownUnreadIds.current = new Set(unread.map((n) => n.id));
       if (newUnread.length > 0) {
         toast({
           title: `Bạn có ${newUnread.length} thông báo mới`,
@@ -93,7 +97,7 @@ export default function HeaderLinks(props) {
     } catch (error) {
       console.error('Error fetching notifications:', error);
     }
-  }, [notifications.unreadNotifications, toast]);
+  }, [toast]);
 
   // Initial fetch and polling
   useEffect(() => {
