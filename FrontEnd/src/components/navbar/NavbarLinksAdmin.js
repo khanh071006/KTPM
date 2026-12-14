@@ -1,10 +1,9 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Avatar,
   Button,
   Flex,
   Icon,
-  Image,
   Link,
   Menu,
   MenuButton,
@@ -19,22 +18,24 @@ import { FaTrash, FaCheckCircle } from 'react-icons/fa';
 import { CgSpinner } from 'react-icons/cg';
 // Custom Components
 import { SearchBar } from 'components/navbar/searchBar/SearchBar';
+import BlueMoonBrand from 'components/BlueMoonBrand';
 import { SidebarResponsive } from 'components/sidebar/Sidebar';
 import PropTypes from 'prop-types';
 // Assets
-import navImage from 'assets/img/layout/Navbar.png';
 import { MdNotificationsNone, MdInfoOutline } from 'react-icons/md';
 import { IoMdMoon, IoMdSunny } from 'react-icons/io';
 import { FaEthereum } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '@chakra-ui/react';
-import routes from 'routes';
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+import { adminRoutes, userRoutes } from 'routes';
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:9090';
 
 export default function HeaderLinks(props) {
   const { secondary } = props;
   const { colorMode, toggleColorMode } = useColorMode();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const routes = pathname.startsWith('/user/') ? userRoutes : adminRoutes;
   const toast = useToast();
 
   // Chakra Color Mode
@@ -48,7 +49,6 @@ export default function HeaderLinks(props) {
     '14px 17px 40px 4px rgba(112, 144, 176, 0.18)',
     '14px 17px 40px 4px rgba(112, 144, 176, 0.06)',
   );
-  const borderButton = useColorModeValue('secondaryGray.500', 'whiteAlpha.200');
 
   // Notification state
   const [notifications, setNotifications] = useState({
@@ -58,6 +58,11 @@ export default function HeaderLinks(props) {
   });
   const [deletingIds, setDeletingIds] = useState({});
   const [markAllStatus, setMarkAllStatus] = useState('idle'); // Thêm state cho Mark all read
+
+  // Mã các thông báo chưa đọc đã thấy ở lần tải trước, để chỉ báo toast khi có thông báo mới.
+  // Giữ trong ref: nếu để fetchNotifications phụ thuộc vào state thì mỗi lần setNotifications tạo hàm mới,
+  // useEffect chạy lại và gọi API liên tục.
+  const knownUnreadIds = useRef(null);
 
   // Fetch notifications
   const fetchNotifications = useCallback(async () => {
@@ -71,17 +76,17 @@ export default function HeaderLinks(props) {
           Authorization: `Bearer ${token}`,
         },
       });
+      if (!response.ok) return;
       const data = await response.json();
 
       // Check for new notifications
-      const newUnread = data.unreadNotifications.filter(
-        (newNotif) => !notifications.unreadNotifications.some(
-          (oldNotif) => oldNotif.id === newNotif.id
-        )
-      );
+      const unread = data.unreadNotifications || [];
+      const known = knownUnreadIds.current;
+      const newUnread = known === null ? unread : unread.filter((newNotif) => !known.has(newNotif.id));
+      knownUnreadIds.current = new Set(unread.map((n) => n.id));
       if (newUnread.length > 0) {
         toast({
-          title: `You have ${newUnread.length} new notification${newUnread.length > 1 ? 's' : ''}`,
+          title: `Bạn có ${newUnread.length} thông báo mới`,
           status: 'info',
           duration: 3000,
           isClosable: true,
@@ -92,7 +97,7 @@ export default function HeaderLinks(props) {
     } catch (error) {
       console.error('Error fetching notifications:', error);
     }
-  }, [notifications.unreadNotifications, toast]);
+  }, [toast]);
 
   // Initial fetch and polling
   useEffect(() => {
@@ -130,7 +135,7 @@ export default function HeaderLinks(props) {
 
       setMarkAllStatus('success');
       toast({
-        title: 'Notifications marked as read',
+        title: 'Đã đánh dấu tất cả thông báo là đã đọc',
         status: 'success',
         duration: 2000,
         isClosable: true,
@@ -144,7 +149,7 @@ export default function HeaderLinks(props) {
       console.error('Error marking notifications as read:', error);
       setMarkAllStatus('idle');
       toast({
-        title: 'Error marking notifications as read',
+        title: 'Không thể đánh dấu các thông báo là đã đọc',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -188,7 +193,7 @@ export default function HeaderLinks(props) {
       }, 1000);
 
       toast({
-        title: 'Notification deleted',
+        title: 'Đã xóa thông báo',
         status: 'success',
         duration: 2000,
         isClosable: true,
@@ -201,7 +206,7 @@ export default function HeaderLinks(props) {
         return newState;
       });
       toast({
-        title: 'Error deleting notification',
+        title: 'Không thể xóa thông báo',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -248,7 +253,7 @@ export default function HeaderLinks(props) {
   
       if (linkHeader && linkAPI) {
         toast({
-          title: `Redirecting to ${linkHeader}...`,
+          title: `Đang mở ${linkHeader}…`,
           status: 'info',
           duration: 2000,
           isClosable: true,
@@ -262,7 +267,7 @@ export default function HeaderLinks(props) {
     } catch (error) {
       console.error('Error marking notification as read:', error);
       toast({
-        title: 'Error marking notification as read',
+        title: 'Không thể đánh dấu thông báo là đã đọc',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -270,7 +275,7 @@ export default function HeaderLinks(props) {
 
       if (linkHeader && linkAPI) {
         toast({
-          title: `Redirecting to ${linkHeader}...`,
+          title: `Đang mở ${linkHeader}…`,
           status: 'info',
           duration: 2000,
           isClosable: true,
@@ -286,8 +291,8 @@ export default function HeaderLinks(props) {
   const handleLogout = async () => {
     try {
       toast({
-        title: 'Logout successful!',
-        description: 'You will be redirected shortly...',
+        title: 'Đã đăng xuất',
+        description: 'Đang chuyển về trang đăng nhập…',
         status: 'success',
         duration: 2000,
         isClosable: true,
@@ -313,6 +318,7 @@ export default function HeaderLinks(props) {
       boxShadow={shadow}
     >
       <SearchBar
+        placeholder="Tìm kiếm…"
         mb={() => {
           if (secondary) {
             return { base: '10px', md: 'unset' };
@@ -333,7 +339,7 @@ export default function HeaderLinks(props) {
       ></Flex>
       <SidebarResponsive routes={routes} />
       <Menu>
-        <MenuButton p="0px" position="relative">
+        <MenuButton p="0px" position="relative" aria-label="Thông báo">
           <Icon
             mt="6px"
             as={MdNotificationsNone}
@@ -373,7 +379,7 @@ export default function HeaderLinks(props) {
         >
           <Flex w="100%" mb="20px" justify="space-between" align="center">
             <Text fontSize="md" fontWeight="600" color={textColor}>
-              Notifications
+              Thông báo
             </Text>
             {notifications.unreadCount > 0 && (
               <Flex align="center" onClick={handleMarkAllRead} cursor="pointer">
@@ -383,7 +389,7 @@ export default function HeaderLinks(props) {
                   color={textColorBrand}
                   mr="8px"
                 >
-                  Mark all read
+                  Đánh dấu tất cả là đã đọc
                 </Text>
                 <Icon
                   as={
@@ -409,7 +415,7 @@ export default function HeaderLinks(props) {
             {notifications.unreadNotifications.length === 0 &&
               notifications.readNotifications.length === 0 && (
                 <Text fontSize="sm" color="gray.500">
-                  No notifications
+                  Chưa có thông báo
                 </Text>
               )}
             {notifications.unreadNotifications.map((notification) => (
@@ -430,7 +436,7 @@ export default function HeaderLinks(props) {
                     {notification.message}
                   </Text>
                   <Text fontSize="xs" color="gray.500">
-                    {new Date(notification.createdAt).toLocaleString()}
+                    {new Date(notification.createdAt).toLocaleString('vi-VN')}
                   </Text>
                 </Flex>
                 <Icon
@@ -479,7 +485,7 @@ export default function HeaderLinks(props) {
                     {notification.message}
                   </Text>
                   <Text fontSize="xs" color="gray.400">
-                    {new Date(notification.createdAt).toLocaleString()}
+                    {new Date(notification.createdAt).toLocaleString('vi-VN')}
                   </Text>
                 </Flex>
                 <Icon
@@ -516,7 +522,7 @@ export default function HeaderLinks(props) {
       </Menu>
 
       <Menu>
-        <MenuButton p="0px">
+        <MenuButton p="0px" aria-label="Thông tin giao diện">
           <Icon
             mt="6px"
             as={MdInfoOutline}
@@ -537,47 +543,15 @@ export default function HeaderLinks(props) {
           minW={{ base: 'unset' }}
           maxW={{ base: '360px', md: 'unset' }}
         >
-          <Image src={navImage} borderRadius="16px" mb="28px" />
-          <Flex flexDirection="column">
-            <Link w="100%" href="https://horizon-ui.com/pro">
-              <Button w="100%" h="44px" mb="10px" variant="brand">
-                Buy Horizon UI PRO
-              </Button>
-            </Link>
-            <Link
-              w="100%"
-              href="https://horizon-ui.com/documentation/docs/introduction"
-            >
-              <Button
-                w="100%"
-                h="44px"
-                mb="10px"
-                border="1px solid"
-                bg="transparent"
-                borderColor={borderButton}
-              >
-                See Documentation
-              </Button>
-            </Link>
-            <Link
-              w="100%"
-              href="https://github.com/horizon-ui/horizon-ui-chakra-ts"
-            >
-              <Button
-                w="100%"
-                h="44px"
-                variant="no-hover"
-                color={textColor}
-                bg="transparent"
-              >
-                Try Horizon Free
-              </Button>
-            </Link>
-          </Flex>
+          <BlueMoonBrand mb={3} />
+          <Link href="https://horizon-ui.com/documentation/docs/introduction" color={textColorBrand}>
+            Tài liệu giao diện Horizon UI
+          </Link>
         </MenuList>
       </Menu>
 
       <Button
+        aria-label={colorMode === 'light' ? 'Bật chế độ tối' : 'Bật chế độ sáng'}
         variant="no-hover"
         bg="transparent"
         p="0px"
@@ -596,12 +570,12 @@ export default function HeaderLinks(props) {
         />
       </Button>
       <Menu>
-        <MenuButton p="0px">
+        <MenuButton p="0px" aria-label="Tài khoản">
           <Avatar
             _hover={{ cursor: 'pointer' }}
             color="white"
             name="Adela Parkson"
-            bg="#11047A"
+            bg="brand.700"
             size="sm"
             w="40px"
             h="40px"
@@ -627,7 +601,7 @@ export default function HeaderLinks(props) {
               fontWeight="700"
               color={textColor}
             >
-              👋 Hey, my friend!
+              Tài khoản của bạn
             </Text>
           </Flex>
           <Flex flexDirection="column" p="10px">
@@ -637,7 +611,7 @@ export default function HeaderLinks(props) {
               borderRadius="8px"
               px="14px"
             >
-              <Text fontSize="sm">Profile Settings</Text>
+              <Text fontSize="sm">Cài đặt hồ sơ</Text>
             </MenuItem>
             <MenuItem
               _hover={{ bg: 'none' }}
@@ -645,7 +619,7 @@ export default function HeaderLinks(props) {
               borderRadius="8px"
               px="14px"
             >
-              <Text fontSize="sm">Newsletter Settings</Text>
+              <Text fontSize="sm">Cài đặt nhận bản tin</Text>
             </MenuItem>
             <MenuItem
               _hover={{ bg: 'none' }}
@@ -655,7 +629,7 @@ export default function HeaderLinks(props) {
               px="14px"
               onClick={handleLogout}
             >
-              <Text fontSize="sm">Log out</Text>
+              <Text fontSize="sm">Đăng xuất</Text>
             </MenuItem>
           </Flex>
         </MenuList>

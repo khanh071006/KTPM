@@ -43,10 +43,10 @@ import {
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>
-               'Your Apartment Detail'
+               Chi tiết căn hộ
   
           </ModalHeader>
-          <ModalCloseButton />
+          <ModalCloseButton aria-label="Đóng" />
           <ModalBody>
             <Flex direction="row" w="100%" gap="20px">
               <Box flex="1">
@@ -59,7 +59,7 @@ import {
                         color={textColor}
                         mb="8px"
                       >
-                        Apartment Number<Text color={brandStars}>*</Text>
+                        Mã căn hộ<Text color={brandStars}>*</Text>
                       </FormLabel>
                       <Input
                         type="text"
@@ -84,7 +84,7 @@ import {
                         color={textColor}
                         mb="8px"
                       >
-                        Room Number<Text color={brandStars}>*</Text>
+                        Số phòng<Text color={brandStars}>*</Text>
                       </FormLabel>
                       <Input
                         name="roomNumber"
@@ -113,7 +113,7 @@ import {
                     color={textColor}
                     mb="8px"
                   >
-                    Floor<Text color={brandStars}>*</Text>
+                    Tầng<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="floor"
@@ -137,7 +137,7 @@ import {
                     color={textColor}
                     mb="8px"
                   >
-                    Area (m²)<Text color={brandStars}>*</Text>
+                    Diện tích (m²)<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="area"
@@ -161,7 +161,7 @@ import {
                     color={textColor}
                     mb="8px"
                   >
-                    Date Created<Text color={brandStars}>*</Text>
+                    Ngày tạo<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="dateCreated"
@@ -193,7 +193,7 @@ import {
               py="5px"
               onClick={onClose}
             >
-              Close
+              Đóng
             </Button>
           </ModalFooter>
         </ModalContent>

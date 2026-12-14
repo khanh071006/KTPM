@@ -76,8 +76,8 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
       const newData = response.data.data || response.data;
       if (newData.length === 0) {
         toast({
-          title: 'No available apartments',
-          description: 'No apartments match the provided filters.',
+          title: 'Chưa có căn hộ phù hợp',
+          description: 'Không có căn hộ phù hợp với bộ lọc.',
           status: 'info',
           duration: 5000,
           isClosable: true,
@@ -136,7 +136,7 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
     <Modal isOpen={isOpen} onClose={onClose} size="5xl">
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>Filter Apartments</ModalHeader>
+        <ModalHeader>Lọc căn hộ</ModalHeader>
         <ModalBody>
           <form onSubmit={handleFilterSubmit}>
             <Flex direction="row" w="100%" gap="20px">
@@ -150,13 +150,13 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                     color={textColor}
                     mb="8px"
                   >
-                    Apartment Number<Text color={brandStars}>*</Text>
+                    Mã căn hộ<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="apartmentNumber"
                     value={filters.apartmentNumber}
                     onChange={handleFilterChange}
-                    placeholder="Enter apartment number"
+                    placeholder="Nhập mã căn hộ"
                     variant="auth"
                     fontSize="sm"
                     ms={{ base: '0px', md: '0px' }}
@@ -174,13 +174,13 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                     color={textColor}
                     mb="8px"
                   >
-                    Room Number<Text color={brandStars}>*</Text>
+                    Số phòng<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="roomNumber"
                     value={filters.roomNumber}
                     onChange={handleFilterChange}
-                    placeholder="Enter room number"
+                    placeholder="Nhập số phòng"
                     variant="auth"
                     fontSize="sm"
                     ms={{ base: '0px', md: '0px' }}
@@ -198,13 +198,13 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                     color={textColor}
                     mb="8px"
                   >
-                    Floors<Text color={brandStars}>*</Text>
+                    Tầng<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="floors"
                     value={filters.floors}
                     onChange={handleFilterChange}
-                    placeholder="Enter floors (e.g., 1,2,3)"
+                    placeholder="Nhập tầng, ví dụ 1,2,3"
                     variant="auth"
                     fontSize="sm"
                     ms={{ base: '0px', md: '0px' }}
@@ -222,7 +222,7 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                     color={textColor}
                     mb="8px"
                   >
-                    Filter Logic<Text color={brandStars}>*</Text>
+                    Điều kiện lọc<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <RadioGroup
                     name="filterLogic"
@@ -231,10 +231,10 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                   >
                     <HStack spacing="24px">
                       <Radio value="AND" fontSize="sm">
-                        And
+                        Đồng thời
                       </Radio>
                       <Radio value="OR" fontSize="sm">
-                        Or
+                        Hoặc
                       </Radio>
                     </HStack>
                   </RadioGroup>
@@ -250,14 +250,14 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                     color={textColor}
                     mb="8px"
                   >
-                    Min Area<Text color={brandStars}>*</Text>
+                    Diện tích tối thiểu<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="minArea"
                     type="number"
                     value={filters.minArea}
                     onChange={handleFilterChange}
-                    placeholder="Enter min area"
+                    placeholder="Nhập diện tích tối thiểu"
                     variant="auth"
                     fontSize="sm"
                     ms={{ base: '0px', md: '0px' }}
@@ -275,14 +275,14 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                     color={textColor}
                     mb="8px"
                   >
-                    Max Area<Text color={brandStars}>*</Text>
+                    Diện tích tối đa<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="maxArea"
                     type="number"
                     value={filters.maxArea}
                     onChange={handleFilterChange}
-                    placeholder="Enter max area"
+                    placeholder="Nhập diện tích tối đa"
                     variant="auth"
                     fontSize="sm"
                     ms={{ base: '0px', md: '0px' }}
@@ -300,13 +300,13 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                     color={textColor}
                     mb="8px"
                   >
-                    Status<Text color={brandStars}>*</Text>
+                    Trạng thái<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="status"
                     value={filters.status}
                     onChange={handleFilterChange}
-                    placeholder="Enter statuses (e.g., AVAILABLE,OCCUPIED)"
+                    placeholder="Nhập mã trạng thái, ví dụ VACANT,OCCUPIED"
                     variant="auth"
                     fontSize="sm"
                     ms={{ base: '0px', md: '0px' }}
@@ -324,13 +324,13 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
                     color={textColor}
                     mb="8px"
                   >
-                    Type<Text color={brandStars}>*</Text>
+                    Loại<Text color={brandStars}>*</Text>
                   </FormLabel>
                   <Input
                     name="type"
                     value={filters.type}
                     onChange={handleFilterChange}
-                    placeholder="Enter types (e.g., PENTHOUSE,KIOT,STANDARD)"
+                    placeholder="Nhập mã loại căn hộ, ví dụ PENHOUSE,KIOT,STANDARD"
                     variant="auth"
                     fontSize="sm"
                     ms={{ base: '0px', md: '0px' }}
@@ -372,7 +372,7 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
             mr={3}
             onClick={handleResetFilters}
           >
-            Reset
+            Đặt lại
           </Button>
           <Button
             variant="darkBrand"
@@ -392,7 +392,7 @@ export default function ApartmentFilterModal({ isOpen, onClose, onFilterSuccess 
               ) : null
             }
           >
-            {isFiltering ? 'Filtering...' : filterSuccess ? 'Success' : 'Filter'}
+            {isFiltering ? 'Đang lọc…' : filterSuccess ? 'Thành công' : 'Lọc'}
           </Button>
         </ModalFooter>
       </ModalContent>

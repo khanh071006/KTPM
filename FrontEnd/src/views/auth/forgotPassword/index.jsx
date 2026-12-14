@@ -47,7 +47,6 @@ import {
 import { HSeparator } from 'components/separator/Separator';
 import DefaultAuth from 'layouts/auth/Default';
 // Assets
-import illustration from 'assets/img/auth/auth.png';
 import { FcGoogle } from 'react-icons/fc';
 import { MdOutlineRemoveRedEye } from 'react-icons/md';
 import { RiEyeCloseLine } from 'react-icons/ri';
@@ -86,88 +85,44 @@ function SignIn() {
   const [error, setError] = useState('');
 
   const handleSend = async () => {
-    const requestBody = { username: OTP }; // Create a JSON object containing the OTP
-  
-    console.log('Data sent to backend:', JSON.stringify(requestBody, null, 2)); // ✅ Log the sent data
-  
     try {
-      const resendResponse = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+      const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // Ensure session is sent
-        body: JSON.stringify(requestBody), // ✅ Send OTP to the server
+        credentials: 'include',
+        body: JSON.stringify({ username: OTP }),
       });
-  
-      const resendData = await resendResponse.json();
-      console.log("resendData = ", resendData)
-      
-      if (resendData.message === 'OTP sent successfully') {
-        toast({
-          title: 'Username Verification Successful!',
-          description: 'Sending OTP code to your email',
-          status: 'success',
-          duration: 1000,
-          isClosable: true,
-        });
-  
-        localStorage.setItem('username', OTP);
-        setTimeout(() => {
-          navigate('/auth/verify-forgot-password');
-        }, 2000);
-      }else if (resendData.message === 'Phiên đăng ký đã hết hạn!') {
-        toast({
-            title: 'Verification Failed!',
-            description: 'Session is outdated',
-            status: 'error',
-            duration: 2000,
-            isClosable: true,
-          });
-  
-        localStorage.clear();
-        setTimeout(() => {
-          navigate('/auth/sign-up');
-        }, 2000);
-      }
-      else if (resendData.message === 'OTP không đúng. Vui lòng thử lại!!') {
-        toast({
-            title: 'Verification Failed!',
-            description: 'OTP is wrong. Please try again!',
-            status: 'error',
-            duration: 2000,
-            isClosable: true,
-          });
-  
-      }
-       else {
-        toast({
-          title: 'Verification Failed!',
-          description: 'Session is outdated',
-          status: 'error',
-          duration: 2000,
-          isClosable: true,
-        });
+      const data = await response.json();
 
-          
-        localStorage.clear();
-        setTimeout(() => {
-          navigate('/auth/sign-up');
-        }, 2000);
+      if (!response.ok || !data.success) {
+        toast({
+          title: 'Không gửi được mã OTP',
+          description: data.message === 'Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+            ? data.message
+            : 'Vui lòng kiểm tra tên đăng nhập và thử lại.',
+          status: 'error',
+          isClosable: true,
+        });
+        return;
       }
-    } catch (error) {
-      console.error('Error sending OTP:', error);
+
       toast({
-        title: 'Connection Error!',
-        description: 'Please try again later.',
-        status: 'error',
+        title: 'Đã gửi mã OTP',
+        description: 'Kiểm tra email để lấy mã đặt lại mật khẩu.',
+        status: 'success',
         duration: 2000,
         isClosable: true,
-
       });
+      localStorage.setItem('username', OTP);
+      setTimeout(() => navigate('/auth/verify-forgot-password'), 2000);
+    } catch (error) {
+      console.error('OTP request error:', error);
+      toast({ title: 'Không thể kết nối đến máy chủ', description: 'Vui lòng thử lại.', status: 'error', isClosable: true });
     }
   };
 
   return (
-    <DefaultAuth illustrationBackground={illustration} image={illustration}>
+    <DefaultAuth>
       <Flex
         maxW={{ base: '100%', md: 'max-content' }}
         w="100%"
@@ -183,7 +138,7 @@ function SignIn() {
       >
         <Box me="auto">
           <Heading color={textColor} fontSize="36px" mb="10px">
-            Change Password
+            Quên mật khẩu
           </Heading>
           <Text
             mb="36px"
@@ -192,7 +147,7 @@ function SignIn() {
             fontWeight="400"
             fontSize="md"
           >
-            Enter your usename to change your password
+            Nhập tên đăng nhập để nhận mã đặt lại mật khẩu qua email.
           </Text>
         </Box>
         <Flex
@@ -207,17 +162,17 @@ function SignIn() {
           mb={{ base: '20px', md: 'auto' }}
         >
           <FormControl>
-            <FormLabel
+            <FormLabel htmlFor="forgotPassword-name"
               ms="4px"
               fontSize="sm"
               fontWeight="500"
               color={textColor}
               display="flex"
             >
-              Username<Text color={brandStars}>*</Text>
+              Tên đăng nhập<Text color={brandStars}>*</Text>
             </FormLabel>
             <InputGroup size="md">
-              <Input
+              <Input id="forgotPassword-name"
                 isRequired={true}
                 type = "text"
                 fontSize="sm"
@@ -242,7 +197,7 @@ function SignIn() {
               mb="24px"
               onClick={handleSend}
             >
-              Submit
+              Gửi mã OTP
             </Button>
           </FormControl>
           <Flex
@@ -253,7 +208,7 @@ function SignIn() {
             mt="0px"
           >
             <Text color={textColorDetails} fontWeight="400" fontSize="14px">
-              Not registered yet?
+              Chưa có tài khoản?
               <NavLink to="/auth/sign-up">
                 <Text
                   color={textColorBrand}
@@ -261,7 +216,7 @@ function SignIn() {
                   ms="5px"
                   fontWeight="500"
                 >
-                  Create an Account
+                  Tạo tài khoản
                 </Text>
               </NavLink>
             </Text>

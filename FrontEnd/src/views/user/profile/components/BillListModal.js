@@ -1,3 +1,4 @@
+import { displayLabel } from "variables/displayLabels";
 import {
     Modal,
     ModalOverlay,
@@ -58,37 +59,37 @@ import {
       <Modal isOpen={isOpen} onClose={onClose} size="6xl">
         <ModalOverlay />
         <ModalContent>
-          <ModalHeader>Your Bill List</ModalHeader>
-          <ModalCloseButton />
+          <ModalHeader>Danh sách hóa đơn</ModalHeader>
+          <ModalCloseButton aria-label="Đóng" />
           <ModalBody>
             <Table variant="simple">
               <Thead>
                 <Tr>
                   <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400" cursor="pointer" onClick={() => requestSort("billType")}>
-                    Bill Type
+                    Loại hóa đơn
                   </Th>
                   <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400" cursor="pointer" onClick={() => requestSort("amount")}>
-                    Amount
+                    Số tiền
                   </Th>
                   <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400" cursor="pointer" onClick={() => requestSort("dueDate")}>
-                    Due Date
+                    Hạn nộp
                   </Th>
                   <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400" cursor="pointer" onClick={() => requestSort("description")}>
-                    Description
+                    Mô tả
                   </Th>
                   <Th justifyContent="space-between" align="center" fontSize={{ sm: '10px', lg: '12px' }} color="gray.400" cursor="pointer" onClick={() => requestSort("status")}>
-                    Status
+                    Trạng thái
                   </Th>
                 </Tr>
               </Thead>
               <Tbody>
                 {displayedUsers.map((user) => (
                   <Tr key={user.id}>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.billType}</Td>
+                    <Td color={textColor} fontSize="sm" fontWeight="700">{displayLabel(user.billType)}</Td>
                     <Td color={textColor} fontSize="sm" fontWeight="700">{user.amount}</Td>
                     <Td color={textColor} fontSize="sm" fontWeight="700">{user.dueDate}</Td>
                     <Td color={textColor} fontSize="sm" fontWeight="700">{user.description}</Td>
-                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.status || "N/A"}</Td>
+                    <Td color={textColor} fontSize="sm" fontWeight="700">{user.status || "—"}</Td>
                   </Tr>
                 ))}
               </Tbody>
@@ -98,12 +99,12 @@ import {
             <Flex justify="space-between" w="100%">
               <Box>
                 <Text color={textColor} fontSize="sm" fontWeight="700">
-                  Page {currentPage} of {totalPages}
+                  Trang {currentPage} / {totalPages}
                 </Text>
               </Box>
               <Flex gap={2}>
                 <Button onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))} isDisabled={currentPage === 1}>
-                  Previous
+                  Trước
                 </Button>
                 {[...Array(totalPages)].map((_, index) => (
                   <Button
@@ -115,7 +116,7 @@ import {
                   </Button>
                 ))}
                 <Button onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))} isDisabled={currentPage === totalPages}>
-                  Next
+                  Sau
                 </Button>
               </Flex>
             </Flex>

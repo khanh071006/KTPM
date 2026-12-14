@@ -22,6 +22,22 @@ import {
   import { WarningIcon } from '@chakra-ui/icons';
   import { MdCheckCircle } from 'react-icons/md';
   
+  // Trẻ dưới 14 tuổi chưa được cấp CCCD nên được để trống; từ 14 tuổi phải nhập 9 hoặc 12 chữ số
+  const CITIZEN_ID_AGE = 14;
+  const ageOn = (dateOfBirth) => {
+    const dob = new Date(dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    if (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) age--;
+    return age;
+  };
+  const isCitizenIdValid = (citizenId, dateOfBirth) => {
+    const value = (citizenId || '').trim();
+    if (value === '') return dateOfBirth !== '' && ageOn(dateOfBirth) < CITIZEN_ID_AGE;
+    return /^(\d{9}|\d{12})$/.test(value);
+  };
+  const isDateOfBirthValid = (dateOfBirth) => dateOfBirth !== '' && dateOfBirth >= '1900-01-01';
+
   const UserModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) => {
     const brandStars = useColorModeValue('brand.500', 'brand.400');
     const textColor = useColorModeValue('secondaryGray.900', 'white');
@@ -45,6 +61,11 @@ import {
         setFormData({
           fullName: userData.fullName || '',
           age: userData.age || '',
+          gender: userData.gender || 'Nam',
+          dateOfBirth: userData.dateOfBirth || '',
+          citizenId: userData.citizenId || '',
+          relationshipToHead: userData.relationshipToHead || (userData.householdHead ? 'Chủ hộ' : ''),
+          householdHead: Boolean(userData.householdHead),
           phone: userData.phone || '',
           role: userData.role || 'ADMIN',
           status: userData.status || 'THUONGTRU',
@@ -62,6 +83,11 @@ import {
           role: 'ADMIN',
           fullName: '',
           age: '',
+          gender: 'Nam',
+          dateOfBirth: '',
+          citizenId: '',
+          relationshipToHead: '',
+          householdHead: false,
           status: 'THUONGTRU',
           apartmentNumbers: '',
         });
@@ -79,14 +105,18 @@ import {
             formData.password.trim() !== '' &&
             formData.phone.trim() !== '' &&
             formData.fullName.trim() !== '' &&
-            formData.age !== '' && !isNaN(formData.age) &&
+            isDateOfBirthValid(formData.dateOfBirth) &&
+            isCitizenIdValid(formData.citizenId, formData.dateOfBirth) &&
+            (formData.relationshipToHead || '').trim() !== '' &&
             formData.apartmentNumbers.trim() !== '' &&
             formData.status !== ''
           );
         } else if (mode === 'edit') {
           return (
             formData.fullName.trim() !== '' &&
-            formData.age !== '' && !isNaN(formData.age) &&
+            isDateOfBirthValid(formData.dateOfBirth) &&
+            isCitizenIdValid(formData.citizenId, formData.dateOfBirth) &&
+            (formData.relationshipToHead || '').trim() !== '' &&
             formData.phone.trim() !== '' &&
             formData.apartmentNumbers.trim() !== '' &&
             formData.status !== '' &&
@@ -100,7 +130,13 @@ import {
   
     const handleChange = (e) => {
       const { name, value } = e.target;
-      setFormData((prev) => ({ ...prev, [name]: value }));
+      setFormData((prev) => ({
+         ...prev,
+         [name]: value,
+         ...(name === 'relationshipToHead'
+           ? { householdHead: value === 'Chủ hộ' }
+           : {}),
+      }));
     };
   
     const handleSubmit = async (e) => {
@@ -126,12 +162,12 @@ import {
         <ModalContent>
           <ModalHeader>
             {mode === 'create'
-              ? 'Create User'
+              ? 'Thêm tài khoản'
               : mode === 'edit'
-                ? 'Edit User'
-                : 'User Details'}
+                ? 'Sửa tài khoản'
+                : 'Chi tiết tài khoản'}
           </ModalHeader>
-          <ModalCloseButton />
+          <ModalCloseButton aria-label="Đóng" />
           <ModalBody>
             <form onSubmit={handleSubmit}>
               <Flex direction="row" w="100%" gap="20px">
@@ -147,7 +183,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Username<Text color={brandStars}>*</Text>
+                          Tên đăng nhập<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Input
                           type="text"
@@ -171,7 +207,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Password<Text color={brandStars}>*</Text>
+                          Mật khẩu<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Input
                           type="password"
@@ -218,7 +254,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Phone<Text color={brandStars}>*</Text>
+                          Số điện thoại<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Input
                           type="tel"
@@ -246,7 +282,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Phone<Text color={brandStars}>*</Text>
+                          Số điện thoại<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Input
                           type="tel"
@@ -274,7 +310,7 @@ import {
                           color={textColor}
                           mb="8px"
                         >
-                          Role<Text color={brandStars}>*</Text>
+                          Vai trò<Text color={brandStars}>*</Text>
                         </FormLabel>
                         <Select
                           name="role"
@@ -289,8 +325,8 @@ import {
                           onChange={handleChange}
                           isDisabled={mode === 'view'}
                         >
-                          <option value="ADMIN">ADMIN</option>
-                          <option value="USER">USER</option>
+                          <option value="ADMIN">Quản trị</option>
+                          <option value="USER">Cư dân</option>
                         </Select>
                       </>
                     )}
@@ -334,7 +370,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Full name<Text color={brandStars}>*</Text>
+                      Họ và tên<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       name="fullName"
@@ -357,22 +393,25 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Age<Text color={brandStars}>*</Text>
+                      Giới tính<Text color={brandStars}>*</Text>
                     </FormLabel>
-                    <Input
-                      type="number"
-                      name="age"
+                    <Select
+                      name="gender"
                       isRequired={true}
                       variant="auth"
                       fontSize="sm"
-                      ms={{ base: '0px', md: '0px' }}
                       mb="24px"
                       fontWeight="500"
                       size="lg"
-                      value={formData.age}
+                      value={formData.gender}
                       onChange={handleChange}
-                      isReadOnly={mode === 'view'}
-                    />
+                      isDisabled={mode === 'view'}
+                    >
+                      <option value="Nam">Nam</option>
+                      <option value="Nữ">Nữ</option>
+                      <option value="Khác">Khác</option>
+                    </Select>
+
                     <FormLabel
                       display="flex"
                       ms="4px"
@@ -381,7 +420,87 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Status<Text color={brandStars}>*</Text>
+                      Ngày sinh<Text color={brandStars}>*</Text>
+                    </FormLabel>
+                    <Input
+                      type="date"
+                      name="dateOfBirth"
+                      min="1900-01-01"
+                      isRequired={true}
+                      variant="auth"
+                      fontSize="sm"
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                      value={formData.dateOfBirth}
+                      onChange={handleChange}
+                      isReadOnly={mode === 'view'}
+                    />
+
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Số CCCD (9 hoặc 12 số, trẻ dưới 14 tuổi để trống)
+                    </FormLabel>
+                    <Input
+                      type="text"
+                      name="citizenId"
+                      variant="auth"
+                      fontSize="sm"
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                      placeholder="Nhập 9 hoặc 12 chữ số"
+                      value={formData.citizenId}
+                      onChange={handleChange}
+                      isReadOnly={mode === 'view'}
+                    />
+
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Quan hệ với chủ hộ<Text color={brandStars}>*</Text>
+                    </FormLabel>
+                    <Select
+                      name="relationshipToHead"
+                      isRequired={true}
+                      variant="auth"
+                      fontSize="sm"
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                      placeholder="Chọn quan hệ"
+                      value={formData.relationshipToHead}
+                      onChange={handleChange}
+                      isDisabled={mode === 'view'}
+                    >
+                      <option value="Chủ hộ">Chủ hộ</option>
+                      <option value="Vợ">Vợ</option>
+                      <option value="Chồng">Chồng</option>
+                      <option value="Con">Con</option>
+                      <option value="Bố">Bố</option>
+                      <option value="Mẹ">Mẹ</option>
+                      <option value="Khác">Khác</option>
+                    </Select>
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Trạng thái<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Select
                       name="status"
@@ -396,9 +515,9 @@ import {
                       onChange={handleChange}
                       isDisabled={mode === 'view'}
                     >
-                      <option value="THUONGTRU">THUONGTRU</option>
-                      <option value="TAMTRU">TAMTRU</option>
-                      <option value="TAMVANG">TAMVANG</option>
+                      <option value="THUONGTRU">Thường trú</option>
+                      <option value="TAMTRU">Tạm trú</option>
+                      <option value="TAMVANG">Tạm vắng</option>
                     </Select>
                     <FormLabel
                       display="flex"
@@ -408,7 +527,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Apartment Numbers<Text color={brandStars}>*</Text>
+                      Mã căn hộ<Text color={brandStars}>*</Text>
                     </FormLabel>
                     <Input
                       type="text"
@@ -466,7 +585,7 @@ import {
                   ) : null
                 }
               >
-                {isSubmitting ? 'Saving...' : submitSuccess ? 'Success' : 'Save'}
+                {isSubmitting ? 'Đang lưu…' : submitSuccess ? 'Thành công' : 'Lưu'}
               </Button>
             )}
             <Button
@@ -480,7 +599,7 @@ import {
               onClick={onClose}
               ml={3}
             >
-              Close
+              Đóng
             </Button>
           </ModalFooter>
         </ModalContent>

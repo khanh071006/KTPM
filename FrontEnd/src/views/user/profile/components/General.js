@@ -28,12 +28,13 @@ export default function GeneralInformation(props) {
     });
   // Chakra Color Mode
 
-  const [user, setUser] = useState({});
+  const [user, setUser] = useState(null);
+  const [profileError, setProfileError] = useState(false);
 
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        console.log('Đang fetch');
+
         const token = localStorage.getItem("token");
         const response = await fetch(`${API_BASE_URL}/api/user/home`, {
           method: "GET",
@@ -42,11 +43,12 @@ export default function GeneralInformation(props) {
             "Content-Type": "application/json"
           }
         });
-        const rawData = await response.json();
-        console.log('rawData = ', rawData);
-        setUser(rawData.resident);
-      } catch (error) {
-        console.error("Error fetching user data:", error);
+        if (!response.ok) throw new Error('Không tải được hồ sơ');
+        const { resident } = await response.json();
+        if (!resident) throw new Error('Thiếu dữ liệu hồ sơ');
+        setUser(resident);
+      } catch {
+        setProfileError(true);
       }
     };
 
@@ -78,7 +80,7 @@ export default function GeneralInformation(props) {
       
       // Thêm userId vào formData
       const updatedFormData = { ...formData, userId: dataGet.userId };
-      console.log("updatedFormData = ", updatedFormData)
+
       
       try {
         const responsePost = await fetch(`${API_BASE_URL}/api/user/change-password`, {
@@ -104,7 +106,7 @@ export default function GeneralInformation(props) {
         // Xử lý khi đổi mật khẩu thành công
         console.log("Password changed successfully:", responseData.message);
         toast({
-          title: 'Changing Password Successful!',
+          title: 'Đã đổi mật khẩu',
           status: 'success',
           duration: 4000,
           isClosable: true,
@@ -136,13 +138,15 @@ export default function GeneralInformation(props) {
         fontSize='2xl'
         mt='10px'
         mb='4px'>
-        Your Information
+        Thông tin cá nhân
       </Text>
-      <SimpleGrid columns='2' gap='20px'>
-          <Information boxShadow={cardShadow} title='Full Name' value={user.fullName} />
-          <Information boxShadow={cardShadow} title='Email' value={user.email} />
-          <Information boxShadow={cardShadow} title='Phone' value={user.phone} />
-          <Information boxShadow={cardShadow} title='Age' value={user.age} />
+      {profileError && <Text role="alert" color="red.500">Không tải được thông tin cá nhân.</Text>}
+      {!user && !profileError && <Text role="status">Đang tải thông tin cá nhân…</Text>}
+      <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} mt={3}>
+          <Information boxShadow={cardShadow} title='Họ và tên' value={user?.fullName} />
+          <Information boxShadow={cardShadow} title='Email' value={user?.email} />
+          <Information boxShadow={cardShadow} title='Số điện thoại' value={user?.phone} />
+          <Information boxShadow={cardShadow} title='Tuổi' value={user?.age} />
           <Button
                   variant="darkBrand"
                   color="white"
@@ -156,7 +160,7 @@ export default function GeneralInformation(props) {
                     setMode('create');
                   }}
                 >
-                  Change password
+                  Đổi mật khẩu
                 </Button>
       </SimpleGrid>
               <ChangePassModal

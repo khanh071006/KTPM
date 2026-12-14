@@ -20,7 +20,7 @@ import { useState, useEffect } from 'react';
 import { WarningIcon } from '@chakra-ui/icons'; 
 
 const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) => {
-  const brandStars = useColorModeValue('brand.500', 'brand.400');
+
   const textColor = useColorModeValue('secondaryGray.900', 'white');
   const [formData, setFormData] = useState({
     ...(mode === 'create' ? { oldPassword: '' } : {}), 
@@ -41,6 +41,28 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
+  const errorMessages = (
+    Array.isArray(error)
+      ? error
+      : error
+        ? [error]
+        : []
+  ).map((item) => {
+    const message = typeof item === 'string'
+      ? item
+      : item?.error || item?.message;
+
+    switch (message) {
+      case 'error_wrong_old_password':
+        return 'Mật khẩu cũ không chính xác!';
+      case 'error_user_not_found':
+        return 'Không tìm thấy tài khoản!';
+      default:
+        return typeof message === 'string'
+          ? message
+          : 'Không thể đổi mật khẩu. Vui lòng thử lại!';
+    }
+  });
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="xl">
@@ -48,18 +70,17 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
       <ModalContent>
         <ModalHeader>
           {mode === 'create'
-            ? 'Change your password'
+            ? 'Đổi mật khẩu'
             : mode === 'edit'
-              ? 'Edit User'
-              : 'User Details'}
+              ? 'Sửa tài khoản'
+              : 'Chi tiết tài khoản'}
         </ModalHeader>
-        <ModalCloseButton />
+        <ModalCloseButton aria-label="Đóng" />
         <ModalBody>
           <Flex direction="row" w="100%" gap="20px">
             <Box flex="1">
-              <FormControl>
                 {mode === 'create' && (
-                  <>
+                  <FormControl id="profile-current-password" isRequired>
                     <FormLabel
                       display="flex"
                       ms="4px"
@@ -68,12 +89,12 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
                       color={textColor}
                       mb="8px"
                     >
-                      Old Password<Text color={brandStars}>*</Text>
+                      Mật khẩu hiện tại
                     </FormLabel>
                     <Input
                       type="password"
                       name="oldPassword"
-                      isRequired={true}
+                      autoComplete="current-password"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -84,11 +105,11 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
                       onChange={handleChange}
                       isReadOnly={mode === 'view'}
                     />
-                  </>
+                  </FormControl>
                 )}
 
                 {mode === 'create' && (
-                  <>
+                  <FormControl id="profile-new-password" isRequired>
                     <FormLabel
                       display="flex"
                       ms="4px"
@@ -97,12 +118,12 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
                       color={textColor}
                       mb="8px"
                     >
-                      New Password<Text color={brandStars}>*</Text>
+                      Mật khẩu mới
                     </FormLabel>
                     <Input
                       type="password"
                       name="newPassword"
-                      isRequired={true}
+                      autoComplete="new-password"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -112,13 +133,11 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
                       value={formData.newPassword}
                       onChange={handleChange}
                     />
-                  </>
+                  </FormControl>
                 )}
-
-              </FormControl>
-                              {error && (
+                              {errorMessages.length > 0 && (
                                 <Box ms="4px" mb="8px">
-                                  {error.map((errMsg, index) => (
+                                    {errorMessages.map((errMsg, index) => (
                                     <Text
                                       key={index}
                                       fontSize="sm"
@@ -148,9 +167,10 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
               borderRadius="10px"
               px="15px"
               py="5px"
+              isDisabled={mode === 'create' && (!formData.oldPassword || !formData.newPassword)}
               onClick={() => onSubmit(formData)}
             >
-              Save
+              Lưu
             </Button>
           )}
           <Button
@@ -163,7 +183,7 @@ const ChangePassModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
             py="5px"
             onClick={onClose}
           >
-            Close
+            Đóng
           </Button>
         </ModalFooter>
       </ModalContent>

@@ -92,7 +92,7 @@ export default function Banner(props) {
           <Flex align='center'>
             <Icon as={MdOutlineLightbulb} h='16px' w='16px' me='8px' />
             <Text fontSize='sm' fontWeight='400'>
-              Excel File
+              Tệp Excel
             </Text>
           </Flex>
         </MenuItem>
@@ -112,7 +112,7 @@ export default function Banner(props) {
           <Flex align='center'>
             <Icon as={MdOutlineLightbulb} h='16px' w='16px' me='8px' />
             <Text fontSize='sm' fontWeight='400'>
-              PDF File
+              Tệp PDF
             </Text>
           </Flex>
         </MenuItem>
@@ -132,7 +132,7 @@ export default function Banner(props) {
           <Flex align='center'>
             <Icon as={MdOutlineLightbulb} h='16px' w='16px' me='8px' />
             <Text fontSize='sm' fontWeight='400'>
-              CSV File
+              Tệp CSV
             </Text>
           </Flex>
         </MenuItem>
@@ -151,7 +151,7 @@ export default function Banner(props) {
           <Flex align='center'>
             <Icon as={MdOutlineLightbulb} h='16px' w='16px' me='8px' />
             <Text fontSize='sm' fontWeight='400'>
-              JSON File
+              Tệp JSON
             </Text>
           </Flex>
         </MenuItem>

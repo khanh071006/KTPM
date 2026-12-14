@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import com.example.demo.enums.Role;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
@@ -28,6 +29,16 @@ public class Resident {
     private String phone;
     private Long age;
     private String gender;
+
+    private LocalDate dateOfBirth;
+    @Column(name = "citizen_id", unique = true, length = 12)
+    private String citizenId;
+
+    @Column(name = "household_head", nullable = false)
+    private boolean householdHead = false;
+
+    @Column(name = "relationship_to_head", length = 50)
+    private String relationshipToHead;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "resident_apartment_numbers", joinColumns = @JoinColumn(name = "resident_id"))

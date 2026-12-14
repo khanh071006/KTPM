@@ -1,10 +1,12 @@
 package com.example.demo.controller;
 
 import com.example.demo.service.OTPService;
+import com.example.demo.validation.ValidPasswordValidator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/** Quên mật khẩu: gửi OTP về email của tài khoản và đặt lại mật khẩu bằng OTP. */
 @RestController
 @RequestMapping("/api/auth") // Định nghĩa prefix API
 @CrossOrigin
@@ -13,6 +15,7 @@ public class ForgotPasswordController {
     @Autowired
     private OTPService otpService;
 
+    /** Gửi OTP tới email trong hồ sơ của tài khoản. */
     @PostMapping("/forgot-password")
     public ResponseEntity<?> sendOTP(@RequestBody ForgotPasswordRequest request) {
         try {
@@ -23,11 +26,18 @@ public class ForgotPasswordController {
         }
     }
 
+    /**
+     * Đặt lại mật khẩu: mật khẩu mới phải đủ mạnh như khi đăng ký, OTP phải là mã gửi cho đúng tài khoản này.
+     * Trường email trong yêu cầu không còn được dùng để xác thực.
+     */
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
+        if (!ValidPasswordValidator.isStrong(request.getNewPassword())) {
+            return ResponseEntity.badRequest()
+                    .body(new ApiResponse(ValidPasswordValidator.WEAK_PASSWORD_MESSAGE, false));
+        }
         boolean success = otpService.verifyOTPAndChangePassword(
                 request.getUsername(),
-                request.getEmail(),
                 request.getOtp(),
                 request.getNewPassword()
         );

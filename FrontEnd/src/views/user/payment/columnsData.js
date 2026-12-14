@@ -1,37 +1,37 @@
 export const columnsDataDevelopment = [
     {
-      Header: "NAME",
+      Header: "Tên",
       accessor: "name",
     },
     {
-      Header: "TECH",
+      Header: "Công nghệ",
       accessor: "tech",
     },
     {
-      Header: "DATE",
+      Header: "Ngày",
       accessor: "date",
     },
     {
-      Header: "PROGRESS",
+      Header: "Tiến độ",
       accessor: "progress",
     },
   ];
   
   export const columnsDataCheck = [
     {
-      Header: "NAME",
+      Header: "Tên",
       accessor: "name",
     },
     {
-      Header: "PROGRESS",
+      Header: "Tiến độ",
       accessor: "progress",
     },
     {
-      Header: "QUANTITY",
+      Header: "Số lượng",
       accessor: "quantity",
     },
     {
-      Header: "DATE",
+      Header: "Ngày",
       accessor: "date",
     },
   ];
@@ -42,19 +42,19 @@ export const columnsDataDevelopment = [
       accessor: "id",
     },
     {
-      Header: "USERNAME",
+      Header: "Tên đăng nhập",
       accessor: "name",
     },
     {
-      Header: "ROLE",
+      Header: "Vai trò",
       accessor: "role",
     },
     {
-      Header : "DATE CREATED",
+      Header : "Ngày tạo",
       accessor: "dateCreated",
     },
     {
-      Header: "STATUS",
+      Header: "Trạng thái",
       accessor: "activation"
     },
   ];
@@ -65,23 +65,23 @@ export const columnsDataDevelopment = [
         accessor: "id",
       },
     {
-      Header: "TITLE",
+      Header: "Tiêu đề",
       accessor: "title",
     },
     {
-      Header: "CONTENT",
+      Header: "Nội dung",
       accessor: "content",
     },
     {
-      Header: "DATE CREATED",
+      Header: "Ngày tạo",
       accessor: "createdAt",
     },
     {
-      Header : "TYPE",
+      Header : "Loại",
       accessor: "type",
     },
     {
-      Header: "STATUS",
+      Header: "Trạng thái",
       accessor: "status"
     },
   ];
@@ -92,23 +92,23 @@ export const columnsDataDevelopment = [
       accessor: "id",
     },
     {
-      Header: "APARTMENT NUMBER",
+      Header: "Mã căn hộ",
       accessor: "apartmentNumber",
     },
     {
-      Header: "ROOM NUMBER",
+      Header: "Số phòng",
       accessor: "roomNumber",
     },
     {
-      Header : "DATE CREATED",
+      Header : "Ngày tạo",
       accessor: "dateCreated",
     },
     {
-      Header : "AREA (m²)",
+      Header : "DIỆN TÍCH (m²)",
       accessor: "area",
     },
     {
-      Header : "FLOOR",
+      Header : "Tầng",
       accessor: "floor",
     },
   ];
@@ -119,46 +119,46 @@ export const columnsDataDevelopment = [
       accessor: "id",
     },
     {
-      Header: "BILL TYPE",
+      Header: "Loại hóa đơn",
       accessor: "billType",
     },
     {
-      Header : "Amount (VND)",
+      Header : "Số tiền (VND)",
       accessor: "amount",
     },
     {
-      Header : "DUE DATE",
+      Header : "Hạn nộp",
       accessor: "dueDate",
     },
     {
-      Header : "DESCRIPTION",
+      Header : "Mô tả",
       accessor: "description",
     },
     {
-      Header : "STATUS",
+      Header : "Trạng thái",
       accessor: "status",
     },
     {
-      Header : "CREATED AT",
+      Header : "Ngày tạo",
       accessor: "createdAt",
     },
   ];
   
   export const columnsDataComplex = [
     {
-      Header: "NAME",
+      Header: "Tên",
       accessor: "name",
     },
     {
-      Header: "STATUS",
+      Header: "Trạng thái",
       accessor: "status",
     },
     {
-      Header: "DATE",
+      Header: "Ngày",
       accessor: "date",
     },
     {
-      Header: "PROGRESS",
+      Header: "Tiến độ",
       accessor: "progress",
     },
   ];

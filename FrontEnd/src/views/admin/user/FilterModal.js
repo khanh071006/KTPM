@@ -30,9 +30,9 @@ import {
   export default function UserFilterModal({ isOpen, onClose, onFilterSuccess }) {
     const toast = useToast();
     const textColor = useColorModeValue('secondaryGray.900', 'white');
-    const brandStars = useColorModeValue('brand.500', 'brand.400');
     const [filters, setFilters] = React.useState({
-      fullname: '',
+      fullName: '',
+      citizenId: '',
       username: '',
       apartment: '',
       floors: '',
@@ -58,7 +58,8 @@ import {
         const filterParams = Object.entries(filters).reduce((acc, [key, value]) => {
           if (value !== '' && value !== null && value !== 'None') {
             if (['apartment', 'floors'].includes(key)) {
-              acc[key] = value.replace(/,/g, '|');
+              // Spring tách danh sách theo dấu phẩy: "A0001, A0002" -> ["A0001", "A0002"]
+              acc[key] = value.split(',').map((item) => item.trim()).filter(Boolean).join(',');
             } else if (key === 'status') {
               acc[key] = value === 'ACTIVATED' ? 'true' : 'false';
             } else {
@@ -78,8 +79,8 @@ import {
         const newData = response.data.data || response.data;
         if (newData.length === 0) {
           toast({
-            title: 'No available users',
-            description: 'No users match the provided filters.',
+            title: 'Chưa có tài khoản phù hợp',
+            description: 'Không có tài khoản phù hợp với bộ lọc.',
             status: 'info',
             duration: 5000,
             isClosable: true,
@@ -122,7 +123,8 @@ import {
   
     const handleResetFilters = () => {
       setFilters({
-        fullname: '',
+        fullName: '',
+        citizenId: '',
         username: '',
         apartment: '',
         floors: '',
@@ -137,7 +139,7 @@ import {
       <Modal isOpen={isOpen} onClose={onClose} size="5xl">
         <ModalOverlay />
         <ModalContent>
-          <ModalHeader>Filter Users</ModalHeader>
+          <ModalHeader>Lọc tài khoản</ModalHeader>
           <ModalBody>
             <form onSubmit={handleFilterSubmit}>
               <Flex direction="row" w="100%" gap="20px">
@@ -151,13 +153,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Full Name<Text color={brandStars}>*</Text>
+                      Họ và tên
                     </FormLabel>
                     <Input
-                      name="fullname"
-                      value={filters.fullname}
+                      name="fullName"
+                      value={filters.fullName}
                       onChange={handleFilterChange}
-                      placeholder="Enter full name"
+                      placeholder="Nhập họ và tên"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -175,13 +177,38 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Username<Text color={brandStars}>*</Text>
+                      Số CCCD
+                    </FormLabel>
+                    <Input
+                      name="citizenId"
+                      value={filters.citizenId}
+                      onChange={handleFilterChange}
+                      placeholder="Nhập toàn bộ hoặc một phần số CCCD"
+                      inputMode="numeric"
+                      variant="auth"
+                      fontSize="sm"
+                      ms={{ base: '0px', md: '0px' }}
+                      mb="24px"
+                      fontWeight="500"
+                      size="lg"
+                    />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel
+                      display="flex"
+                      ms="4px"
+                      fontSize="sm"
+                      fontWeight="500"
+                      color={textColor}
+                      mb="8px"
+                    >
+                      Tên đăng nhập
                     </FormLabel>
                     <Input
                       name="username"
                       value={filters.username}
                       onChange={handleFilterChange}
-                      placeholder="Enter username"
+                      placeholder="Nhập tên đăng nhập"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -199,13 +226,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Apartment<Text color={brandStars}>*</Text>
+                      Căn hộ
                     </FormLabel>
                     <Input
                       name="apartment"
                       value={filters.apartment}
                       onChange={handleFilterChange}
-                      placeholder="Enter apartments (e.g., A101,A102)"
+                      placeholder="Nhập mã căn hộ, ví dụ A101,A102"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -223,7 +250,7 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Filter Logic<Text color={brandStars}>*</Text>
+                      Điều kiện lọc
                     </FormLabel>
                     <RadioGroup
                       name="filterLogic"
@@ -232,10 +259,10 @@ import {
                     >
                       <HStack spacing="24px">
                         <Radio value="AND" fontSize="sm">
-                          And
+                          Đồng thời
                         </Radio>
                         <Radio value="OR" fontSize="sm">
-                          Or
+                          Hoặc
                         </Radio>
                       </HStack>
                     </RadioGroup>
@@ -251,13 +278,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Floors<Text color={brandStars}>*</Text>
+                      Tầng
                     </FormLabel>
                     <Input
                       name="floors"
                       value={filters.floors}
                       onChange={handleFilterChange}
-                      placeholder="Enter floors (e.g., 1,2,3)"
+                      placeholder="Nhập tầng, ví dụ 1,2,3"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -275,13 +302,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Status<Text color={brandStars}>*</Text>
+                      Trạng thái
                     </FormLabel>
                     <Select
                       name="status"
                       value={filters.status}
                       onChange={handleFilterChange}
-                      placeholder="Select status"
+                      placeholder="Chọn trạng thái"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -289,9 +316,9 @@ import {
                       fontWeight="500"
                       size="lg"
                     >
-                      <option value="None">None</option>
-                      <option value="ACTIVATED">ACTIVATED</option>
-                      <option value="UNACTIVATED">UNACTIVATED</option>
+                      <option value="None">Không chọn</option>
+                      <option value="ACTIVATED">Đã kích hoạt</option>
+                      <option value="UNACTIVATED">Chưa kích hoạt</option>
                     </Select>
                   </FormControl>
                   <FormControl>
@@ -303,13 +330,13 @@ import {
                       color={textColor}
                       mb="8px"
                     >
-                      Role<Text color={brandStars}>*</Text>
+                      Vai trò
                     </FormLabel>
                     <Select
                       name="role"
                       value={filters.role}
                       onChange={handleFilterChange}
-                      placeholder="Select role"
+                      placeholder="Chọn vai trò"
                       variant="auth"
                       fontSize="sm"
                       ms={{ base: '0px', md: '0px' }}
@@ -317,9 +344,9 @@ import {
                       fontWeight="500"
                       size="lg"
                     >
-                      <option value="None">None</option>
-                      <option value="ADMIN">ADMIN</option>
-                      <option value="USER">USER</option>
+                      <option value="None">Không chọn</option>
+                      <option value="ADMIN">Quản trị</option>
+                      <option value="USER">Cư dân</option>
                     </Select>
                   </FormControl>
                   {error.length > 0 && (
@@ -355,7 +382,7 @@ import {
               mr={3}
               onClick={handleResetFilters}
             >
-              Reset
+              Đặt lại
             </Button>
             <Button
               variant="darkBrand"
@@ -375,7 +402,7 @@ import {
                 ) : null
               }
             >
-              {isFiltering ? 'Filtering...' : filterSuccess ? 'Success' : 'Filter'}
+              {isFiltering ? 'Đang lọc…' : filterSuccess ? 'Thành công' : 'Lọc'}
             </Button>
           </ModalFooter>
         </ModalContent>

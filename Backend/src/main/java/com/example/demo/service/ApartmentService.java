@@ -33,6 +33,8 @@ public class ApartmentService {
     private ApartmentFeeUnitService apartmentFeeUnitService;
     @Autowired
     private ResidentRepository residentRepository;
+    @Autowired
+    private BillGenerationService billGenerationService;
 
     // Lấy danh sách tất cả các căn hộ
     public List<Apartment> getAllApartments() {
@@ -92,10 +94,16 @@ public class ApartmentService {
     }
 
     public void deleteResident(Set<String> apartmentNumbers, Resident resident) {
-        resident.getApartmentNumbers().removeAll(apartmentNumbers);
-        for (String apartmentNumber : apartmentNumbers) {
+        if (apartmentNumbers == null || apartmentNumbers.isEmpty()) {
+            return;
+        }
+        Set<String> toRemove = new HashSet<>(apartmentNumbers);
+        resident.getApartmentNumbers().removeAll(toRemove);
+        for (String apartmentNumber : toRemove) {
             Apartment apartment = getApartmentByNumber(apartmentNumber);
-
+            if (apartment == null) {
+                continue;
+            }
             Set<Long> residentIds = apartment.getResidentIds();
             if (residentIds != null) {
                 residentIds.remove(resident.getId());
@@ -135,8 +143,9 @@ public class ApartmentService {
                 if (apartment.getStatus() == ApartmentStatus.RENT) {
                     billService.saveApartmentBill(apartment, "phí thuê căn hộ " + apartment.getApartmentNumber(), apartmentFeeUnit.getApartmentPricePerM2());
                 }
-                billService.saveApartmentBill(apartment, "phí dịch vụ căn hộ" + apartment.getApartmentNumber(), apartmentFeeUnit.getServiceFeePerM2());
-                billService.saveApartmentBill(apartment, "phí quản lý căn hộ" + apartment.getApartmentNumber(), 7000L);
+                // Phí dịch vụ / phí quản lý: lấy đơn giá từ cấu hình, gắn khoản thu + kỳ
+                // để lần tạo hóa đơn hàng loạt cùng kỳ không tạo trùng
+                billGenerationService.createMoveInBills(apartment);
             }
         }
     }

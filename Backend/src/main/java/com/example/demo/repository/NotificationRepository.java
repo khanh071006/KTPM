@@ -19,4 +19,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     List<Notification> findByResidentAndReadFalse(Resident resident);
 
+    /** Xóa mọi thông báo của một cư dân (trước khi xóa cư dân, tránh lỗi khóa ngoại). */
+    @Modifying
+    @Query("DELETE FROM Notification n WHERE n.resident.id = :residentId")
+    int deleteByResidentId(@Param("residentId") Long residentId);
+
 }

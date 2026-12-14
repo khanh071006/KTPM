@@ -14,8 +14,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView, tableData })
   const handleDelete = async () => {
     if (isAdmin) {
       toast({
-        title: 'Action blocked!',
-        description: 'Cannot delete admin account.',
+        title: 'Không thể thực hiện thao tác',
+        description: 'Không thể xóa tài khoản quản trị.',
         status: 'warning',
         duration: 2000,
         isClosable: true,
@@ -31,13 +31,25 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView, tableData })
         return;
       }
 
-      await fetch(`${API_BASE_URL}/api/admin/users/delete/${row.id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/users/delete/${row.id}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
+      if (!response.ok) {
+        // Ví dụ: chủ hộ còn thành viên thì backend chặn (400) kèm lý do
+        setStatus('idle');
+        toast({
+          title: 'Không thể xóa',
+          description: (await response.text()) || 'Có lỗi khi xóa dữ liệu.',
+          status: 'error',
+          duration: 5000,
+          isClosable: true,
+        });
+        return;
+      }
 
       setStatus('success'); // Chuyển icon thành check-circle
 
@@ -46,8 +58,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView, tableData })
       }, 1000); // 1s sau mới xóa hàng
 
       toast({
-        title: 'User deleted',
-        description: `User with ID: ${row.id} has been deleted successfully.`,
+        title: 'Đã xóa tài khoản',
+        description: `Đã xóa tài khoản ${row.id}.`,
         status: 'success',
         duration: 500,
         isClosable: true,
@@ -56,8 +68,8 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView, tableData })
       console.error('Error deleting user:', error);
       setStatus('idle'); // Trả lại icon Delete nếu lỗi
       toast({
-        title: 'Deletion failed!',
-        description: 'An error occurred while deleting the user.',
+        title: 'Không thể xóa',
+        description: 'Có lỗi khi xóa dữ liệu.',
         status: 'error',
         duration: 2000,
         isClosable: true,
@@ -68,14 +80,14 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView, tableData })
   return (
     <Flex>
       <IconButton
-        aria-label="View User"
+        aria-label="Xem chi tiết"
         icon={<Icon as={MdVisibility} w="24px" h="24px" color="black.600" />}
         size="sm"
         variant="ghost"
         onClick={() => handleView(row.id)}
       />
       <IconButton
-        aria-label="Edit User"
+        aria-label="Chỉnh sửa"
         icon={<Icon as={MdEdit} w="24px" h="24px" color="blue.500" />}
         size="sm"
         variant="ghost"
@@ -83,7 +95,7 @@ const ActionsCell = ({ row, setData, toast, handleEdit, handleView, tableData })
         isDisabled={isAdmin}
       />
       <IconButton
-        aria-label="Delete User"
+        aria-label="Xóa"
         icon={
           status === 'loading' ? (
             <Spinner size="sm" color="red.500" />
@@ -108,7 +120,7 @@ const columnsIcon = ({ setData, toast, handleEdit, handleView, tableData }) => {
       id: 'actions',
       header: () => (
         <Text fontSize={{ sm: '10px', lg: '12px' }} color="gray.400">
-          Options
+          Tùy chọn
         </Text>
       ),
       cell: (info) => (

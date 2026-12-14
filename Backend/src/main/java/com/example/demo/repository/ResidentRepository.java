@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -20,6 +21,15 @@ public interface ResidentRepository extends JpaRepository<Resident, Long> {
     boolean existsByFullName(String fullName);
 
     boolean existsByEmail(String email);
+
+    Optional<Resident> findByCitizenId(String citizenId);
+
+    @Query("SELECT COUNT(r) > 0 FROM Resident r JOIN r.apartmentNumbers a " +
+            "WHERE a = :apartmentNumber " +
+            "AND (r.householdHead = true OR LOWER(TRIM(r.relationshipToHead)) = 'chủ hộ') " +
+            "AND (:excludeId IS NULL OR r.id <> :excludeId)")
+    boolean existsHeadInApartment(@Param("apartmentNumber") String apartmentNumber,
+                                  @Param("excludeId") Long excludeId);
 
     Optional<Resident> findById(Long Id);
 
@@ -84,9 +94,21 @@ public interface ResidentRepository extends JpaRepository<Resident, Long> {
     
     @Query("SELECT DISTINCT r FROM Resident r LEFT JOIN User u ON r.id = u.residentId " +
            "WHERE (:fullName IS NULL OR LOWER(r.fullName) LIKE LOWER(CONCAT('%', :fullName, '%'))) " +
-           "AND (:username IS NULL OR (u IS NOT NULL AND LOWER(u.name) LIKE LOWER(CONCAT('%', :username, '%'))))")
+           "AND (:username IS NULL OR (u IS NOT NULL AND LOWER(u.name) LIKE LOWER(CONCAT('%', :username, '%')))) " +
+           "AND (:citizenId IS NULL OR LOCATE(:citizenId, r.citizenId) > 0)")
     List<Resident> findByFilters(
         @Param("fullName") String fullName,
-        @Param("username") String username
+        @Param("username") String username,
+        @Param("citizenId") String citizenId
     );
+
+    /** Tìm cư dân có CCCD chứa dãy số đã nhập (tra cứu theo một phần CCCD). */
+    List<Resident> findByCitizenIdContaining(String citizenId);
+
+    /**
+     * Các cặp (mã căn, cư dân) của những căn cần xem, lấy theo danh sách căn trên hồ sơ cư dân
+     * giống {@link #findByApartmentNumber(String)}. Dùng để tính chủ hộ và số nhân khẩu bằng một truy vấn.
+     */
+    @Query("SELECT a, r FROM Resident r JOIN r.apartmentNumbers a WHERE a IN :apartmentNumbers")
+    List<Object[]> findMembersOfApartments(@Param("apartmentNumbers") Collection<String> apartmentNumbers);
 }

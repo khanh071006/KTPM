@@ -30,11 +30,11 @@ export default function Settings() {
       if (apartmentList.length > 0) {
         setSelectedApartment(apartmentList[0]); // Select first apartment by default
       } else {
-        setError("No apartments found for this user.");
+        setError("Tài khoản này chưa có căn hộ.");
       }
     } catch (error) {
       console.error("Error fetching apartments:", error);
-      setError("Failed to load apartments. Please try again.");
+      setError("Không tải được danh sách căn hộ. Vui lòng thử lại.");
     }
   }, []);
 
@@ -62,7 +62,7 @@ export default function Settings() {
       setError("");
     } catch (error) {
       console.error("Error fetching bills:", error);
-      setError("Failed to load bills for the selected apartment.");
+      setError("Không tải được hóa đơn của căn hộ đã chọn.");
     }
   }, [selectedApartment]);
 
@@ -78,10 +78,10 @@ export default function Settings() {
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }}>
       <Flex mb="20px" align="center" direction="column">
         <Text fontSize="xl" fontWeight="bold" mb="10px">
-          Select Your Apartment
+          Chọn căn hộ
         </Text>
         <Select
-          placeholder="Choose an apartment"
+          placeholder="Chọn căn hộ"
           value={selectedApartment}
           onChange={(e) => setSelectedApartment(e.target.value)}
           width={{ base: "100%", md: "300px" }}

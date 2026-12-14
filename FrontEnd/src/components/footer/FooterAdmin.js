@@ -38,7 +38,7 @@ export default function Footer() {
         {" "}
         &copy; {1900 + new Date().getYear()}
         <Text as='span' fontWeight='500' ms='4px'>
-          BlueMoon UI. All Rights Reserved.
+          Bản quyền thuộc về BlueMoon UI.
         </Text>
       </Text>
       <List display='flex'>
@@ -51,7 +51,7 @@ export default function Footer() {
             fontWeight='500'
             color={textColor}
             href='mailto:hello@simmmple.com'>
-            Support
+            Hỗ trợ
           </Link>
         </ListItem>
         <ListItem
@@ -63,7 +63,7 @@ export default function Footer() {
             fontWeight='500'
             color={textColor}
             href='https://www.simmmple.com/licenses?ref=horizon-chakra-free'>
-            License
+            Giấy phép
           </Link>
         </ListItem>
         <ListItem
@@ -75,7 +75,7 @@ export default function Footer() {
             fontWeight='500'
             color={textColor}
             href='https://simmmple.com/terms-of-service?ref=horizon-chakra-free'>
-            Terms of Use
+            Điều khoản sử dụng
           </Link>
         </ListItem>
         <ListItem>
@@ -83,7 +83,7 @@ export default function Footer() {
             fontWeight='500'
             color={textColor}
             href='https://www.blog.simmmple.com/?ref=horizon-chakra-free'>
-            Blog
+            Bài viết
           </Link>
         </ListItem>
       </List>

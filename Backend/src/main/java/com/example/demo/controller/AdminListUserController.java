@@ -73,6 +73,11 @@ public class AdminListUserController {
                     item.put("phone", resident.getPhone());
                     item.put("age", resident.getAge());
                     item.put("status", resident.getStatus());
+                    item.put("gender", resident.getGender());
+                    item.put("dateOfBirth", resident.getDateOfBirth());
+                    item.put("citizenId", resident.getCitizenId());
+                    item.put("householdHead", resident.isHouseholdHead());
+                    item.put("relationshipToHead", resident.getRelationshipToHead());
                 }
             }
 
@@ -96,16 +101,21 @@ public class AdminListUserController {
             return ResponseEntity.badRequest().body(errors);
         }
 
-        userService.addUser(manualUserDTO);
-        return ResponseEntity.ok("User added successfully");
+        try {
+            userService.addUser(manualUserDTO);
+            return ResponseEntity.ok("User added successfully");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
     @PostMapping("/delete/{id}")
     public ResponseEntity<String> deleteUser(@PathVariable Long id) {
-        User user = userService.findById(id);
-        if (user == null || user.getResidentId() == null) return ResponseEntity.status(404).body("User not found");
-        Resident resident = residentService.findById(user.getResidentId());
-        boolean deleted = userService.deleteUser(id) && residentService.deleteResident(user.getResidentId());
-        return deleted ? ResponseEntity.ok("success") : ResponseEntity.status(500).body("error");
+        try {
+            boolean deleted = userService.deleteUserAndResident(id);
+            return deleted ? ResponseEntity.ok("success") : ResponseEntity.status(404).body("Không tìm thấy cư dân");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @PostMapping("/deactivate/{id}")
@@ -113,7 +123,6 @@ public class AdminListUserController {
         User user = userService.findById(id);
         if (user == null || user.getResidentId() == null) return ResponseEntity.status(404).body("User not found");
         Resident resident = residentService.findById(user.getResidentId());
-        apartmentService.deleteResident(resident);
         boolean result = userService.deactivateUser(id);
         return result ? ResponseEntity.ok("success") : ResponseEntity.status(500).body("error");
     }
@@ -123,6 +132,11 @@ public class AdminListUserController {
         User user = userService.findById(id);
         if (user == null || user.getResidentId() == null) return ResponseEntity.status(404).body("User not found");
         Resident resident = residentService.findById(user.getResidentId());
+        try {
+            residentService.validateResidentRules(user.getResidentId(), dto);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
         apartmentService.updateResident(resident, dto);
         boolean updated = userService.updateUser(id, dto) && residentService.updateResident(user.getResidentId(), dto);
         return updated ? ResponseEntity.ok("updated") : ResponseEntity.status(500).body("error");
@@ -146,6 +160,12 @@ public class AdminListUserController {
         respDTO.setRole(user.getRole());
         respDTO.setApartmentNumbers(resident.getApartmentNumbers());
         respDTO.setStatus(resident.getStatus());
+        respDTO.setGender(resident.getGender());
+        respDTO.setDateOfBirth(resident.getDateOfBirth());
+        respDTO.setCitizenId(resident.getCitizenId());
+        respDTO.setHouseholdHead(resident.isHouseholdHead());
+        respDTO.setRelationshipToHead(resident.getRelationshipToHead());
+
 
         List<String> apartmentNumbers = apartmentService.getApartmentNumbers();
 
@@ -191,24 +211,27 @@ public class AdminListUserController {
 
         int count = 0;
         List<Long> failed = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
 
+        // Mỗi tài khoản xóa trong giao dịch riêng: một chủ hộ bị chặn không làm hỏng các tài khoản khác
         for (Long id : ids) {
-            User user = userService.findById(id);
-            if (user == null || user.getResidentId() == null) {
+            try {
+                if (userService.deleteUserAndResident(id)) {
+                    count++;
+                } else {
+                    failed.add(id);
+                    errors.add("Không tìm thấy tài khoản " + id);
+                }
+            } catch (IllegalArgumentException e) {
                 failed.add(id);
-                continue;
-            }
-            Resident resident = residentService.findById(user.getResidentId());
-            if (resident == null || !userService.deleteUser(id) || !residentService.deleteResident(user.getResidentId())) {
-                failed.add(id);
-            } else {
-                count++;
+                errors.add(e.getMessage());
             }
         }
 
         result.put("success", failed.isEmpty());
         result.put("deletedCount", count);
         result.put("failedIds", failed);
+        result.put("errors", errors);
         return ResponseEntity.ok(result);
     }
 

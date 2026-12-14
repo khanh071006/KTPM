@@ -15,6 +15,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 @Configuration
 @EnableWebSecurity
@@ -26,17 +28,19 @@ public class HomeSecurity {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**", "/user/**").permitAll()
+                .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
-                .requestMatchers("/api/parking-rentals/**").permitAll()
-                    .requestMatchers("/api/contribution-types/**").permitAll()
-                    .requestMatchers("/api/contribution-types/admin/**").hasAuthority("ROLE_ADMIN")
-                    .requestMatchers("/api/contributions/**").permitAll()
-                    .requestMatchers("/api/contributions/admin/**").hasAuthority("ROLE_ADMIN")
+                .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
+                .requestMatchers("/api/apartments/**").hasAuthority("ROLE_ADMIN")
+                .requestMatchers("/api/bills/**").hasAuthority("ROLE_ADMIN")
+                    .requestMatchers("/api/residents/**").hasAuthority("ROLE_ADMIN")
                     .requestMatchers("/api/webhook/sepay").permitAll()
                 .anyRequest().authenticated()
 
             )
+            // Chưa đăng nhập, token hỏng hoặc hết hạn: trả 401 để frontend xóa token và chuyển về trang đăng nhập.
+            // Đã đăng nhập nhưng không đủ quyền vẫn là 403.
+            .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
             .cors(cors -> cors.configurationSource(corsConfigurationSource())); // ✅ Gọi CORS config
 
