@@ -49,6 +49,7 @@ import ContributionCampaigns from 'views/admin/contributions';
 import UserTable from 'views/admin/user';
 import ResidentChanges from 'views/admin/residentChanges';
 import UserHomePage from 'views/user/homepage';
+import MyHousehold from 'views/user/household';
 import AdminHomePage from 'views/admin/homepage';
 // Admin routes
 export const adminRoutes = [
@@ -196,6 +197,13 @@ export const userRoutes = [
     path: '/profile',
     icon: <Icon as={MdHome} width="20px" height="20px" color="inherit" />,
     component: <UserHomePage />,
+  },
+  {
+    name: 'Hộ của tôi',
+    layout: '/user',
+    path: '/household',
+    icon: <Icon as={MdPeople} width="20px" height="20px" color="inherit" />,
+    component: <MyHousehold />,
   },
   {
     name: 'Thanh toán hóa đơn',

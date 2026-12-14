@@ -51,8 +51,8 @@ public class UserApartmentDetailController {
 					.body(Map.of("message", "Bạn chỉ được xem thông tin căn hộ của mình."));
 		}
 
-		// Lấy danh sách hóa đơn
-		Set<Bill> bills = billService.findByIdIn(apartment.getBillIds());
+		// Lấy theo mã căn: hóa đơn sinh từ khoản thu, phí xe, điện nước không nằm trong apartment.billIds
+		List<Bill> bills = billService.findByApartmentNumber(apartment.getApartmentNumber());
 
 		// Lấy danh sách cư dân
 		Set<Resident> residents = residentService.findByIdIn(apartment.getResidentIds());

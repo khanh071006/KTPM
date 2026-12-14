@@ -329,6 +329,11 @@ public class BillService {
         }
     }
 
+    /** Mọi hóa đơn của một căn (cả hóa đơn sinh từ khoản thu, phí xe, điện nước), mới nhất trước. */
+    public List<Bill> findByApartmentNumber(String apartmentNumber) {
+        return billRepository.findByApartmentNumberOrderByDueDateDescIdDesc(apartmentNumber);
+    }
+
     public Set<Bill> findByIdIn(Set<Long> billIds) {
         return billRepository.findByIdIn(billIds);
     }
