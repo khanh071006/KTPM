@@ -1,4 +1,5 @@
 import { displayLabel } from "variables/displayLabels";
+import { matchesSearch } from "variables/search";
 import {
     Flex,
     Box,
@@ -460,12 +461,30 @@ import {
       }
     };
   
+    // Lọc theo ô tìm kiếm: mã hóa đơn, mã căn hộ, tên, mô tả, loại và trạng thái (không phân biệt hoa thường, dấu).
+    const filteredData = React.useMemo(() => {
+      if (searchTerm.trim() === '') return data;
+      return data.filter((item) =>
+        matchesSearch(
+          {
+            id: item.id,
+            apartmentNumber: item.apartmentNumber,
+            name: item.name,
+            description: item.description,
+            billType: displayLabel(item.billType),
+            status: displayLabel(item.status),
+          },
+          searchTerm,
+        ),
+      );
+    }, [data, searchTerm]);
+
     const handleToggleSelectAll = () => {
       if (isAllSelected) {
         setSelectedRows([]);
         setIsAllSelected(false);
       } else {
-        setSelectedRows(data.map((item) => item.id));
+        setSelectedRows(filteredData.map((item) => item.id));
         setIsAllSelected(true);
       }
     };
@@ -591,7 +610,7 @@ import {
     );
   
     const table = useReactTable({
-      data,
+      data: filteredData,
       columns,
       state: { sorting },
       onSortingChange: setSorting,
@@ -677,7 +696,7 @@ import {
           </Flex>
           <Box w={{ base: '100%', md: '300px' }}>
             <Input
-              placeholder="Tìm theo tên hóa đơn…"
+              placeholder="Tìm theo mã hóa đơn, căn hộ, mô tả…"
               onChange={(e) => debouncedSetSearchTerm(e.target.value)}
               size="md"
               bg="whiteAlpha.800"
