@@ -3,7 +3,6 @@ package com.example.demo.service;
 import com.example.demo.dto.ApartmentDTO;
 import com.example.demo.dto.ResidentDTO;
 import com.example.demo.entity.Apartment;
-import com.example.demo.entity.ApartmentFeeUnit;
 import com.example.demo.entity.Bill;
 import com.example.demo.entity.Resident;
 import com.example.demo.enums.ApartmentStatus;
@@ -27,10 +26,6 @@ public class ApartmentService {
 
     @Autowired
     private ApartmentRepository apartmentRepository;
-    @Autowired
-    private BillService billService;
-    @Autowired
-    private ApartmentFeeUnitService apartmentFeeUnitService;
     @Autowired
     private ResidentRepository residentRepository;
     @Autowired
@@ -157,11 +152,8 @@ public class ApartmentService {
 
             apartmentRepository.save(apartment);
 
-            if (isFirstResident){
-                ApartmentFeeUnit apartmentFeeUnit = apartmentFeeUnitService.getFeeUnit();
-                if (apartment.getStatus() == ApartmentStatus.RENT) {
-                    billService.saveApartmentBill(apartment, "phí thuê căn hộ " + apartment.getApartmentNumber(), apartmentFeeUnit.getApartmentPricePerM2());
-                }
+            if (isFirstResident) {
+                // Nhập cư dân không phải là lập hợp đồng thuê.
                 // Phí dịch vụ / phí quản lý: lấy đơn giá từ cấu hình, gắn khoản thu + kỳ
                 // để lần tạo hóa đơn hàng loạt cùng kỳ không tạo trùng
                 billGenerationService.createMoveInBills(apartment);

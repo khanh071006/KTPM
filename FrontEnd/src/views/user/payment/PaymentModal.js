@@ -83,16 +83,16 @@ const PaymentModal = ({ isOpen, onClose, id, onReported }) => {
                       Ban quản lý chưa cấu hình tài khoản nhận nên chưa có mã QR. Bạn có thể nộp tại quầy thu ngân.
                     </Alert>
                   )}
-                  <Box borderWidth="1px" borderRadius="md" p={3}>
+                  {info.bankConfigured && <Box borderWidth="1px" borderRadius="md" p={3}>
                     <Text fontSize="sm" color="gray.500">Nội dung chuyển khoản (ghi đúng để thu ngân đối chiếu)</Text>
                     <Text fontWeight="700">{info.content}</Text>
-                  </Box>
-                  <Textarea
+                  </Box>}
+                  {info.bankConfigured && <Textarea
                     placeholder="Ghi chú cho thu ngân (không bắt buộc), ví dụ mã giao dịch ngân hàng"
                     value={note}
                     maxLength={500}
                     onChange={(e) => setNote(e.target.value)}
-                  />
+                  />}
                 </>
               )}
             </Stack>
@@ -100,7 +100,7 @@ const PaymentModal = ({ isOpen, onClose, id, onReported }) => {
         </ModalBody>
         <ModalFooter gap={2}>
           <Button variant="ghost" onClick={onClose}>Đóng</Button>
-          {info && !paid && !pending && (
+          {info?.bankConfigured && !paid && !pending && (
             <Button colorScheme="green" onClick={report} isLoading={sending}>Tôi đã chuyển khoản</Button>
           )}
         </ModalFooter>

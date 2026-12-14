@@ -33,9 +33,6 @@ public class BillService {
     @Autowired
     private ResidentRepository residentRepository;
 
-    @Autowired
-    private ApartmentFeeUnitService apartmentFeeUnitService;
-
     public List<Bill> getAllBills() {
         return billRepository.findAll();
     }
@@ -216,22 +213,6 @@ public class BillService {
     }
 
     
-
-    public void saveApartmentBill(Apartment apartment, String message, Long fee) {
-        Bill bill = new Bill();
-
-        bill.setApartmentNumber(apartment.getApartmentNumber());
-        bill.setBillType(BillType.FIXED_COST);
-
-        LocalDate thisday = LocalDate.now();
-        LocalDate dueDate = thisday.plusDays(10);
-        bill.setDueDate(dueDate);
-
-        bill.setDescription(message + apartment.getApartmentNumber());
-        bill.setStatus(BillStatus.UNPAID);
-        bill.setAmount((double) apartment.getArea() * fee);
-        saveNewBill(bill, apartment);
-    }
 
     /**
      * Lưu hóa đơn mới và làm các bước đi kèm như hóa đơn kiểu cũ: mã tham chiếu, mã QR,

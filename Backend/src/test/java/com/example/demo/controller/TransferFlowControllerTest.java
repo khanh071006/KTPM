@@ -63,9 +63,11 @@ class TransferFlowControllerTest {
     private MockMvc mvc;
     private Bill bill;
 
+    private UserBillController userBill;
+
     @BeforeEach
     void setUp() {
-        UserBillController userBill = new UserBillController(billRepository, access);
+        userBill = new UserBillController(billRepository, access);
         CashierController cashier = new CashierController(billRepository, paymentService, billService, access,
                 paymentRepository, feeRepository);
         mvc = MockMvcBuilders.standaloneSetup(userBill, cashier)
@@ -97,7 +99,16 @@ class TransferFlowControllerTest {
     }
 
     @Test
+    void unconfiguredBankRejectsReport() throws Exception {
+        mvc.perform(post("/api/user/bills/7/report-transfer").principal(auth("p1", "ROLE_USER")))
+                .andExpect(status().isBadRequest());
+        verify(billRepository, never()).save(any());
+    }
+
+    @Test
     void residentReportsTransferAndCannotReportTwice() throws Exception {
+        org.springframework.test.util.ReflectionTestUtils.setField(userBill, "bankId", "TEST");
+        org.springframework.test.util.ReflectionTestUtils.setField(userBill, "accountNo", "12345");
         mvc.perform(get("/api/user/bills/7/payment-info").principal(auth("p1", "ROLE_USER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.amount").value(150000))

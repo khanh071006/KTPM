@@ -57,6 +57,10 @@ public class UserBillController {
         return "BLUEMOON HD" + bill.getId() + " " + bill.getApartmentNumber();
     }
 
+    private boolean bankConfigured() {
+        return !bankId.isBlank() && !accountNo.isBlank();
+    }
+
     @GetMapping("/{id}/payment-info")
     public Map<String, Object> paymentInfo(@PathVariable Long id, Principal principal) {
         Bill bill = ownBill(id, principal, false);
@@ -72,7 +76,7 @@ public class UserBillController {
         body.put("transferPending", bill.isTransferPending());
         body.put("transferReportedAt", bill.getTransferReportedAt());
         body.put("transferRejectReason", bill.getTransferRejectReason());
-        boolean configured = !bankId.isBlank() && !accountNo.isBlank();
+        boolean configured = bankConfigured();
         body.put("bankConfigured", configured);
         if (configured) {
             body.put("bankId", bankId);
@@ -97,6 +101,9 @@ public class UserBillController {
         }
         if (bill.isTransferPending()) {
             throw new BusinessException("Bạn đã báo chuyển khoản cho hóa đơn này, đang chờ thu ngân xác nhận");
+        }
+        if (!bankConfigured()) {
+            throw new BusinessException("Chưa cấu hình tài khoản nhận chuyển khoản. Vui lòng nộp tại quầy thu ngân.");
         }
         String note = request == null ? null : request.get("note");
         if (note != null && note.length() > 500) {

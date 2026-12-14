@@ -314,8 +314,10 @@ public class UtilityBillService {
         if (type == CellType.NUMERIC) {
             return BigDecimal.valueOf(cell.getNumericCellValue());
         }
-        String digits = raw.replaceAll("[\\s.,]", "");
-        return digits.matches("-?\\d+") ? new BigDecimal(digits) : null;
+        if (raw.matches("-?[0-9]+")) return new BigDecimal(raw);
+        // Chỉ bỏ dấu phân nhóm khi các nhóm sau đều đủ ba chữ số và dùng cùng dấu.
+        if (!raw.matches("-?[1-9][0-9]{0,2}([., ])[0-9]{3}(?:\\1[0-9]{3})*")) return null;
+        return new BigDecimal(raw.replaceAll("[., ]", ""));
     }
 
     // ===================== Hỗ trợ =====================

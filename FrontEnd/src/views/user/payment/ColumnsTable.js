@@ -45,8 +45,6 @@ import {
     const [sorting, setSorting] = React.useState([]);
     const textColor = useColorModeValue('secondaryGray.900', 'white');
     const borderColor = useColorModeValue('gray.200', 'whiteAlpha.100');
-    const [data, setData] = React.useState([]);
-    const [originalData, setOriginalData] = React.useState([]);
     const [currentPage, setCurrentPage] = React.useState(1);
     const [isVisible, setIsVisible] = React.useState(true);
     const rowsPerPage = 5;
@@ -61,36 +59,18 @@ import {
       type: 'Payment',
     });
   
-    // Thanh toán: xem PaymentModal (mã VietQR + báo đã chuyển khoản)
-
-    React.useEffect(() => {
-      if (Array.isArray(tableData)) {
-        console.log('tableData:', tableData); // Debug: Inspect tableData
-        setOriginalData(tableData);
-        setData(tableData);
-      } else {
-        console.warn('tableData is not an array, skipping update');
-      }
-    }, [tableData]);
-  
     const [searchTerm, setSearchTerm] = React.useState('');
-  
-    React.useEffect(() => {
-      if (searchTerm.trim() === '') {
-        setData(originalData);
-      } else {
-        setData(
-          originalData.filter((item) =>
-            Object.values(item).some((value) =>
-              String(value).toLowerCase().includes(searchTerm.toLowerCase()),
-            ),
-          ),
-        );
-      }
-      setCurrentPage(1);
-    }, [searchTerm, originalData]);
-  
-  
+    const data = React.useMemo(() => {
+      const rows = Array.isArray(tableData) ? tableData : [];
+      const query = searchTerm.trim().toLowerCase();
+      if (!query) return rows;
+      return rows.filter((item) => Object.values(item).some(
+        (value) => value != null && String(value).toLowerCase().includes(query),
+      ));
+    }, [tableData, searchTerm]);
+
+    React.useEffect(() => setCurrentPage(1), [data]);
+
     const generateColumns = (columnsConfig) => {
       const dataColumns = columnsConfig.map(({ Header, accessor }) =>
         columnHelper.accessor(accessor, {
@@ -312,6 +292,13 @@ import {
                 ))}
               </Thead>
               <Tbody>
+                {totalPages === 0 && (
+                  <Tr>
+                    <Td colSpan={table.getVisibleLeafColumns().length} textAlign="center">
+                      <Text role="status">{searchTerm.trim() ? 'Không tìm thấy hóa đơn phù hợp.' : 'Chưa có hóa đơn.'}</Text>
+                    </Td>
+                  </Tr>
+                )}
                 {paginatedRows.map((row) => (
                   <Tr key={row.id}>
                     {row.getVisibleCells().map((cell) => (
@@ -334,7 +321,7 @@ import {
             <Flex justifyContent="center" mt={4} mb={4}>
               <Button
                 onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                isDisabled={currentPage === 1}
+                isDisabled={totalPages === 0 || currentPage <= 1}
                 mr={2}
               >
                 Trước
@@ -353,7 +340,7 @@ import {
                 onClick={() =>
                   setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                 }
-                isDisabled={currentPage === totalPages}
+                isDisabled={currentPage >= totalPages}
                 ml={2}
               >
                 Sau

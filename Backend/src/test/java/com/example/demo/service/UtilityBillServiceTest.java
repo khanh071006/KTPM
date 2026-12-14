@@ -232,6 +232,20 @@ class UtilityBillServiceTest {
     }
 
     @Test
+    void importRejectsFractionalAmountsAndPreservesThousands() throws Exception {
+        byte[] file = excel(new Object[][]{
+                {"Căn hộ", "Tiền điện", "Tiền nước", "Internet"},
+                {"A0001", "80500.5", 80500.5, "1.200.000"},
+                {"A0002", "80,500", "1.200,000", "80 500"},
+        });
+        UtilityBillSaveResponse result = service.importExcel(
+                new MockMultipartFile("file", "test.xlsx", "application/octet-stream", file), "2026-12");
+        assertThat(result.errors()).hasSize(3);
+        assertThat(result.created()).isEqualTo(3);
+        assertThat(result.totalAmount()).isEqualTo(1_361_000L);
+    }
+
+    @Test
     void importReadsExcelRowsWithFileRowNumbers() throws Exception {
         byte[] file = excel(new Object[][]{
                 {"Căn hộ", "Tiền điện", "Tiền nước", "Internet"},
