@@ -83,7 +83,7 @@ public class CashierController {
         double total = 0;
         for (Object o : ids) {
             Long billId = Long.valueOf(String.valueOf(o));
-            Bill bill = billRepository.findById(billId)
+            Bill bill = billRepository.findByIdForUpdate(billId)
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hóa đơn " + billId));
             if (!apartment.equalsIgnoreCase(bill.getApartmentNumber())) {
                 throw new BusinessException("Hóa đơn #" + billId + " không thuộc căn " + apartment);
@@ -119,7 +119,7 @@ public class CashierController {
         feeRepository.findAllById(payments.stream().map(Payment::getFeeId).filter(java.util.Objects::nonNull).distinct().toList())
                 .forEach(f -> feeNames.put(f.getId(), f.getName()));
 
-        double total = 0, cash = 0, transfer = 0;
+        double total = 0, cash = 0, transfer = 0, unknown = 0;
         Map<String, double[]> byCollector = new TreeMap<>();
         Map<String, double[]> byFee = new TreeMap<>();
         List<Map<String, Object>> items = new ArrayList<>();
@@ -127,7 +127,10 @@ public class CashierController {
             double amount = p.getAmount() == null ? 0 : p.getAmount();
             boolean isTransfer = "TRANSFER".equals(p.getMethod());
             total += amount;
-            if (isTransfer) transfer += amount; else cash += amount;
+            boolean isCash = "CASH".equals(p.getMethod());
+            if (isTransfer) transfer += amount;
+            else if (isCash) cash += amount;
+            else unknown += amount;
             double[] c = byCollector.computeIfAbsent(p.getCollectedBy(), k -> new double[2]);
             c[0]++;
             c[1] += amount;
@@ -142,7 +145,7 @@ public class CashierController {
             row.put("feeName", fee);
             row.put("payerName", p.getPayerName());
             row.put("amount", amount);
-            row.put("method", isTransfer ? "TRANSFER" : "CASH");
+            row.put("method", isTransfer ? "TRANSFER" : isCash ? "CASH" : "UNKNOWN");
             row.put("collectedBy", p.getCollectedBy());
             items.add(row);
         }
@@ -151,6 +154,7 @@ public class CashierController {
         body.put("count", payments.size());
         body.put("total", total);
         body.put("cash", cash);
+        body.put("unknown", unknown);
         body.put("transfer", transfer);
         body.put("byCollector", group(byCollector, "collectedBy"));
         body.put("byFee", group(byFee, "feeName"));
@@ -202,7 +206,7 @@ public class CashierController {
     }
 
     private Bill pendingBill(Long billId) {
-        Bill bill = billRepository.findById(billId)
+        Bill bill = billRepository.findByIdForUpdate(billId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hóa đơn"));
         if (!bill.isTransferPending()) {
             throw new BusinessException("Hóa đơn này không có chuyển khoản đang chờ xác nhận");

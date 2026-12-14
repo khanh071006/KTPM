@@ -32,7 +32,7 @@ function getChanges(rows, drafts) {
       const key = cellKey(row.apartmentNumber, column.field);
       const input = drafts[key]?.trim();
       const cell = row[column.field];
-      if (!input || cell?.status === 'PAID') continue;
+      if (!input || cell?.status === 'PAID' || cell?.status === 'PENDING') continue;
       const amount = Number(input);
       if (!/^\d+$/.test(input) || amount < 1 || amount > maximumAmount) {
         errors[key] = 'Nhập số nguyên từ 1 đến 100.000.000 ₫.';
@@ -64,10 +64,11 @@ function UtilityGrid({ rows, drafts, errors, disabled, onChange }) {
                 const key = cellKey(row.apartmentNumber, field);
                 const original = String(cell?.amount ?? '');
                 const paid = cell?.status === 'PAID';
+                const pending = cell?.status === 'PENDING';
                 return (
                   <Td key={field} minW="155px" verticalAlign="top">
-                    <FormControl isInvalid={Boolean(errors[key])} isDisabled={disabled || paid}>
-                      <Input value={paid ? original : drafts[key] ?? original} size="sm" inputMode="numeric"
+                    <FormControl isInvalid={Boolean(errors[key])} isDisabled={disabled || paid || pending}>
+                      <Input value={paid || pending ? original : drafts[key] ?? original} size="sm" inputMode="numeric"
                         aria-label={label + ' căn ' + row.apartmentNumber} placeholder="Chưa nhập"
                         onChange={(event) => onChange(key, event.target.value, original)}
                         onBlur={(event) => {
@@ -76,7 +77,7 @@ function UtilityGrid({ rows, drafts, errors, disabled, onChange }) {
                       <FormErrorMessage whiteSpace="normal" maxW="245px">{errors[key]}</FormErrorMessage>
                       {cell && (
                         <Badge display="block" w="fit-content" mt={1} colorScheme={paid ? 'green' : 'orange'} textTransform="none">
-                          {paid ? 'Đã nộp' : 'Chưa nộp'}
+                          {paid ? 'Đã nộp' : pending ? 'Chờ xác nhận CK' : 'Chưa nộp'}
                         </Badge>
                       )}
                     </FormControl>
@@ -117,7 +118,7 @@ export default function UtilityBillEntry() {
       .then(({ rows }) => {
         if (controller.signal.aborted) return;
         const editable = new Set(rows.flatMap((row) => columns
-          .filter(({ field }) => row[field]?.status !== 'PAID')
+          .filter(({ field }) => !['PAID', 'PENDING'].includes(row[field]?.status))
           .map(({ field }) => cellKey(row.apartmentNumber, field))));
         setRows(rows);
         setDrafts((current) => Object.fromEntries(Object.entries(current).filter(([key]) => editable.has(key))));

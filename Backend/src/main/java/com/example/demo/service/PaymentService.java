@@ -58,6 +58,9 @@ public class PaymentService {
         if (bill.isPaid()) {
             throw new BusinessException("Hóa đơn đã ở trạng thái Đã nộp, không thể nộp lần hai");
         }
+        if (bill.isTransferPending() && !"TRANSFER".equals(request.getMethod())) {
+            throw new BusinessException("Hóa đơn đang chờ xác nhận chuyển khoản. Hãy đối soát trước khi thu tiền mặt.");
+        }
         // Nhóm chốt: khoản bắt buộc nộp đủ một lần, số tiền nộp phải bằng số tiền hóa đơn
         if (Double.compare(request.getAmount(), bill.getAmount()) != 0) {
             throw new BusinessException("Số tiền nộp phải bằng số tiền hóa đơn: "
@@ -141,7 +144,7 @@ public class PaymentService {
         List<Bill> bills = billRepository.findFeeBills(BillStatus.UNPAID, feeId, blankToNull(apartmentNumber));
         Map<Long, String> names = feeNames(bills.stream().map(Bill::getFeeId).toList());
         return bills.stream().map(b -> new UnpaidBillResponse(b.getId(), b.getFeeId(), names.get(b.getFeeId()),
-                b.getApartmentNumber(), b.getBillingPeriod(), b.getAmount(), b.getDueDate(), b.getDescription())).toList();
+                b.getApartmentNumber(), b.getBillingPeriod(), b.getAmount(), b.getDueDate(), b.getDescription(), b.isTransferPending())).toList();
     }
 
     private Map<Long, String> feeNames(Collection<Long> feeIds) {

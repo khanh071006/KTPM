@@ -42,8 +42,8 @@ public class UserBillController {
         this.access = access;
     }
 
-    private Bill ownBill(Long id, Principal principal) {
-        Bill bill = billRepository.findById(id)
+    private Bill ownBill(Long id, Principal principal, boolean forUpdate) {
+        Bill bill = (forUpdate ? billRepository.findByIdForUpdate(id) : billRepository.findById(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hóa đơn"));
         if (principal == null || !access.belongsTo(principal.getName(), bill.getApartmentNumber())) {
             // Không tiết lộ hóa đơn của hộ khác
@@ -59,7 +59,7 @@ public class UserBillController {
 
     @GetMapping("/{id}/payment-info")
     public Map<String, Object> paymentInfo(@PathVariable Long id, Principal principal) {
-        Bill bill = ownBill(id, principal);
+        Bill bill = ownBill(id, principal, false);
         long amount = Math.round(bill.getAmount() == null ? 0 : bill.getAmount());
         String content = transferContent(bill);
 
@@ -91,7 +91,7 @@ public class UserBillController {
     public ResponseEntity<Map<String, Object>> reportTransfer(@PathVariable Long id,
                                                               @RequestBody(required = false) Map<String, String> request,
                                                               Principal principal) {
-        Bill bill = ownBill(id, principal);
+        Bill bill = ownBill(id, principal, true);
         if (bill.isPaid()) {
             throw new BusinessException("Hóa đơn đã được nộp");
         }

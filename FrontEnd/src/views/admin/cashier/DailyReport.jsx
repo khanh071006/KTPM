@@ -62,11 +62,14 @@ export default function DailyReport() {
       {!report && !error && <Box textAlign="center" py={8}><Spinner /></Box>}
       {report && (
         <>
-          <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4}>
+          <SimpleGrid columns={{ base: 2, md: report.unknown ? 5 : 4 }} spacing={4}>
             <Stat as={Card} p={4}><StatLabel>Tổng thu</StatLabel><StatNumber>{money(report.total)}</StatNumber></Stat>
             <Stat as={Card} p={4}><StatLabel>Số phiếu</StatLabel><StatNumber>{report.count}</StatNumber></Stat>
             <Stat as={Card} p={4}><StatLabel>Tiền mặt tại quầy</StatLabel><StatNumber>{money(report.cash)}</StatNumber></Stat>
             <Stat as={Card} p={4}><StatLabel>Chuyển khoản</StatLabel><StatNumber>{money(report.transfer)}</StatNumber></Stat>
+            {report.unknown > 0 && (
+              <Stat as={Card} p={4}><StatLabel>Chưa xác định</StatLabel><StatNumber>{money(report.unknown)}</StatNumber></Stat>
+            )}
           </SimpleGrid>
           <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={5}>
             <GroupTable title="Theo người thu" keyName="collectedBy" label="Tài khoản" rows={report.byCollector} />
@@ -88,7 +91,7 @@ export default function DailyReport() {
                         <Td>{r.apartmentNumber}</Td>
                         <Td>{r.feeName}</Td>
                         <Td>{r.payerName}</Td>
-                        <Td><Badge colorScheme={r.method === 'TRANSFER' ? 'purple' : 'green'}>{r.method === 'TRANSFER' ? 'Chuyển khoản' : 'Tiền mặt'}</Badge></Td>
+                        <Td><Badge colorScheme={r.method === 'TRANSFER' ? 'purple' : r.method === 'CASH' ? 'green' : 'gray'}>{r.method === 'TRANSFER' ? 'Chuyển khoản' : r.method === 'CASH' ? 'Tiền mặt' : 'Chưa xác định'}</Badge></Td>
                         <Td>{r.collectedBy}</Td>
                         <Td isNumeric>{money(r.amount)}</Td>
                       </Tr>

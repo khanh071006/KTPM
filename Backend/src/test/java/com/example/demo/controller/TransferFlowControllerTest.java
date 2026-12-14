@@ -77,6 +77,7 @@ class TransferFlowControllerTest {
         bill.setAmount(150000.0);
         bill.setFeeId(3L);
         bill.setStatus(BillStatus.UNPAID);
+        when(billRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(bill));
         when(billRepository.findById(7L)).thenReturn(Optional.of(bill));
         when(access.belongsTo("p1", "A0002")).thenReturn(true);
         when(access.belongsTo("p2", "A0002")).thenReturn(false);
@@ -160,7 +161,7 @@ class TransferFlowControllerTest {
         second.setId(8L);
         second.setApartmentNumber("A0002");
         second.setAmount(50000.0);
-        when(billRepository.findById(8L)).thenReturn(Optional.of(second));
+        when(billRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(second));
         when(paymentService.record(any(), eq("thungan"))).thenAnswer(inv -> {
             PaymentRequest r = inv.getArgument(0);
             return new PaymentResponse(r.getBillId(), 3L, "Phí dịch vụ", r.getBillId(), null, "A0002",
@@ -205,7 +206,9 @@ class TransferFlowControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(3))
                 .andExpect(jsonPath("$.total").value(170000.0))
-                .andExpect(jsonPath("$.cash").value(120000.0))
+                .andExpect(jsonPath("$.cash").value(100000.0))
+                .andExpect(jsonPath("$.unknown").value(20000.0))
+                .andExpect(jsonPath("$.items[2].method").value("UNKNOWN"))
                 .andExpect(jsonPath("$.transfer").value(50000.0))
                 .andExpect(jsonPath("$.byCollector.length()").value(2))
                 .andExpect(jsonPath("$.byFee[0].feeName").value("Phí dịch vụ"));

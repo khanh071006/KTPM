@@ -70,7 +70,8 @@ export default function QuickCollect() {
     .reduce((s, b) => s + (b.amount || 0), 0), [bills, selected]);
 
   const toggle = (id) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-  const allSelected = bills && bills.length > 0 && selected.length === bills.length;
+  const collectible = (bills || []).filter((b) => !b.transferPending);
+  const allSelected = collectible.length > 0 && selected.length === collectible.length;
 
   const collect = async () => {
     setSaving(true);
@@ -129,15 +130,15 @@ export default function QuickCollect() {
                 <Table size="sm">
                   <Thead>
                     <Tr>
-                      <Th><Checkbox isChecked={allSelected} onChange={() => setSelected(allSelected ? [] : bills.map((b) => b.billId))} /></Th>
+                      <Th><Checkbox isDisabled={!collectible.length} isChecked={allSelected} onChange={() => setSelected(allSelected ? [] : collectible.map((b) => b.billId))} /></Th>
                       <Th>Khoản thu</Th><Th>Kỳ</Th><Th>Hạn nộp</Th><Th isNumeric>Số tiền</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
                     {bills.map((b) => (
-                      <Tr key={b.billId} cursor="pointer" onClick={() => toggle(b.billId)}>
-                        <Td><Checkbox isChecked={selected.includes(b.billId)} onChange={() => toggle(b.billId)} onClick={(e) => e.stopPropagation()} /></Td>
-                        <Td>{b.feeName}</Td>
+                      <Tr key={b.billId} cursor={b.transferPending ? 'default' : 'pointer'} onClick={b.transferPending ? undefined : () => toggle(b.billId)}>
+                        <Td><Checkbox isDisabled={b.transferPending} isChecked={selected.includes(b.billId)} onChange={() => toggle(b.billId)} onClick={(e) => e.stopPropagation()} /></Td>
+                        <Td>{b.feeName}{b.transferPending && <Text fontSize="sm">Chờ xác nhận chuyển khoản</Text>}</Td>
                         <Td>{b.billingPeriod || '—'}</Td>
                         <Td color={b.dueDate && new Date(b.dueDate) < new Date() ? 'red.500' : undefined}>{date(b.dueDate)}</Td>
                         <Td isNumeric>{money(b.amount)}</Td>

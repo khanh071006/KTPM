@@ -1,4 +1,6 @@
 import { Box, SimpleGrid, Select, Text, Flex } from "@chakra-ui/react";
+import { useSearchParams } from 'react-router-dom';
+import PaymentModal from './PaymentModal';
 import ColumnsTable from "./ColumnsTable";
 import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
@@ -7,6 +9,8 @@ import { columnsBillDataColumns } from "./columnsData";
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 export default function Settings() {
+  const [params, setParams] = useSearchParams();
+  const billId = params.get('billId');
   const [apartments, setApartments] = useState([]);
   const [selectedApartment, setSelectedApartment] = useState("");
   const [tableBillData, setTableBillData] = useState([]);
@@ -78,6 +82,11 @@ export default function Settings() {
 
   return (
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }}>
+      {/^[1-9]\d*$/.test(billId) && (
+        <PaymentModal key={billId} id={billId} isOpen
+          onClose={() => setParams({}, { replace: true })}
+          onReported={fetchBillData} />
+      )}
       <Flex mb="20px" align="center" direction="column">
         <Text fontSize="xl" fontWeight="bold" mb="10px">
           Chọn căn hộ

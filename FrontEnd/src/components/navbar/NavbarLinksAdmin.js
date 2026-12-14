@@ -225,7 +225,11 @@ export default function HeaderLinks(props) {
   const handleNotificationClick = async (notification, event) => {
     event.stopPropagation(); // Prevent menu from closing
   
-    const { id, linkHeader, linkAPI } = notification;
+    const { id, linkHeader } = notification;
+    // Thông báo được lưu trước khi chuyển sang trang thanh toán chung.
+    const linkAPI = notification.linkAPI === '/user/apartment-detail'
+      ? '/user/payment'
+      : notification.linkAPI?.replace(/^\/bills\/(\d+)\/payment$/, '/user/payment?billId=$1');
     const token = localStorage.getItem('token');
     if (!token) return;
   

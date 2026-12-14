@@ -66,11 +66,18 @@ public class BillGenerationService {
         Set<String> alreadyBilled = billRepository.findApartmentNumbersByFeeIdAndBillingPeriod(fee.getId(), billingPeriod);
         List<Apartment> apartments = apartmentRepository.findByStatusNotOrderByApartmentNumberAsc(ApartmentStatus.VACANT);
 
+        Set<String> laterArrivals = ONE_TIME_PERIOD.equals(billingPeriod) ? Set.of() :
+                apartmentRepository.movedInAfter(YearMonth.parse(billingPeriod).atEndOfMonth());
+        int skipped = 0;
         int created = 0;
         long total = 0;
         List<String> existing = new ArrayList<>();
         List<String> missingArea = new ArrayList<>();
         for (Apartment apartment : apartments) {
+            if (laterArrivals.contains(apartment.getApartmentNumber())) {
+                skipped++;
+                continue;
+            }
             if (alreadyBilled.contains(apartment.getApartmentNumber())) {
                 existing.add(apartment.getApartmentNumber());
                 continue;
@@ -87,7 +94,8 @@ public class BillGenerationService {
 
         return new BillGenerationResponse(fee.getId(), fee.getName(), billingPeriod, dueDate,
                 created, total, existing, missingArea,
-                summary(created, existing.size(), missingArea.size(), apartments.isEmpty()));
+                summary(created, existing.size(), missingArea.size(), apartments.isEmpty())
+                        + (skipped == 0 ? "" : ". Bỏ qua " + skipped + " hộ chuyển đến sau kỳ thu"));
     }
 
     /**
