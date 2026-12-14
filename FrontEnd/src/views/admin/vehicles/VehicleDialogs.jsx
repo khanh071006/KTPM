@@ -70,6 +70,10 @@ export function VehicleForm({ vehicle, apartments, onClose, onSaved }) {
         ...values,
         licensePlate: values.licensePlate.trim(),
         note: values.note.trim() || null,
+        cardNumber: values.cardNumber.trim() || null,
+        parkingZone: values.parkingZone.trim() || null,
+        parkingSlot: values.parkingSlot.trim() || null,
+        ownerName: values.ownerName.trim() || null,
       }, vehicle?.id)}>
       {(errors) => (
         <>
@@ -95,6 +99,33 @@ export function VehicleForm({ vehicle, apartments, onClose, onSaved }) {
                 ))}
               </Select>
               <FormErrorMessage>{errors.apartmentNumber}</FormErrorMessage>
+            </FormControl>
+          </SimpleGrid>
+          <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
+            <FormControl isInvalid={Boolean(errors.ownerName)}>
+              <FormLabel>Chủ xe</FormLabel>
+              <Input name="ownerName" maxLength={100} placeholder="Người đứng tên" defaultValue={vehicle?.ownerName || ''} />
+              <FormErrorMessage>{errors.ownerName}</FormErrorMessage>
+            </FormControl>
+            <FormControl isInvalid={Boolean(errors.cardNumber)}>
+              <FormLabel>Số thẻ gửi xe</FormLabel>
+              <Input name="cardNumber" maxLength={20} placeholder="VD: T-0012" defaultValue={vehicle?.cardNumber || ''} />
+              <FormErrorMessage>{errors.cardNumber}</FormErrorMessage>
+            </FormControl>
+            <FormControl isInvalid={Boolean(errors.parkingZone)}>
+              <FormLabel>Khu đỗ</FormLabel>
+              <Input name="parkingZone" list="parking-zones" maxLength={20} placeholder="VD: B1" defaultValue={vehicle?.parkingZone || ''} />
+              <datalist id="parking-zones">
+                <option value="B1">Hầm B1</option>
+                <option value="B2">Hầm B2</option>
+                <option value="NGOAI">Bãi ngoài trời</option>
+              </datalist>
+              <FormErrorMessage>{errors.parkingZone}</FormErrorMessage>
+            </FormControl>
+            <FormControl isInvalid={Boolean(errors.parkingSlot)}>
+              <FormLabel>Vị trí</FormLabel>
+              <Input name="parkingSlot" maxLength={20} placeholder="VD: 015" defaultValue={vehicle?.parkingSlot || ''} />
+              <FormErrorMessage>{errors.parkingSlot}</FormErrorMessage>
             </FormControl>
           </SimpleGrid>
           <FormControl isInvalid={Boolean(errors.note)}>

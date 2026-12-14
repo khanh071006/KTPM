@@ -37,6 +37,22 @@ public class Vehicle {
     @Column(length = 255)
     private String note;
 
+    /** Số thẻ gửi xe do nhà xe cấp; mỗi thẻ chỉ gắn một xe. Null = chưa cấp thẻ. */
+    @Column(name = "card_number", unique = true, length = 20)
+    private String cardNumber;
+
+    /** Khu đỗ, ví dụ B1, B2 (tầng hầm). Null = chưa xếp chỗ. */
+    @Column(name = "parking_zone", length = 20)
+    private String parkingZone;
+
+    /** Vị trí trong khu, ví dụ 015. Một vị trí trong một khu chỉ có một xe. */
+    @Column(name = "parking_slot", length = 20)
+    private String parkingSlot;
+
+    /** Tên chủ xe (người trong hộ đứng tên đăng ký). */
+    @Column(name = "owner_name", length = 100)
+    private String ownerName;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

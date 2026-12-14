@@ -12,10 +12,15 @@ public record VehicleResponse(
         String typeLabel,
         String apartmentNumber,
         String note,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        String cardNumber,
+        String parkingZone,
+        String parkingSlot,
+        String ownerName) {
 
     public static VehicleResponse of(Vehicle v) {
         return new VehicleResponse(v.getId(), v.getLicensePlate(), v.getType(), v.getType().getLabel(),
-                v.getApartmentNumber(), v.getNote(), v.getCreatedAt());
+                v.getApartmentNumber(), v.getNote(), v.getCreatedAt(),
+                v.getCardNumber(), v.getParkingZone(), v.getParkingSlot(), v.getOwnerName());
     }
 }

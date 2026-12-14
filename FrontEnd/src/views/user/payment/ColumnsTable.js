@@ -24,7 +24,6 @@ import {
     Link,
   } from '@chakra-ui/react';
   import * as React from 'react';
-  import { useToast } from '@chakra-ui/react';
   import { HStack } from '@chakra-ui/react';
   import { WarningIcon } from '@chakra-ui/icons';
   import {
@@ -34,7 +33,6 @@ import {
     getSortedRowModel,
     useReactTable,
   } from '@tanstack/react-table';
-  import axios from 'axios';
   import { MdCheckCircle, MdCancel, MdHourglassEmpty, MdAutorenew } from 'react-icons/md';
   // Custom components
   import Card from 'components/card/Card';
@@ -42,16 +40,13 @@ import {
   import PaymentModal from './PaymentModal';
   
   const columnHelper = createColumnHelper();
-  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
   
   export default function BillPaymentTable({ tableData, columnsConfig, refreshData }) {
     const [sorting, setSorting] = React.useState([]);
     const textColor = useColorModeValue('secondaryGray.900', 'white');
     const borderColor = useColorModeValue('gray.200', 'whiteAlpha.100');
-    const toast = useToast();
     const [data, setData] = React.useState([]);
     const [originalData, setOriginalData] = React.useState([]);
-    const [error, setError] = React.useState('');
     const [currentPage, setCurrentPage] = React.useState(1);
     const [isVisible, setIsVisible] = React.useState(true);
     const rowsPerPage = 5;
