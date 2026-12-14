@@ -79,6 +79,7 @@ public class PaymentService {
         payment.setPaidDate(request.getPaidDate());
         payment.setCollectedBy(collectedBy);
         payment.setNote(request.getNote() == null || request.getNote().isBlank() ? null : request.getNote().trim());
+        payment.setMethod("TRANSFER".equals(request.getMethod()) ? "TRANSFER" : "CASH");
         paymentRepository.save(payment);
 
         bill.markAsPaid();

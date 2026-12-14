@@ -4,7 +4,12 @@ import com.example.demo.dto.payment.PaymentRequest;
 import com.example.demo.entity.Bill;
 import com.example.demo.enums.BillStatus;
 import com.example.demo.exception.ApiExceptionHandler;
+import com.example.demo.dto.payment.PaymentResponse;
+import com.example.demo.entity.Fee;
+import com.example.demo.entity.Payment;
 import com.example.demo.repository.BillRepository;
+import com.example.demo.repository.FeeRepository;
+import com.example.demo.repository.PaymentRepository;
 import com.example.demo.service.BillService;
 import com.example.demo.service.PaymentService;
 import com.example.demo.service.ResidentAccessService;
@@ -50,6 +55,10 @@ class TransferFlowControllerTest {
     private PaymentService paymentService;
     @Mock
     private BillService billService;
+    @Mock
+    private PaymentRepository paymentRepository;
+    @Mock
+    private FeeRepository feeRepository;
 
     private MockMvc mvc;
     private Bill bill;
@@ -57,7 +66,8 @@ class TransferFlowControllerTest {
     @BeforeEach
     void setUp() {
         UserBillController userBill = new UserBillController(billRepository, access);
-        CashierController cashier = new CashierController(billRepository, paymentService, billService, access);
+        CashierController cashier = new CashierController(billRepository, paymentService, billService, access,
+                paymentRepository, feeRepository);
         mvc = MockMvcBuilders.standaloneSetup(userBill, cashier)
                 .setControllerAdvice(new ApiExceptionHandler()).build();
 
@@ -116,6 +126,7 @@ class TransferFlowControllerTest {
         ArgumentCaptor<PaymentRequest> req = ArgumentCaptor.forClass(PaymentRequest.class);
         verify(paymentService).record(req.capture(), eq("thungan"));
         assertEquals(7L, req.getValue().getBillId());
+        assertEquals("TRANSFER", req.getValue().getMethod());
         assertEquals(150000.0, req.getValue().getAmount());
         verify(billService, never()).confirmPayment(anyLong(), anyString(), anyBoolean());
     }
@@ -141,5 +152,74 @@ class TransferFlowControllerTest {
                 .andExpect(status().isOk());
         assertFalse(bill.isTransferPending());
         assertEquals("Chưa thấy tiền về", bill.getTransferRejectReason());
+    }
+
+    @Test
+    void quickCollectRecordsCashReceiptPerBill() throws Exception {
+        Bill second = new Bill();
+        second.setId(8L);
+        second.setApartmentNumber("A0002");
+        second.setAmount(50000.0);
+        when(billRepository.findById(8L)).thenReturn(Optional.of(second));
+        when(paymentService.record(any(), eq("thungan"))).thenAnswer(inv -> {
+            PaymentRequest r = inv.getArgument(0);
+            return new PaymentResponse(r.getBillId(), 3L, "Phí dịch vụ", r.getBillId(), null, "A0002",
+                    r.getPayerName(), r.getAmount(), r.getPaidDate(), "thungan", null, LocalDateTime.now());
+        });
+
+        mvc.perform(post("/api/admin/cashier/collect").principal(auth("thungan", "ROLE_CASHIER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"apartmentNumber\":\"a0002\",\"billIds\":[7,8],\"payerName\":\"Nguyễn Văn A\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(200000.0))
+                .andExpect(jsonPath("$.receipts.length()").value(2));
+
+        ArgumentCaptor<PaymentRequest> req = ArgumentCaptor.forClass(PaymentRequest.class);
+        verify(paymentService, times(2)).record(req.capture(), eq("thungan"));
+        assertTrue(req.getAllValues().stream().allMatch(r -> "CASH".equals(r.getMethod())));
+    }
+
+    @Test
+    void quickCollectRejectsBillOfAnotherApartment() throws Exception {
+        mvc.perform(post("/api/admin/cashier/collect").principal(auth("thungan", "ROLE_CASHIER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"apartmentNumber\":\"A0003\",\"billIds\":[7],\"payerName\":\"B\"}"))
+                .andExpect(status().isBadRequest());
+        verify(paymentService, never()).record(any(), anyString());
+    }
+
+    @Test
+    void dailyReportSplitsCashAndTransfer() throws Exception {
+        Payment cash = payment(1L, 100000, "CASH", "thungan");
+        Payment transfer = payment(2L, 50000, "TRANSFER", "thungan");
+        Payment legacy = payment(3L, 20000, null, "quanly");
+        when(paymentRepository.findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(any(), any()))
+                .thenReturn(List.of(cash, transfer, legacy));
+        Fee fee = new Fee();
+        fee.setId(3L);
+        fee.setName("Phí dịch vụ");
+        when(feeRepository.findAllById(any())).thenReturn(List.of(fee));
+
+        mvc.perform(get("/api/admin/cashier/daily-report").param("date", "2026-12-14")
+                        .principal(auth("thungan", "ROLE_CASHIER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(3))
+                .andExpect(jsonPath("$.total").value(170000.0))
+                .andExpect(jsonPath("$.cash").value(120000.0))
+                .andExpect(jsonPath("$.transfer").value(50000.0))
+                .andExpect(jsonPath("$.byCollector.length()").value(2))
+                .andExpect(jsonPath("$.byFee[0].feeName").value("Phí dịch vụ"));
+    }
+
+    private static Payment payment(Long id, double amount, String method, String collector) {
+        Payment p = new Payment();
+        p.setId(id);
+        p.setFeeId(3L);
+        p.setAmount(amount);
+        p.setMethod(method);
+        p.setCollectedBy(collector);
+        p.setApartmentNumber("A0002");
+        p.setPayerName("A");
+        return p;
     }
 }

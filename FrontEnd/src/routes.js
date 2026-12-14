@@ -28,7 +28,7 @@ import {
 // Admin, user Imports
 import Profile from 'views/admin/profile';
 import AccountOverview from 'views/admin/accounts';
-import CashierTransfers from 'views/admin/cashier';
+import CashierDesk from 'views/admin/cashier';
 import UserProfile from 'views/user/profile';
 import Bill from "views/admin/bill";
 import UserPay from 'views/user/payment';
@@ -62,12 +62,12 @@ export const adminRoutes = [
     component: <AccountOverview />,
   },
   {
-    name: 'Chờ xác nhận chuyển khoản',
+    name: 'Quầy thu ngân',
     layout: '/admin',
     path: '/cashier',
     roles: [ROLES.MANAGER, ROLES.CASHIER],
     icon: <Icon as={MdPayment} width="20px" height="20px" color="inherit" />,
-    component: <CashierTransfers />,
+    component: <CashierDesk />,
   },
   {
     name: 'Tổng quan',
