@@ -89,9 +89,9 @@ class UserApartmentDetailControllerTest {
     }
 
     @Test
-    void adminCanViewAnyApartment() throws Exception {
+    void managerCanViewAnyApartment() throws Exception {
         mockMvc.perform(get("/api/user/apartment-detail").param("apartmentNumber", "A0003")
-                        .principal(auth("admin", "ROLE_ADMIN")))
+                        .principal(auth("quanly", "ROLE_MANAGER")))
                 .andExpect(status().isOk());
         verify(userService, never()).findByName(any());
     }

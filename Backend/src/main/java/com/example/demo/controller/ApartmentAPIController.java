@@ -157,7 +157,7 @@ public class ApartmentAPIController {
     }
 
     @PostMapping("/batch-update-status")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_MANAGER')")
     public ResponseEntity<?> batchUpdateStatus(@RequestBody Map<String, Object> request) {
         try {
             @SuppressWarnings("unchecked")

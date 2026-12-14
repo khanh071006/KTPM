@@ -44,9 +44,12 @@ class HomeSecurityEntryPointTest {
 
     @Test
     void validAdminTokenStillWorks() throws Exception {
+        // Quản trị hệ thống chỉ quản lý tài khoản: vào được danh sách tài khoản, không vào được khoản thu.
         String token = jwtService.generateToken("admin", "ROLE_ADMIN");
-        mockMvc.perform(get("/api/admin/fees").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/admin/users").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/fees").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -55,10 +58,10 @@ class HomeSecurityEntryPointTest {
         // không được dùng lại để gọi API admin khi không gửi token.
         MockHttpSession session = new MockHttpSession();
         String token = jwtService.generateToken("admin", "ROLE_ADMIN");
-        mockMvc.perform(get("/api/admin/fees").session(session).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/admin/users").session(session).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/admin/fees").session(session))
+        mockMvc.perform(get("/api/admin/users").session(session))
                 .andExpect(status().isUnauthorized());
     }
 }

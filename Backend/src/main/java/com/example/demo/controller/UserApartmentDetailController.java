@@ -71,8 +71,11 @@ public class UserApartmentDetailController {
 		if (authentication == null) {
 			return false;
 		}
+		// Nhân viên nghiệp vụ (Ban quản lý, thu ngân, nhà xe) xem được mọi căn.
 		boolean isAdmin = authentication.getAuthorities().stream()
-				.anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+				.anyMatch(a -> com.example.demo.security.Roles.ROLE_MANAGER.equals(a.getAuthority())
+						|| com.example.demo.security.Roles.ROLE_CASHIER.equals(a.getAuthority())
+						|| com.example.demo.security.Roles.ROLE_PARKING.equals(a.getAuthority()));
 		if (isAdmin) {
 			return true;
 		}

@@ -1,3 +1,4 @@
+import roleApi from 'services/apiConfig';
 import {
     Modal,
     ModalOverlay,
@@ -55,6 +56,13 @@ import {
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [submitSuccess, setSubmitSuccess] = React.useState(false);
     const [isFormValid, setIsFormValid] = React.useState(false);
+    // Vai trò được phép gán: quản trị hệ thống thấy đủ 5 vai trò, Ban quản lý chỉ tạo được tài khoản cư dân.
+    const [roleOptions, setRoleOptions] = React.useState([{ value: 'USER', label: 'Cư dân' }]);
+    React.useEffect(() => {
+      roleApi.get('/admin/users/roles')
+        .then(({ data }) => { if (Array.isArray(data) && data.length) setRoleOptions(data); })
+        .catch(() => {});
+    }, []);
   
     React.useEffect(() => {
       if (mode === 'edit' || mode === 'view') {
@@ -325,8 +333,9 @@ import {
                           onChange={handleChange}
                           isDisabled={mode === 'view'}
                         >
-                          <option value="ADMIN">Quản trị</option>
-                          <option value="USER">Cư dân</option>
+                          {roleOptions.map((r) => (
+                            <option key={r.value} value={r.value}>{r.label}</option>
+                          ))}
                         </Select>
                       </>
                     )}

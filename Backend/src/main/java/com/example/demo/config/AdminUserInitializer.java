@@ -41,5 +41,39 @@ public class AdminUserInitializer implements CommandLineRunner {
 
             System.out.println("Admin user created successfully!");
         }
+        createDemoStaffAccounts();
+    }
+
+    /**
+     * Tạo sẵn tài khoản nhân viên để demo phân quyền. Chỉ chạy khi có biến môi trường DEMO_STAFF_PASSWORD,
+     * để mật khẩu không nằm trong mã nguồn. Tài khoản đã có thì bỏ qua.
+     */
+    private void createDemoStaffAccounts() {
+        String password = System.getenv("DEMO_STAFF_PASSWORD");
+        if (password == null || password.isBlank()) {
+            return;
+        }
+        String[][] accounts = {
+                {"quanly", com.example.demo.security.Roles.MANAGER, "Ban quản lý (demo)"},
+                {"thungan", com.example.demo.security.Roles.CASHIER, "Thu ngân (demo)"},
+                {"nhaxe", com.example.demo.security.Roles.PARKING, "Quản lý nhà xe (demo)"},
+        };
+        for (String[] a : accounts) {
+            if (userRepository.existsByName(a[0])) {
+                continue;
+            }
+            Resident staff = new Resident();
+            staff.setFullName(a[2]);
+            residentRepository.save(staff);
+
+            User user = new User();
+            user.setResidentId(staff.getId());
+            user.setName(a[0]);
+            user.setPassword(passwordEncoder.encode(password));
+            user.setRole(a[1]);
+            user.setActivation(true);
+            userRepository.save(user);
+            System.out.println("Demo staff account created: " + a[0] + " (" + a[1] + ")");
+        }
     }
 }

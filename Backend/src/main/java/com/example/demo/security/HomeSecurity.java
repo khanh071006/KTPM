@@ -17,6 +17,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -37,12 +38,31 @@ public class HomeSecurity {
                 // nếu không mọi lỗi sẽ thành 401 và frontend tự đăng xuất người dùng.
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
-                .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
-                .requestMatchers("/api/apartments/**").hasAuthority("ROLE_ADMIN")
-                .requestMatchers("/api/bills/**").hasAuthority("ROLE_ADMIN")
-                    .requestMatchers("/api/residents/**").hasAuthority("ROLE_ADMIN")
-                    .requestMatchers("/api/webhook/sepay").permitAll()
+                .requestMatchers("/api/webhook/sepay").permitAll()
+                // Phân quyền theo vai trò (xem Roles). Quy tắc khớp đầu tiên được áp dụng, nên quy tắc hẹp đặt trước.
+                // Tài khoản và hồ sơ cư dân: quản trị hệ thống và Ban quản lý.
+                .requestMatchers("/api/admin/users/**", "/api/residents/**")
+                    .hasAnyAuthority(Roles.ROLE_ADMIN, Roles.ROLE_MANAGER)
+                // Thu tiền: Ban quản lý và thu ngân.
+                .requestMatchers("/api/admin/payments/**", "/api/admin/unpaid-households/**",
+                        "/api/admin/apartments/*/payment-history", "/api/admin/cashier/**")
+                    .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_CASHIER)
+                .requestMatchers(HttpMethod.POST, "/api/admin/bills/*/confirm-payment", "/api/bills/*/mark-paid")
+                    .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_CASHIER)
+                .requestMatchers(HttpMethod.GET, "/api/admin/bills/**", "/api/bills/**")
+                    .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_CASHIER)
+                // Nhà xe: Ban quản lý và quản lý nhà xe.
+                .requestMatchers("/api/admin/vehicles/**")
+                    .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_PARKING)
+                // Danh sách căn hộ để tra cứu: mọi nhân viên nghiệp vụ.
+                .requestMatchers(HttpMethod.GET, "/api/apartments/**")
+                    .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_CASHIER, Roles.ROLE_PARKING)
+                // Trang cá nhân của nhân viên.
+                .requestMatchers("/admin/**")
+                    .hasAnyAuthority(Roles.ROLE_ADMIN, Roles.ROLE_MANAGER, Roles.ROLE_CASHIER, Roles.ROLE_PARKING)
+                // Còn lại của khu quản lý (căn hộ, khoản thu, hóa đơn, thông báo, thống kê...): Ban quản lý.
+                .requestMatchers("/api/admin/**", "/api/apartments/**", "/api/bills/**")
+                    .hasAuthority(Roles.ROLE_MANAGER)
                 .anyRequest().authenticated()
 
             )

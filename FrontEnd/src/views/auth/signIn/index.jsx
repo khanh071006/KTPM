@@ -21,6 +21,7 @@
 
 */
 
+import { homePathFor } from 'variables/roles';
 import React, { useState, useEffect } from "react";
 import { useToast } from "@chakra-ui/react";
 import { NavLink } from "react-router-dom";
@@ -105,11 +106,7 @@ function SignIn() {
 
         // 🔹 Navigate based on user role
         setTimeout(() => {
-          if (tokenPayload.role === "ROLE_ADMIN") {
-            navigate("/admin/data-tables");
-          } else if (tokenPayload.role === "ROLE_USER") {
-            navigate("/user/profile");
-          }
+          navigate(homePathFor(tokenPayload.role));
         }, 2000);
       } catch (error) {
         console.error("Token decoding error:", error);
@@ -180,10 +177,8 @@ function SignIn() {
           isClosable: true,
         });
         setTimeout(() => {
-          if (tokenPayload.role === "ROLE_ADMIN") {
-            navigate("/admin/data-tables");
-          } else if (tokenPayload.role === "ROLE_USER") {
-            navigate("/user/profile");
+          if (tokenPayload.role) {
+            navigate(homePathFor(tokenPayload.role));
           } else {
             setError("Tài khoản chưa có quyền truy cập.");
           }
