@@ -51,6 +51,9 @@ public class HomeSecurity {
                     .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_CASHIER)
                 .requestMatchers(HttpMethod.GET, "/api/admin/bills/**", "/api/bills/**")
                     .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_CASHIER)
+                // Danh sách khoản thu (chỉ xem) để thu ngân chọn khoản khi thu phí.
+                .requestMatchers(HttpMethod.GET, "/api/admin/fees")
+                    .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_CASHIER)
                 // Nhà xe: Ban quản lý và quản lý nhà xe.
                 .requestMatchers("/api/admin/vehicles/**")
                     .hasAnyAuthority(Roles.ROLE_MANAGER, Roles.ROLE_PARKING)

@@ -60,7 +60,7 @@ class RoleAccessMatrixTest {
     private static final Map<String, List<String>> GET_MATRIX = Map.ofEntries(
             Map.entry("/api/admin/users", List.of(Roles.ADMIN, Roles.MANAGER)),
             Map.entry("/api/admin/users/stats", List.of(Roles.ADMIN, Roles.MANAGER)),
-            Map.entry("/api/admin/fees", List.of(Roles.MANAGER)),
+            Map.entry("/api/admin/fees", List.of(Roles.MANAGER, Roles.CASHIER)),
             Map.entry("/api/admin/fee-config", List.of(Roles.MANAGER)),
             Map.entry("/api/admin/statistics/overview", List.of(Roles.MANAGER)),
             Map.entry("/api/admin/apartment-list", List.of(Roles.MANAGER)),

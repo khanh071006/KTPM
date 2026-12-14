@@ -86,6 +86,9 @@ class AllEndpointsRoleTest {
         if (method.equals("GET") && (path.startsWith("/api/admin/bills") || path.startsWith("/api/bills"))) {
             return Set.of(M, C);
         }
+        if (method.equals("GET") && path.equals("/api/admin/fees")) {
+            return Set.of(M, C);
+        }
         // Nhà xe
         if (path.startsWith("/api/admin/vehicles")) {
             return Set.of(M, P);
