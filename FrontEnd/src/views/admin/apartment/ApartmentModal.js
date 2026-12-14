@@ -234,6 +234,38 @@ const AppartmentModal = ({ isOpen, onClose, mode, userData, onSubmit, error }) =
                                   isReadOnly={mode === 'view'}
                               />
 
+                              <FormLabel ms="4px" fontSize="sm" fontWeight="500" color={textColor} mb="8px">
+                                  Chủ sở hữu (nếu cho thuê thì ghi chủ nhà)
+                              </FormLabel>
+                              <Input
+                                  name="ownerName"
+                                  variant="auth"
+                                  fontSize="sm"
+                                  mb="24px"
+                                  fontWeight="500"
+                                  size="lg"
+                                  maxLength={100}
+                                  value={formData.ownerName || ''}
+                                  onChange={handleChange}
+                                  isReadOnly={mode === 'view'}
+                              />
+
+                              <FormLabel ms="4px" fontSize="sm" fontWeight="500" color={textColor} mb="8px">
+                                  SĐT chủ sở hữu
+                              </FormLabel>
+                              <Input
+                                  name="ownerPhone"
+                                  variant="auth"
+                                  fontSize="sm"
+                                  mb="24px"
+                                  fontWeight="500"
+                                  size="lg"
+                                  maxLength={20}
+                                  value={formData.ownerPhone || ''}
+                                  onChange={handleChange}
+                                  isReadOnly={mode === 'view'}
+                              />
+
                               {mode !== 'view' ? (
                                   <>
                                       <FormLabel

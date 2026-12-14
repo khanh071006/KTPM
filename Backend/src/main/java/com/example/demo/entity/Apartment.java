@@ -44,4 +44,11 @@ public class Apartment {
 
     @Enumerated(EnumType.STRING)
     private ApartmentType type;
+
+    /** Chủ sở hữu căn. Căn cho thuê thì chủ sở hữu thường không ở cùng các cư dân trong căn. */
+    @Column(name = "owner_name", length = 100)
+    private String ownerName;
+
+    @Column(name = "owner_phone", length = 20)
+    private String ownerPhone;
 }

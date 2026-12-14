@@ -191,6 +191,18 @@ const generateColumns = (
             );
           }
 
+          if (accessor === 'unpaidAmount') {
+            return (
+              <Text color={cellValue > 0 ? 'orange.500' : 'green.500'} fontSize="sm" fontWeight="700">
+                {cellValue > 0 ? new Intl.NumberFormat('vi-VN').format(Math.round(cellValue)) : 'Đã đủ'}
+              </Text>
+            );
+          }
+
+          if (accessor === 'ownerName' && !cellValue) {
+            return <Text color="gray.400" fontSize="sm" fontWeight="500">Chưa nhập</Text>;
+          }
+
           return (
             <Text color={textColor} fontSize="sm" fontWeight="700">
               {['type', 'status'].includes(accessor) ? displayLabel(cellValue) : cellValue}
@@ -475,7 +487,9 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
         floor: rawData.floor || '',
         area: rawData.area || '',
         type: rawData.type || '',
-        status: rawData.status || ''
+        status: rawData.status || '',
+        ownerName: rawData.ownerName || '',
+        ownerPhone: rawData.ownerPhone || ''
       });
 
       setMode('edit');

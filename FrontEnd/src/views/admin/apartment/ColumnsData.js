@@ -77,6 +77,18 @@ export const columnsDataDevelopment = [
       accessor: "memberCount",
     },
     {
+      Header: "Chủ sở hữu",
+      accessor: "ownerName",
+    },
+    {
+      Header: "Số xe",
+      accessor: "vehicleCount",
+    },
+    {
+      Header: "Còn nợ (đ)",
+      accessor: "unpaidAmount",
+    },
+    {
       Header: "Số phòng",
       accessor: "roomNumber",
     },

@@ -79,6 +79,12 @@ public class ApartmentService {
         apartment.setFloor(apartmentDTO.getFloor());
         apartment.setArea(apartmentDTO.getArea());
         apartment.setType(apartmentDTO.getType());
+        // Trước đây bỏ qua trạng thái chọn trên form, căn mới luôn thành "Đang trống"
+        if (apartmentDTO.getStatus() != null) {
+            apartment.setStatus(apartmentDTO.getStatus());
+        }
+        apartment.setOwnerName(trimToNull(apartmentDTO.getOwnerName()));
+        apartment.setOwnerPhone(trimToNull(apartmentDTO.getOwnerPhone()));
 
         apartmentRepository.save(apartment);
     }
@@ -96,8 +102,14 @@ public class ApartmentService {
         apartment.setFloor(apartmentDTO.getFloor());
         apartment.setArea(apartmentDTO.getArea());
         apartment.setStatus(apartmentDTO.getStatus());
+        apartment.setOwnerName(trimToNull(apartmentDTO.getOwnerName()));
+        apartment.setOwnerPhone(trimToNull(apartmentDTO.getOwnerPhone()));
 
         apartmentRepository.save(apartment);
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public void deleteResident(Set<String> apartmentNumbers, Resident resident) {

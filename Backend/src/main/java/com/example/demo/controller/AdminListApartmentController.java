@@ -67,6 +67,8 @@ public class AdminListApartmentController {
         apartmentDTO.setFloor(apartment.getFloor());
         apartmentDTO.setStatus(apartment.getStatus());
         apartmentDTO.setType(apartment.getType());
+        apartmentDTO.setOwnerName(apartment.getOwnerName());
+        apartmentDTO.setOwnerPhone(apartment.getOwnerPhone());
 
         try {
             apartmentService.updateApartment(apartmentDTO);

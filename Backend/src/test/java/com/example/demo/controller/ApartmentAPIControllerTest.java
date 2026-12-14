@@ -35,6 +35,8 @@ class ApartmentAPIControllerTest {
 
     @Mock private ApartmentService apartmentService;
     @Mock private HouseholdService householdService;
+    @Mock private com.example.demo.repository.VehicleRepository vehicleRepository;
+    @Mock private com.example.demo.repository.BillRepository billRepository;
 
     @InjectMocks
     private ApartmentAPIController controller;
