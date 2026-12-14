@@ -4,7 +4,6 @@ import {
   Button,
   Flex,
   Icon,
-  Link,
   Menu,
   MenuButton,
   MenuItem,
@@ -17,14 +16,12 @@ import { jwtDecode } from 'jwt-decode';
 import { FaTrash, FaCheckCircle } from 'react-icons/fa';
 import { CgSpinner } from 'react-icons/cg';
 // Custom Components
-import { SearchBar } from 'components/navbar/searchBar/SearchBar';
 import BlueMoonBrand from 'components/BlueMoonBrand';
 import { SidebarResponsive } from 'components/sidebar/Sidebar';
 import PropTypes from 'prop-types';
 // Assets
 import { MdNotificationsNone, MdInfoOutline } from 'react-icons/md';
 import { IoMdMoon, IoMdSunny } from 'react-icons/io';
-import { FaEthereum } from 'react-icons/fa';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '@chakra-ui/react';
 import { adminRoutes, userRoutes } from 'routes';
@@ -35,7 +32,18 @@ export default function HeaderLinks(props) {
   const { colorMode, toggleColorMode } = useColorMode();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const routes = pathname.startsWith('/user/') ? userRoutes : adminRoutes;
+  const isUserArea = pathname.startsWith('/user/');
+  const routes = isUserArea ? userRoutes : adminRoutes;
+  const profilePath = isUserArea ? '/user/profile-user' : '/admin/profile';
+  const username = (() => {
+    const token = localStorage.getItem('token');
+    if (!token) return '';
+    try {
+      return jwtDecode(token).sub || '';
+    } catch (error) {
+      return '';
+    }
+  })();
   const toast = useToast();
 
   // Chakra Color Mode
@@ -217,7 +225,11 @@ export default function HeaderLinks(props) {
   const handleNotificationClick = async (notification, event) => {
     event.stopPropagation(); // Prevent menu from closing
   
-    const { id, linkHeader, linkAPI } = notification;
+    const { id, linkHeader } = notification;
+    // Thông báo được lưu trước khi chuyển sang trang thanh toán chung.
+    const linkAPI = notification.linkAPI === '/user/apartment-detail'
+      ? '/user/payment'
+      : notification.linkAPI?.replace(/^\/bills\/(\d+)\/payment$/, '/user/payment?billId=$1');
     const token = localStorage.getItem('token');
     if (!token) return;
   
@@ -317,17 +329,6 @@ export default function HeaderLinks(props) {
       borderRadius="30px"
       boxShadow={shadow}
     >
-      <SearchBar
-        placeholder="Tìm kiếm…"
-        mb={() => {
-          if (secondary) {
-            return { base: '10px', md: 'unset' };
-          }
-          return 'unset';
-        }}
-        me="10px"
-        borderRadius="30px"
-      />
       <Flex
         bg={ethBg}
         display={secondary ? 'flex' : 'none'}
@@ -522,7 +523,7 @@ export default function HeaderLinks(props) {
       </Menu>
 
       <Menu>
-        <MenuButton p="0px" aria-label="Thông tin giao diện">
+        <MenuButton p="0px" aria-label="Giới thiệu">
           <Icon
             mt="6px"
             as={MdInfoOutline}
@@ -544,9 +545,9 @@ export default function HeaderLinks(props) {
           maxW={{ base: '360px', md: 'unset' }}
         >
           <BlueMoonBrand mb={3} />
-          <Link href="https://horizon-ui.com/documentation/docs/introduction" color={textColorBrand}>
-            Tài liệu giao diện Horizon UI
-          </Link>
+          <Text fontSize="sm" color={textColor}>
+            Hệ thống quản lý thu phí chung cư BlueMoon
+          </Text>
         </MenuList>
       </Menu>
 
@@ -574,7 +575,7 @@ export default function HeaderLinks(props) {
           <Avatar
             _hover={{ cursor: 'pointer' }}
             color="white"
-            name="Adela Parkson"
+            name={username || undefined}
             bg="brand.700"
             size="sm"
             w="40px"
@@ -601,7 +602,7 @@ export default function HeaderLinks(props) {
               fontWeight="700"
               color={textColor}
             >
-              Tài khoản của bạn
+              {username ? `Xin chào, ${username}` : 'Tài khoản của bạn'}
             </Text>
           </Flex>
           <Flex flexDirection="column" p="10px">
@@ -610,16 +611,9 @@ export default function HeaderLinks(props) {
               _focus={{ bg: 'none' }}
               borderRadius="8px"
               px="14px"
+              onClick={() => navigate(profilePath)}
             >
-              <Text fontSize="sm">Cài đặt hồ sơ</Text>
-            </MenuItem>
-            <MenuItem
-              _hover={{ bg: 'none' }}
-              _focus={{ bg: 'none' }}
-              borderRadius="8px"
-              px="14px"
-            >
-              <Text fontSize="sm">Cài đặt nhận bản tin</Text>
+              <Text fontSize="sm">Hồ sơ cá nhân</Text>
             </MenuItem>
             <MenuItem
               _hover={{ bg: 'none' }}

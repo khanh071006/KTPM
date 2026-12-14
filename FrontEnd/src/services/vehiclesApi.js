@@ -1,8 +1,8 @@
 import api from './apiConfig';
 
-export async function listVehicles(apartmentNumber, signal) {
+export async function listVehicles(apartmentNumber, signal, keyword) {
   const { data } = await api.get('/admin/vehicles', {
-    params: { apartmentNumber: apartmentNumber || undefined },
+    params: { apartmentNumber: apartmentNumber || undefined, keyword: keyword || undefined },
     signal,
   });
   return data;
@@ -17,6 +17,16 @@ export async function saveVehicle(vehicle, id) {
 
 export async function deleteVehicle(id) {
   await api.delete('/admin/vehicles/' + id);
+}
+
+export async function getParkingStats(signal) {
+  const { data } = await api.get('/admin/vehicles/stats', { signal });
+  return data;
+}
+
+export async function listMyVehicles(signal) {
+  const { data } = await api.get('/user/vehicles', { signal });
+  return data;
 }
 
 export async function getParkingFee(signal) {

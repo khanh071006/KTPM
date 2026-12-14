@@ -26,4 +26,16 @@ public class VehicleRequest {
 
     @Size(max = 255, message = "Ghi chú tối đa 255 ký tự")
     private String note;
+
+    @Size(max = 20, message = "Số thẻ tối đa 20 ký tự")
+    private String cardNumber;
+
+    @Size(max = 20, message = "Khu đỗ tối đa 20 ký tự")
+    private String parkingZone;
+
+    @Size(max = 20, message = "Vị trí tối đa 20 ký tự")
+    private String parkingSlot;
+
+    @Size(max = 100, message = "Tên chủ xe tối đa 100 ký tự")
+    private String ownerName;
 }

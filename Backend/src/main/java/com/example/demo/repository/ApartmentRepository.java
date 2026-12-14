@@ -13,6 +13,17 @@ import java.util.Optional;
 
 @Repository
 public interface ApartmentRepository extends JpaRepository<Apartment, Long>, JpaSpecificationExecutor<Apartment> {
+    // Chỉ loại hộ khi mọi thành viên hiện tại đều có ngày chuyển đến sau kỳ thu.
+    // Giữ nguyên cách tính với dữ liệu cũ thiếu lịch sử cư trú.
+    @Query("""
+            SELECT a.apartmentNumber FROM Apartment a JOIN a.residentIds rid
+            LEFT JOIN ResidentChange rc ON rc.residentId = rid AND rc.apartmentNumber = a.apartmentNumber
+              AND rc.changeType = com.example.demo.enums.ResidentChangeType.MOVE_IN
+            GROUP BY a.apartmentNumber
+            HAVING COUNT(DISTINCT rid) = COUNT(DISTINCT rc.residentId) AND MIN(rc.startDate) > :endDate
+            """)
+    java.util.Set<String> movedInAfter(@Param("endDate") java.time.LocalDate endDate);
+
     boolean existsByApartmentNumber(String apartmentNumber);
     @Query("SELECT a FROM Apartment a WHERE a.apartmentNumber = :apartmentNumber")
     Apartment findByApartmentNumber(@Param("apartmentNumber") String apartmentNumber);

@@ -77,6 +77,7 @@ class UtilityBillServiceTest {
         }
         when(billGenerationService.resolvePeriod(any(), eq("2026-12"))).thenReturn("2026-12");
         when(billGenerationService.dueDate(any(), eq("2026-12"))).thenReturn(LocalDate.of(2026, 12, 22));
+        when(billRepository.findAllByFeeIdInAndBillingPeriodOrderByIdAsc(any(), eq("2026-12"))).thenReturn(existingBills);
         when(billRepository.findByFeeIdInAndBillingPeriod(any(), eq("2026-12"))).thenReturn(existingBills);
         when(apartmentRepository.findByApartmentNumber(anyString())).thenReturn(null);
         apartment("A0001", ApartmentStatus.OCCUPIED);
@@ -108,6 +109,19 @@ class UtilityBillServiceTest {
         assertThat(result.totalAmount()).isEqualTo(570_000L);
         assertThat(result.errors()).isEmpty();
         assertThat(result.message()).isEqualTo("Đã tạo 2 hóa đơn");
+    }
+
+    @Test
+    void pendingTransferProtectsReportedAmount() {
+        Bill water = bill(32L, 21L, "A0002", 90_000, BillStatus.UNPAID);
+        water.setTransferReportedAt(java.time.LocalDateTime.now());
+        existingBills.add(water);
+        UtilityBillSaveResponse result = service.save("2026-12", List.of(
+                item("A0002", UtilityType.WATER, 95_000)));
+        assertThat(result.errors()).hasSize(1);
+        assertThat(result.updated()).isZero();
+        assertThat(water.getAmount()).isEqualTo(90_000.0);
+        verify(billRepository, never()).save(any());
     }
 
     @Test
@@ -215,6 +229,20 @@ class UtilityBillServiceTest {
     void gridRejectsBadPeriod() {
         assertThatThrownBy(() -> service.grid("2026-13"))
                 .isInstanceOf(BusinessException.class).hasMessage("Kỳ thu phải có dạng yyyy-MM, ví dụ 2026-12");
+    }
+
+    @Test
+    void importRejectsFractionalAmountsAndPreservesThousands() throws Exception {
+        byte[] file = excel(new Object[][]{
+                {"Căn hộ", "Tiền điện", "Tiền nước", "Internet"},
+                {"A0001", "80500.5", 80500.5, "1.200.000"},
+                {"A0002", "80,500", "1.200,000", "80 500"},
+        });
+        UtilityBillSaveResponse result = service.importExcel(
+                new MockMultipartFile("file", "test.xlsx", "application/octet-stream", file), "2026-12");
+        assertThat(result.errors()).hasSize(3);
+        assertThat(result.created()).isEqualTo(3);
+        assertThat(result.totalAmount()).isEqualTo(1_361_000L);
     }
 
     @Test

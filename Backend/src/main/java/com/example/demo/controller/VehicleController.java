@@ -60,6 +60,11 @@ public class VehicleController {
         vehicleService.delete(id);
     }
 
+    @GetMapping("/stats")
+    public java.util.Map<String, Object> stats() {
+        return vehicleService.stats();
+    }
+
     @GetMapping("/parking-fee")
     public ParkingFeeResponse parkingFee() {
         return parkingBillService.summary();

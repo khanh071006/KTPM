@@ -1,4 +1,4 @@
-import { displayLabel } from "variables/displayLabels";
+import { displayLabel, formatDate, formatMoney } from "variables/displayLabels";
 import {
     Flex,
     Box,
@@ -24,7 +24,6 @@ import {
     Link,
   } from '@chakra-ui/react';
   import * as React from 'react';
-  import { useToast } from '@chakra-ui/react';
   import { HStack } from '@chakra-ui/react';
   import { WarningIcon } from '@chakra-ui/icons';
   import {
@@ -34,7 +33,6 @@ import {
     getSortedRowModel,
     useReactTable,
   } from '@tanstack/react-table';
-  import axios from 'axios';
   import { MdCheckCircle, MdCancel, MdHourglassEmpty, MdAutorenew } from 'react-icons/md';
   // Custom components
   import Card from 'components/card/Card';
@@ -42,16 +40,11 @@ import {
   import PaymentModal from './PaymentModal';
   
   const columnHelper = createColumnHelper();
-  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
   
   export default function BillPaymentTable({ tableData, columnsConfig, refreshData }) {
     const [sorting, setSorting] = React.useState([]);
     const textColor = useColorModeValue('secondaryGray.900', 'white');
     const borderColor = useColorModeValue('gray.200', 'whiteAlpha.100');
-    const toast = useToast();
-    const [data, setData] = React.useState([]);
-    const [originalData, setOriginalData] = React.useState([]);
-    const [error, setError] = React.useState('');
     const [currentPage, setCurrentPage] = React.useState(1);
     const [isVisible, setIsVisible] = React.useState(true);
     const rowsPerPage = 5;
@@ -66,78 +59,18 @@ import {
       type: 'Payment',
     });
   
-    const handleSubmit = async (formData) => {
-      setError([]);
-      try {
-        const token = localStorage.getItem('token');
-        if (!token) {
-          throw new Error('Authentication failed: No token found!');
-        }
-  
-        const response = await axios.post(
-          `${API_BASE_URL}/api/payments/process`,
-          formData,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-          },
-        );
-  
-        if (response.status === 200) {
-          toast({
-            title: 'Đã gửi yêu cầu thanh toán',
-            description: 'Hệ thống đã nhận yêu cầu thanh toán của bạn.',
-            status: 'success',
-            duration: 2000,
-            isClosable: true,
-          });
-          refreshData();
-          onClose();
-        }
-      } catch (err) {
-        console.error('Submit Error:', err);
-        const errorMessage = err.response?.data?.message || 'Không thể xử lý yêu cầu. Vui lòng thử lại.';
-        setError([errorMessage]);
-        toast({
-          title: 'Thanh toán thất bại',
-          description: errorMessage,
-          status: 'error',
-          duration: 2000,
-          isClosable: true,
-        });
-      }
-    };
-  
-    React.useEffect(() => {
-      if (Array.isArray(tableData)) {
-        console.log('tableData:', tableData); // Debug: Inspect tableData
-        setOriginalData(tableData);
-        setData(tableData);
-      } else {
-        console.warn('tableData is not an array, skipping update');
-      }
-    }, [tableData]);
-  
     const [searchTerm, setSearchTerm] = React.useState('');
-  
-    React.useEffect(() => {
-      if (searchTerm.trim() === '') {
-        setData(originalData);
-      } else {
-        setData(
-          originalData.filter((item) =>
-            Object.values(item).some((value) =>
-              String(value).toLowerCase().includes(searchTerm.toLowerCase()),
-            ),
-          ),
-        );
-      }
-      setCurrentPage(1);
-    }, [searchTerm, originalData]);
-  
-  
+    const data = React.useMemo(() => {
+      const rows = Array.isArray(tableData) ? tableData : [];
+      const query = searchTerm.trim().toLowerCase();
+      if (!query) return rows;
+      return rows.filter((item) => Object.values(item).some(
+        (value) => value != null && String(value).toLowerCase().includes(query),
+      ));
+    }, [tableData, searchTerm]);
+
+    React.useEffect(() => setCurrentPage(1), [data]);
+
     const generateColumns = (columnsConfig) => {
       const dataColumns = columnsConfig.map(({ Header, accessor }) =>
         columnHelper.accessor(accessor, {
@@ -153,7 +86,7 @@ import {
               let statusText, icon, iconColor;
               switch (value) {
                 case 'PENDING':
-                  statusText = 'Đang chờ xử lý';
+                  statusText = 'Chờ xác nhận';
                   icon = MdHourglassEmpty;
                   iconColor = 'yellow.500';
                   break;
@@ -234,13 +167,17 @@ import {
             }
             return (
               <Text color={textColor} fontSize="sm" fontWeight="700">
-                {value}
+                {accessor === 'amount'
+                  ? formatMoney(value)
+                  : ['dueDate', 'createdAt'].includes(accessor)
+                  ? formatDate(value)
+                  : value}
               </Text>
             );
           },
         }),
       );
-  
+
       const actionColumn = columnHelper.display({
         id: 'action',
         header: () => (
@@ -251,6 +188,7 @@ import {
         cell: (info) => {
           const row = info.row.original;
           const isDisabled = row.status === 'PAID';
+          const isPending = row.status === 'PENDING';
           return (
             <Button
               colorScheme="green"
@@ -266,7 +204,7 @@ import {
                 onOpen();
               }}
             >
-              Thanh toán
+              {isPending ? 'Xem' : 'Thanh toán'}
             </Button>
           );
         },
@@ -354,6 +292,13 @@ import {
                 ))}
               </Thead>
               <Tbody>
+                {totalPages === 0 && (
+                  <Tr>
+                    <Td colSpan={table.getVisibleLeafColumns().length} textAlign="center">
+                      <Text role="status">{searchTerm.trim() ? 'Không tìm thấy hóa đơn phù hợp.' : 'Chưa có hóa đơn.'}</Text>
+                    </Td>
+                  </Tr>
+                )}
                 {paginatedRows.map((row) => (
                   <Tr key={row.id}>
                     {row.getVisibleCells().map((cell) => (
@@ -376,7 +321,7 @@ import {
             <Flex justifyContent="center" mt={4} mb={4}>
               <Button
                 onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                isDisabled={currentPage === 1}
+                isDisabled={totalPages === 0 || currentPage <= 1}
                 mr={2}
               >
                 Trước
@@ -395,7 +340,7 @@ import {
                 onClick={() =>
                   setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                 }
-                isDisabled={currentPage === totalPages}
+                isDisabled={currentPage >= totalPages}
                 ml={2}
               >
                 Sau
@@ -408,6 +353,7 @@ import {
             isOpen={isOpen}
             onClose={onClose}
             id={selectedBillId}
+            onReported={refreshData}
             />
   
         <Modal isOpen={contentDisclosure.isOpen} onClose={contentDisclosure.onClose} size="2xl">

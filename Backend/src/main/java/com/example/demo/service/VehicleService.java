@@ -77,6 +77,32 @@ public class VehicleService {
                 });
         Apartment apartment = findOccupiedApartment(request.getApartmentNumber());
 
+        String card = upperOrNull(request.getCardNumber());
+        String zone = upperOrNull(request.getParkingZone());
+        String slot = upperOrNull(request.getParkingSlot());
+        if (card != null) {
+            vehicleRepository.findByCardNumber(card).stream()
+                    .filter(other -> !other.getId().equals(currentId)).findFirst()
+                    .ifPresent(other -> {
+                        throw new BusinessException("Thẻ " + card + " đang cấp cho xe " + other.getLicensePlate());
+                    });
+        }
+        if (slot != null && zone == null) {
+            throw new BusinessException("Vui lòng chọn khu đỗ trước khi nhập vị trí");
+        }
+        if (zone != null && slot != null) {
+            vehicleRepository.findByParkingZoneAndParkingSlot(zone, slot).stream()
+                    .filter(other -> !other.getId().equals(currentId)).findFirst()
+                    .ifPresent(other -> {
+                        throw new BusinessException("Vị trí " + zone + "-" + slot + " đang có xe "
+                                + other.getLicensePlate() + " (căn " + other.getApartmentNumber() + ")");
+                    });
+        }
+
+        vehicle.setCardNumber(card);
+        vehicle.setParkingZone(zone);
+        vehicle.setParkingSlot(slot);
+        vehicle.setOwnerName(blankToNull(request.getOwnerName()) == null ? null : request.getOwnerName().trim());
         vehicle.setLicensePlate(plate);
         vehicle.setType(request.getType());
         vehicle.setApartmentNumber(apartment.getApartmentNumber());
@@ -105,6 +131,54 @@ public class VehicleService {
     /** Khóa so khớp biển số: bỏ "-" và ".", "30A-123.45" → "30A12345". Biển số hiển thị vẫn giữ như người dùng nhập. */
     static String plateKey(String normalizedPlate) {
         return normalizedPlate.replace("-", "").replace(".", "");
+    }
+
+    private static String upperOrNull(String value) {
+        return blankToNull(value) == null ? null : value.trim().toUpperCase(Locale.ROOT);
+    }
+
+    /** Xe của các căn cho trước (trang "Hộ của tôi" của cư dân). */
+    @Transactional(readOnly = true)
+    public List<VehicleResponse> byApartments(java.util.Collection<String> apartmentNumbers) {
+        if (apartmentNumbers == null || apartmentNumbers.isEmpty()) {
+            return List.of();
+        }
+        return vehicleRepository.findByApartmentNumberInOrderByApartmentNumberAscLicensePlateAsc(apartmentNumbers)
+                .stream().map(VehicleResponse::of).toList();
+    }
+
+    /** Số liệu cho trang tổng quan nhà xe. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> stats() {
+        List<Vehicle> all = vehicleRepository.findAll();
+        java.util.Map<String, java.util.Map<String, Object>> zones = new java.util.TreeMap<>();
+        long motorbikes = 0, cars = 0, noCard = 0, noSlot = 0;
+        for (Vehicle v : all) {
+            boolean car = v.getType() == VehicleType.O_TO;
+            if (car) cars++; else motorbikes++;
+            if (v.getCardNumber() == null) noCard++;
+            if (v.getParkingZone() == null || v.getParkingSlot() == null) noSlot++;
+            String zone = v.getParkingZone() == null ? "Chưa xếp khu" : v.getParkingZone();
+            java.util.Map<String, Object> z = zones.computeIfAbsent(zone, k -> {
+                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                m.put("zone", k);
+                m.put("motorbikes", 0L);
+                m.put("cars", 0L);
+                m.put("total", 0L);
+                return m;
+            });
+            z.put(car ? "cars" : "motorbikes", (Long) z.get(car ? "cars" : "motorbikes") + 1);
+            z.put("total", (Long) z.get("total") + 1);
+        }
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("total", (long) all.size());
+        body.put("motorbikes", motorbikes);
+        body.put("cars", cars);
+        body.put("withoutCard", noCard);
+        body.put("withoutSlot", noSlot);
+        body.put("apartmentsWithVehicles", all.stream().map(Vehicle::getApartmentNumber).distinct().count());
+        body.put("byZone", List.copyOf(zones.values()));
+        return body;
     }
 
     private static String blankToNull(String value) {

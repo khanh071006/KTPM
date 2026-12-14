@@ -1,10 +1,12 @@
 import { Box, Heading, ListItem, Stack, Text, UnorderedList } from '@chakra-ui/react';
+import BuildingOverview from './BuildingOverview';
 import StatisticsDashboard from './StatisticsDashboard';
 import './overview.css';
 
 export default function HomePage() {
   return (
     <Stack className="bluemoon-workspace bluemoon-overview" spacing={5} maxW="1440px" mx="auto">
+      <BuildingOverview />
       <StatisticsDashboard />
       <Box as="details" className="bluemoon-panel bluemoon-overview-about">
         <Box as="summary" px={{ base: 4, md: 6 }} py={4}>

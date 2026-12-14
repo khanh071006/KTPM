@@ -191,6 +191,18 @@ const generateColumns = (
             );
           }
 
+          if (accessor === 'unpaidAmount') {
+            return (
+              <Text color={cellValue > 0 ? 'orange.500' : 'green.500'} fontSize="sm" fontWeight="700">
+                {cellValue > 0 ? new Intl.NumberFormat('vi-VN').format(Math.round(cellValue)) : 'Đã đủ'}
+              </Text>
+            );
+          }
+
+          if (accessor === 'ownerName' && !cellValue) {
+            return <Text color="gray.400" fontSize="sm" fontWeight="500">Chưa nhập</Text>;
+          }
+
           return (
             <Text color={textColor} fontSize="sm" fontWeight="700">
               {['type', 'status'].includes(accessor) ? displayLabel(cellValue) : cellValue}
@@ -261,7 +273,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
         throw new Error('Authentication failed: No token found!');
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/export/apartments`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/export/apartments`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -331,7 +343,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       const rawData = await response.text();
       console.log('Raw response:', rawData);
 
-      if (rawData === expectedResponse) {
+      // Trước đây so chuỗi phản hồi với expectedResponse nhưng backend trả câu khác, nên thêm/sửa xong không đóng form
+      if (response.ok) {
         toast({
           title: successTitle,
           status: 'success',
@@ -343,9 +356,6 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
           const updatedApartment = {
             id: idEdit,
             ...formData,
-            billIds: [],
-            residentIds: [],
-            parkingRentals: []
           };
           setData((prevData) =>
             prevData.map((item) =>
@@ -477,7 +487,9 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
         floor: rawData.floor || '',
         area: rawData.area || '',
         type: rawData.type || '',
-        status: rawData.status || ''
+        status: rawData.status || '',
+        ownerName: rawData.ownerName || '',
+        ownerPhone: rawData.ownerPhone || ''
       });
 
       setMode('edit');
@@ -669,7 +681,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       flexDirection="column"
       w="100%"
       px="0px"
-      overflowX={{ sm: 'scroll', lg: 'hidden' }}
+      overflowX="auto"
     >
       <Flex px="25px" mb="8px" justifyContent="space-between" align="center">
         <Flex align="center">

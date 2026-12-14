@@ -6,6 +6,11 @@ import com.example.demo.enums.ApartmentStatus;
 import com.example.demo.enums.ApartmentType;
 import com.example.demo.service.ApartmentService;
 import com.example.demo.service.HouseholdService;
+import com.example.demo.entity.Bill;
+import com.example.demo.entity.Vehicle;
+import com.example.demo.enums.BillStatus;
+import com.example.demo.repository.BillRepository;
+import com.example.demo.repository.VehicleRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,6 +31,10 @@ public class ApartmentAPIController {
     private ApartmentService apartmentService;
     @Autowired
     private HouseholdService householdService;
+    @Autowired
+    private VehicleRepository vehicleRepository;
+    @Autowired
+    private BillRepository billRepository;
 
     @GetMapping("/list")
     public List<Map<String, Object>> getAllApartments() {
@@ -53,9 +62,21 @@ public class ApartmentAPIController {
     private List<Map<String, Object>> toDtos(List<Apartment> apartments) {
         Map<String, HouseholdSummary> households = householdService.summaries(
                 apartments.stream().map(Apartment::getApartmentNumber).toList());
+        // Số xe và tiền còn nợ của từng căn, đếm một lần cho cả danh sách
+        Map<String, Long> vehicles = vehicleRepository.findAll().stream()
+                .collect(Collectors.groupingBy(Vehicle::getApartmentNumber, Collectors.counting()));
+        Map<String, Double> unpaid = billRepository.findByStatus(BillStatus.UNPAID).stream()
+                .filter(b -> b.getApartmentNumber() != null)
+                .collect(Collectors.groupingBy(Bill::getApartmentNumber,
+                        Collectors.summingDouble(b -> b.getAmount() == null ? 0 : b.getAmount())));
         return apartments.stream()
-                .map(apartment -> convertToDto(apartment,
-                        households.getOrDefault(apartment.getApartmentNumber(), HouseholdSummary.EMPTY)))
+                .map(apartment -> {
+                    Map<String, Object> dto = convertToDto(apartment,
+                            households.getOrDefault(apartment.getApartmentNumber(), HouseholdSummary.EMPTY));
+                    dto.put("vehicleCount", vehicles.getOrDefault(apartment.getApartmentNumber(), 0L));
+                    dto.put("unpaidAmount", unpaid.getOrDefault(apartment.getApartmentNumber(), 0.0));
+                    return dto;
+                })
                 .collect(Collectors.toList());
     }
 
@@ -137,8 +158,10 @@ public class ApartmentAPIController {
         dto.put("roomNumber", apartment.getRoomNumber());
         dto.put("floor", apartment.getFloor());
         dto.put("area", apartment.getArea());
-        dto.put("status", apartment.getStatus().name());
-        dto.put("type", apartment.getType().name());
+        dto.put("status", apartment.getStatus() == null ? null : apartment.getStatus().name());
+        dto.put("type", apartment.getType() == null ? null : apartment.getType().name());
+        dto.put("ownerName", apartment.getOwnerName());
+        dto.put("ownerPhone", apartment.getOwnerPhone());
         dto.put("headId", household.headId());
         dto.put("headName", household.headName());
         dto.put("memberCount", household.memberCount());
@@ -157,7 +180,7 @@ public class ApartmentAPIController {
     }
 
     @PostMapping("/batch-update-status")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_MANAGER')")
     public ResponseEntity<?> batchUpdateStatus(@RequestBody Map<String, Object> request) {
         try {
             @SuppressWarnings("unchecked")

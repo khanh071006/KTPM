@@ -13,6 +13,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByBillId(Long billId);
 
+    /** Các phiếu thu được ghi nhận trong khoảng thời gian (báo cáo thu trong ngày). */
+    List<Payment> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
+            java.time.LocalDateTime from, java.time.LocalDateTime to);
+
     boolean existsByFeeId(Long feeId);
 
     @Query("""

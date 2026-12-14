@@ -33,9 +33,6 @@ public class BillService {
     @Autowired
     private ResidentRepository residentRepository;
 
-    @Autowired
-    private ApartmentFeeUnitService apartmentFeeUnitService;
-
     public List<Bill> getAllBills() {
         return billRepository.findAll();
     }
@@ -217,22 +214,6 @@ public class BillService {
 
     
 
-    public void saveApartmentBill(Apartment apartment, String message, Long fee) {
-        Bill bill = new Bill();
-
-        bill.setApartmentNumber(apartment.getApartmentNumber());
-        bill.setBillType(BillType.FIXED_COST);
-
-        LocalDate thisday = LocalDate.now();
-        LocalDate dueDate = thisday.plusDays(10);
-        bill.setDueDate(dueDate);
-
-        bill.setDescription(message + apartment.getApartmentNumber());
-        bill.setStatus(BillStatus.UNPAID);
-        bill.setAmount((double) apartment.getArea() * fee);
-        saveNewBill(bill, apartment);
-    }
-
     /**
      * Lưu hóa đơn mới và làm các bước đi kèm như hóa đơn kiểu cũ: mã tham chiếu, mã QR,
      * thông báo trong ứng dụng cho cư dân, gắn hóa đơn vào căn hộ.
@@ -329,38 +310,16 @@ public class BillService {
         }
     }
 
+    /** Mọi hóa đơn của một căn (cả hóa đơn sinh từ khoản thu, phí xe, điện nước), mới nhất trước. */
+    public List<Bill> findByApartmentNumber(String apartmentNumber) {
+        return billRepository.findByApartmentNumberOrderByDueDateDescIdDesc(apartmentNumber);
+    }
+
     public Set<Bill> findByIdIn(Set<Long> billIds) {
         return billRepository.findByIdIn(billIds);
     }
     public Optional<Bill> findById(Long id) {
         return billRepository.findById(id);
-    }
-
-    private void sendBillNotification(BillDTO billDTO) {
-        Apartment apartment = apartmentRepository.findByApartmentNumber(billDTO.getApartmentNumber());
-        if (apartment == null || apartment.getResidentIds() == null || apartment.getResidentIds().isEmpty()) {
-            return;
-        }
-
-        List<Resident> residents = residentRepository.findAllById(apartment.getResidentIds());
-
-        String notificationMessage = String.format(
-                "Hóa đơn %s mới cho căn hộ %s: %s. Số tiền: %,.0f VNĐ. Hạn thanh toán: %s",
-                billDTO.getBillType(),
-                billDTO.getApartmentNumber(),
-                billDTO.getDescription(),
-                billDTO.getAmount(),
-                billDTO.getDueDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        );
-
-        for (Resident resident : residents) {
-            notificationService.createNotification(
-                    resident.getId(),
-                    notificationMessage,
-                    "Bill: " + billDTO.getDescription(),
-                    "/user/apartment-detail"
-            );
-        }
     }
 
     private void sendBillNotification(Bill bill) {
@@ -373,7 +332,7 @@ public class BillService {
 
         String notificationMessage = String.format(
                 "Hóa đơn %s mới cho căn hộ %s. Số tiền: %,.0f VNĐ. Hạn thanh toán: %s",
-                bill.getBillType(),
+                billLabel(bill),
                 bill.getApartmentNumber(),
                 bill.getAmount(),
                 bill.getDueDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
@@ -383,10 +342,25 @@ public class BillService {
             notificationService.createNotification(
                     resident.getId(),
                     notificationMessage,
-                    "Bill: " + bill.getDescription(),
-                    "/bills/" + bill.getId() + "/payment"
+                    "Hóa đơn: " + billLabel(bill),
+                    "/user/payment?billId=" + bill.getId()
             );
         }
+    }
+
+    private static String billLabel(Bill bill) {
+        if (bill.getFee() != null && bill.getFee().getName() != null) return bill.getFee().getName();
+        if (bill.getBillType() == null) return "khác";
+        return switch (bill.getBillType()) {
+            case FIXED_COST -> "phí cố định";
+            case SERVICE_COST -> "phí dịch vụ";
+            case CONTRIBUTION -> "đóng góp";
+            case ELECTRICITY -> "tiền điện";
+            case WATER -> "tiền nước";
+            case PARKING -> "phí gửi xe";
+            case INTERNET -> "internet";
+            case OTHER -> "khác";
+        };
     }
 
     @Transactional
@@ -436,7 +410,7 @@ public class BillService {
         
         String notificationMessage = String.format(
                 "Thanh toán thành công! Hóa đơn %s cho căn hộ %s đã được thanh toán. Số tiền: %,.0f VNĐ.",
-                bill.getBillType(),
+                billLabel(bill),
                 bill.getApartmentNumber(),
                 bill.getAmount()
         );
@@ -445,8 +419,8 @@ public class BillService {
             notificationService.createNotification(
                     resident.getId(),
                     notificationMessage,
-                    "Bill: " + bill.getDescription(),
-                    "/user/apartment-detail"
+                    "Hóa đơn: " + billLabel(bill),
+                    "/user/payment?billId=" + bill.getId()
             );
         }
     }
@@ -544,7 +518,7 @@ public class BillService {
                 String reminderMessage = String.format(
                         "NHẮC NHỞ THANH TOÁN: Hóa đơn %s cho căn hộ %s sắp đến hạn. " +
                         "Số tiền: %,.0f VNĐ. Hạn thanh toán: %s. Vui lòng thanh toán đúng hạn!",
-                        bill.getBillType(),
+                        billLabel(bill),
                         bill.getApartmentNumber(),
                         bill.getAmount(),
                         bill.getDueDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
@@ -552,7 +526,7 @@ public class BillService {
                 
                 for (Long residentId : residentIds) {
                     notificationService.createNotification(residentId, reminderMessage,
-                            "Bill: " + bill.getDescription(), "/bills/" + bill.getId() + "/payment");
+                            "Hóa đơn: " + billLabel(bill), "/user/payment?billId=" + bill.getId());
                 }
                 
                 System.out.println("Đã gửi nhắc nhở thanh toán cho hóa đơn ID: " + bill.getId());

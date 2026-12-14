@@ -40,7 +40,7 @@ public class ResidentDTO {
     @NotBlank(message = "Quan hệ với chủ hộ không được để trống")
     private String relationshipToHead;
 
-    @Pattern(regexp = "^(ADMIN|USER)$", message = "Role must be ADMIN or USER")
+    @Pattern(regexp = "^(ADMIN|MANAGER|CASHIER|PARKING|USER)$", message = "Vai trò không hợp lệ")
     private String role;
 
     @ApartmentsExists(message = "Apartment không tồn tại trong hệ thống")

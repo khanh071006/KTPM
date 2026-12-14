@@ -30,4 +30,10 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
                          @Param("keyword") String keyword);
 
     List<Vehicle> findAllByOrderByApartmentNumberAscLicensePlateAsc();
+
+    List<Vehicle> findByCardNumber(String cardNumber);
+
+    List<Vehicle> findByParkingZoneAndParkingSlot(String parkingZone, String parkingSlot);
+
+    List<Vehicle> findByApartmentNumberInOrderByApartmentNumberAscLicensePlateAsc(java.util.Collection<String> apartmentNumbers);
 }

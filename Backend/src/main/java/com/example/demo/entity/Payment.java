@@ -65,6 +65,10 @@ public class Payment {
     @Column(length = 500)
     private String note;
 
+    /** Hình thức nộp: CASH (tại quầy) hoặc TRANSFER (chuyển khoản đã được thu ngân xác nhận). Null ở dữ liệu cũ = tại quầy. */
+    @Column(length = 20)
+    private String method;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

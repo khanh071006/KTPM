@@ -1,3 +1,4 @@
+import roleApi from 'services/apiConfig';
 import {
     Modal,
     ModalOverlay,
@@ -47,7 +48,7 @@ import {
         : {}),
       ...(mode === 'edit' ? { status: 'THUONGTRU' } : {}),
       phone: '',
-      ...(mode !== 'view' ? { role: 'ADMIN' } : { status: 'THUONGTRU' }),
+      ...(mode !== 'view' ? { role: 'USER' } : { status: 'THUONGTRU' }),
       fullName: '',
       age: '',
       apartmentNumbers: '',
@@ -55,6 +56,13 @@ import {
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [submitSuccess, setSubmitSuccess] = React.useState(false);
     const [isFormValid, setIsFormValid] = React.useState(false);
+    // Vai trò được phép gán: quản trị hệ thống thấy đủ 5 vai trò, Ban quản lý chỉ tạo được tài khoản cư dân.
+    const [roleOptions, setRoleOptions] = React.useState([{ value: 'USER', label: 'Cư dân' }]);
+    React.useEffect(() => {
+      roleApi.get('/admin/users/roles')
+        .then(({ data }) => { if (Array.isArray(data) && data.length) setRoleOptions(data); })
+        .catch(() => {});
+    }, []);
   
     React.useEffect(() => {
       if (mode === 'edit' || mode === 'view') {
@@ -67,7 +75,7 @@ import {
           relationshipToHead: userData.relationshipToHead || (userData.householdHead ? 'Chủ hộ' : ''),
           householdHead: Boolean(userData.householdHead),
           phone: userData.phone || '',
-          role: userData.role || 'ADMIN',
+          role: userData.role || 'USER',
           status: userData.status || 'THUONGTRU',
           apartmentNumbers: Array.isArray(userData.apartmentNumbers)
             ? userData.apartmentNumbers.join(',')
@@ -80,7 +88,7 @@ import {
           email: '',
           password: '',
           phone: '',
-          role: 'ADMIN',
+          role: 'USER',
           fullName: '',
           age: '',
           gender: 'Nam',
@@ -325,8 +333,9 @@ import {
                           onChange={handleChange}
                           isDisabled={mode === 'view'}
                         >
-                          <option value="ADMIN">Quản trị</option>
-                          <option value="USER">Cư dân</option>
+                          {roleOptions.map((r) => (
+                            <option key={r.value} value={r.value}>{r.label}</option>
+                          ))}
                         </Select>
                       </>
                     )}

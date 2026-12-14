@@ -102,6 +102,15 @@ class PaymentServiceTest {
     }
 
     @Test
+    void pendingTransferBlocksCashCollection() {
+        when(billRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(bill));
+        bill.setTransferReportedAt(java.time.LocalDateTime.now());
+        assertThatThrownBy(() -> service.record(request, "thungan"))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("chờ xác nhận");
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
     void amountMustEqualBillAmount() {
         when(billRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(bill));
         when(paymentRepository.findByBillId(10L)).thenReturn(Optional.empty());

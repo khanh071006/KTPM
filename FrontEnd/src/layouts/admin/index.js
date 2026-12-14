@@ -7,7 +7,8 @@ import Sidebar from 'components/sidebar/Sidebar.js';
 import { SidebarContext } from 'contexts/SidebarContext';
 import React, { useState } from 'react';
 import { Navigate, Route, Routes, useMatch } from 'react-router-dom';
-import {adminRoutes} from 'routes.js';
+import {adminRoutes as allAdminRoutes} from 'routes.js';
+import { canAccessRoute, getCurrentRole, homePathFor, isStaffRole } from 'variables/roles';
 import './bluemoon-workspace.css';
 // Custom Chakra theme
 export default function Dashboard(props) {
@@ -16,6 +17,9 @@ export default function Dashboard(props) {
   // states and functions
   const [fixed] = useState(false);
   const [toggleSidebar, setToggleSidebar] = useState(false);
+  // Chỉ hiện và cho mở những màn hình thuộc vai trò đang đăng nhập.
+  const currentRole = getCurrentRole();
+  const adminRoutes = allAdminRoutes.filter((r) => canAccessRoute(r, currentRole));
   // functions for changing the states from components
   const getRoute = () => {
     return window.location.pathname !== '/admin/full-screen-maps';
@@ -114,6 +118,10 @@ export default function Dashboard(props) {
       {...rest}
     />
   );
+  // Cư dân hoặc chưa đăng nhập thì không ở khu quản trị.
+  if (!isStaffRole(currentRole)) {
+    return <Navigate to={homePathFor(currentRole)} replace />;
+  }
   return (
     <Box>
       <Box>
@@ -152,8 +160,8 @@ export default function Dashboard(props) {
                 <Routes>
                   {getRoutes(adminRoutes)}
                   <Route
-                    path="/"
-                    element={<Navigate to="/admin/default" replace />}
+                    path="*"
+                    element={<Navigate to={homePathFor(currentRole)} replace />}
                   />
                 </Routes>
               </Box>

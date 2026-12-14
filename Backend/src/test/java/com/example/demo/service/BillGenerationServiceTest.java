@@ -276,6 +276,29 @@ class BillGenerationServiceTest {
     // ---------- Cư dân đầu tiên chuyển vào ----------
 
     @Test
+    void firstResidentOnlyCreatesConfiguredFees() {
+        Apartment apt = apartment("A0001", 39.0);
+        apt.setStatus(ApartmentStatus.VACANT);
+        apt.setResidentIds(new java.util.HashSet<>());
+        when(apartmentRepository.findByApartmentNumber("A0001")).thenReturn(apt);
+        Fee management = fee(2L, "Phí quản lý", CalculationMethod.PER_M2, 7_000L, FeeCycle.MONTHLY);
+        management.setSystemFee(SystemFee.MANAGEMENT);
+        when(feeRepository.findBySystemFee(SystemFee.SERVICE)).thenReturn(Optional.of(serviceFee));
+        when(feeRepository.findBySystemFee(SystemFee.MANAGEMENT)).thenReturn(Optional.of(management));
+
+        ApartmentService apartments = new ApartmentService();
+        org.springframework.test.util.ReflectionTestUtils.setField(apartments, "apartmentRepository", apartmentRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(apartments, "billGenerationService", service);
+        com.example.demo.entity.Resident resident = new com.example.demo.entity.Resident();
+        resident.setId(12L);
+        resident.setApartmentNumbers(new java.util.HashSet<>());
+        apartments.updateResident(java.util.Set.of("A0001"), resident);
+
+        assertThat(savedBills(2)).extracting(Bill::getAmount).containsExactlyInAnyOrder(390_000.0, 273_000.0);
+        org.mockito.Mockito.verifyNoMoreInteractions(billService);
+    }
+
+    @Test
     void moveInCreatesServiceAndManagementBillsForCurrentMonth() {
         Fee management = fee(2L, "Phí quản lý", CalculationMethod.PER_M2, 7_000L, FeeCycle.MONTHLY);
         management.setSystemFee(SystemFee.MANAGEMENT);

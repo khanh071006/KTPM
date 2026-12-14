@@ -1,118 +1,132 @@
-import React from 'react';
 import {
-  Box,
-  SimpleGrid,
-  Text,
-  Table,
-  Thead,
-  Tbody,
-  Tr,
-  Th,
-  Td,
-  Button,
-  FormLabel,
-  useColorModeValue,
-  Image,
-  Icon,
+  Alert, AlertIcon, Badge, Box, Button, Flex, Heading, SimpleGrid, Spinner, Stack, Stat, StatHelpText,
+  StatLabel, StatNumber, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr,
 } from '@chakra-ui/react';
-import { InfoIcon, CheckCircleIcon, CalendarIcon, StarIcon } from '@chakra-ui/icons';
-import Calendar from 'react-calendar';
-import 'react-calendar/dist/Calendar.css';
-// Adjust paths as needed
-import playImg from '../../../assets/img/play.jpg';
-import gymImg from '../../../assets/img/gym.jpg';
-import poolImg from '../../../assets/img/pool.jpg';
+import { useNavigate } from 'react-router-dom';
+import Card from 'components/card/Card';
+import { BILL_STATUS, date, money } from 'variables/labels';
+import useHousehold from 'views/user/household/useHousehold';
 
-const events = [
-  { date: '25/05/2025', title: 'Họp cư dân định kỳ', description: 'Thảo luận về quy định chung và kế hoạch bảo trì.' },
-  { date: '01/06/2025', title: 'Ngày hội gia đình', description: 'Sự kiện ngoài trời với trò chơi và tiệc BBQ.' },
-  { date: '15/06/2025', title: 'Dọn dẹp cộng đồng', description: 'Hoạt động làm sạch khu vực chung cư.' },
-  { date: '20/06/2025', title: 'Ngày hội văn hóa', description: 'Trình diễn nghệ thuật và ẩm thực địa phương.' },
-  { date: '30/06/2025', title: 'Họp ban quản trị', description: 'Xem xét ngân sách và kế hoạch năm mới.' },
-];
+/** Trang chủ cư dân: tình hình nộp phí, xe của hộ và thông báo mới, lấy từ dữ liệu thật. */
+export default function HomePage() {
+  const navigate = useNavigate();
+  const { data, error, reload } = useHousehold();
 
-const HomePage = () => {
-  const textColor = useColorModeValue('gray.800', 'white');
-  const tableHeaderBg = useColorModeValue('blue.600', 'blue.800');
-  const tableHeaderColor = useColorModeValue('white', 'gray.200');
-  const hoverBg = useColorModeValue('gray.100', 'gray.700');
+  if (error) {
+    return (
+      <Box pt={{ base: '130px', md: '80px' }}>
+        <Alert status="error" borderRadius="md"><AlertIcon />{error}
+          <Button size="sm" ml={3} variant="outline" onClick={reload}>Thử lại</Button>
+        </Alert>
+      </Box>
+    );
+  }
+  if (!data) return <Box pt="120px" textAlign="center"><Spinner /></Box>;
+
+  const apartments = data.apartments || [];
+  const unpaid = apartments.flatMap((a) => a.bills.filter((b) => b.status !== 'PAID')
+    .map((b) => ({ ...b, apartmentNumber: a.apartmentNumber })));
+  const vehicles = apartments.flatMap((a) => a.vehicles);
 
   return (
-    <Box minH="100vh" bg="gray.100" py={8} px={4} mt={16}>
-      <SimpleGrid columns={{ base: 1, md: 2 }} templateColumns={{ base: '1fr', md: '3fr 1fr' }} spacing={6} maxW="1200px" mx="auto">
-        {/* Introduction Section with Images */}
-        <Box gridColumn={{ base: '1 / -1', md: '1 / -1' }} bg="white" borderRadius="2xl" shadow="lg" p={6}>
-          <FormLabel
-            display="flex"
-            ms="4px"
-            fontSize="sm"
-            fontWeight="500"
-            color={textColor}
-            mb="8px"
-            justifyContent="center"
-            alignItems="center"
-          >
-            <Icon as={InfoIcon} w={6} h={6} mr={2} color="blue.500" />
-            <Text fontSize="2xl" fontWeight="700">
-              Giới thiệu về BlueMoon
-            </Text>
-          </FormLabel>
-          <Text color="gray.600" lineHeight="relaxed" mb={4}>
-            Chung cư <strong>BlueMoon</strong> là một khu dân cư hiện đại tọa lạc tại trung tâm thành phố, được thiết kế để mang lại cuộc sống tiện nghi và đẳng cấp cho cư dân. Được thành lập vào năm 2015, BlueMoon đã trở thành biểu tượng của sự sang trọng và thân thiện với môi trường.
-            <br /><br />
-            <strong>Tính năng nổi bật:</strong>
-            <Box as="ul" pl={6} listStyleType="none">
-              <li>
-                <Box display="flex" alignItems="center">
-                  <Icon as={CheckCircleIcon} w={4} h={4} mr={2} color="green.500" />
-                  Hệ thống an ninh 24/7 với camera giám sát và đội ngũ bảo vệ chuyên nghiệp.
-                </Box>
-              </li>
-              <li>
-                <Box display="flex" alignItems="center">
-                  <Icon as={CheckCircleIcon} w={4} h={4} mr={2} color="green.500" />
-                  Khu vui chơi trẻ em, phòng gym, hồ bơi và công viên xanh ngay trong khuôn viên.
-                </Box>
-              </li>
-              <li>
-                <Box display="flex" alignItems="center">
-                  <Icon as={CheckCircleIcon} w={4} h={4} mr={2} color="green.500" />
-                  Hệ thống quản lý tòa nhà thông minh, hỗ trợ cư dân qua ứng dụng di động.
-                </Box>
-              </li>
-              <li>
-                <Box display="flex" alignItems="center">
-                  <Icon as={CheckCircleIcon} w={4} h={4} mr={2} color="green.500" />
-                  Gần các tiện ích công cộng như trường học, bệnh viện và trung tâm thương mại.
-                </Box>
-              </li>
-            </Box>
-            <br />
-            <strong>Lịch sử:</strong> BlueMoon được phát triển bởi tập đoàn bất động sản hàng đầu, với mục tiêu tạo ra một cộng đồng bền vững và gắn kết. Qua nhiều năm, chúng tôi đã tổ chức hàng loạt sự kiện cộng đồng để tăng cường sự kết nối giữa các cư dân.
-            <br /><br />
-            <strong>Địa chỉ:</strong> Số 1, đường Đại Cồ Việt, Hai Bà Trưng, Hà Nội, Việt Nam.
-          </Text>
-          <Box mt={4} textAlign="center">
-            <Button
-              variant="darkBrand"
-              color="white"
-              fontSize="sm"
-              fontWeight="500"
-              borderRadius="10px"
-              px="15px"
-              py="5px"
-            >
-              Tìm hiểu thêm
-            </Button>
-          </Box>
-        </Box>
+    <Stack spacing={5} pt={{ base: '130px', md: '80px' }}>
+      <Box>
+        <Heading size="md">Xin chào, {data.fullName}</Heading>
+        <Text color="gray.500" fontSize="sm">
+          {apartments.length
+            ? 'Căn hộ: ' + apartments.map((a) => a.apartmentNumber).join(', ')
+            : 'Tài khoản chưa gắn với căn hộ nào. Vui lòng liên hệ Ban quản lý.'}
+        </Text>
+      </Box>
 
-        {/* Events Section */}
-
-        {/* Calendar Section */}
+      <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={4}>
+        <Stat as={Card} p={4}>
+          <StatLabel>Còn phải nộp</StatLabel>
+          <StatNumber color={data.unpaidTotal > 0 ? 'orange.500' : 'green.500'}>{money(data.unpaidTotal)}</StatNumber>
+          <StatHelpText mb={0}>{data.unpaidCount} hóa đơn</StatHelpText>
+        </Stat>
+        <Stat as={Card} p={4}>
+          <StatLabel>Quá hạn</StatLabel>
+          <StatNumber color={data.overdueCount ? 'red.500' : undefined}>{data.overdueCount}</StatNumber>
+          <StatHelpText mb={0}>hóa đơn đã quá hạn nộp</StatHelpText>
+        </Stat>
+        <Stat as={Card} p={4}>
+          <StatLabel>Chờ xác nhận</StatLabel>
+          <StatNumber>{data.pendingCount}</StatNumber>
+          <StatHelpText mb={0}>chuyển khoản chờ thu ngân</StatHelpText>
+        </Stat>
+        <Stat as={Card} p={4}>
+          <StatLabel>Thông báo chưa đọc</StatLabel>
+          <StatNumber>{data.unreadNotifications}</StatNumber>
+          <StatHelpText mb={0}>từ Ban quản lý</StatHelpText>
+        </Stat>
       </SimpleGrid>
-    </Box>
-  );
-};
 
-export default HomePage;
+      <SimpleGrid columns={{ base: 1, xl: 2 }} spacing={5}>
+        <Card p={5}>
+          <Flex justify="space-between" align="center" mb={3}>
+            <Heading size="sm">Hóa đơn cần nộp</Heading>
+            <Button size="sm" colorScheme="blue" onClick={() => navigate('/user/payment')}>Đi tới thanh toán</Button>
+          </Flex>
+          {unpaid.length === 0 ? <Text color="green.500">Hộ của bạn đã nộp đủ. Cảm ơn bạn!</Text> : (
+            <TableContainer>
+              <Table size="sm">
+                <Thead><Tr><Th>Khoản</Th><Th>Căn</Th><Th>Hạn nộp</Th><Th isNumeric>Số tiền</Th><Th>Trạng thái</Th></Tr></Thead>
+                <Tbody>
+                  {unpaid.slice(0, 6).map((b) => (
+                    <Tr key={b.id}>
+                      <Td whiteSpace="normal">{b.description}{b.billingPeriod ? ` (${b.billingPeriod})` : ''}</Td>
+                      <Td>{b.apartmentNumber}</Td>
+                      <Td color={b.overdue ? 'red.500' : undefined}>{date(b.dueDate)}{b.overdue ? ' · quá hạn' : ''}</Td>
+                      <Td isNumeric>{money(b.amount)}</Td>
+                      <Td><Badge colorScheme={BILL_STATUS[b.status].color}>{BILL_STATUS[b.status].label}</Badge></Td>
+                    </Tr>
+                  ))}
+                </Tbody>
+              </Table>
+            </TableContainer>
+          )}
+          {unpaid.length > 6 && <Text fontSize="sm" mt={2}>… và {unpaid.length - 6} hóa đơn khác</Text>}
+        </Card>
+
+        <Card p={5}>
+          <Flex justify="space-between" align="center" mb={3}>
+            <Heading size="sm">Xe của hộ</Heading>
+            <Button size="sm" variant="outline" onClick={() => navigate('/user/household')}>Xem hộ của tôi</Button>
+          </Flex>
+          {vehicles.length === 0 ? <Text color="gray.500">Hộ chưa đăng ký xe nào.</Text> : (
+            <TableContainer>
+              <Table size="sm">
+                <Thead><Tr><Th>Biển số</Th><Th>Loại</Th><Th>Thẻ</Th><Th>Chỗ đỗ</Th></Tr></Thead>
+                <Tbody>
+                  {vehicles.map((v) => (
+                    <Tr key={v.id}>
+                      <Td fontWeight="600">{v.licensePlate}</Td>
+                      <Td>{v.typeLabel}</Td>
+                      <Td>{v.cardNumber || '—'}</Td>
+                      <Td>{v.parkingZone ? v.parkingZone + (v.parkingSlot ? ' - ' + v.parkingSlot : '') : 'Chưa xếp chỗ'}</Td>
+                    </Tr>
+                  ))}
+                </Tbody>
+              </Table>
+            </TableContainer>
+          )}
+        </Card>
+      </SimpleGrid>
+
+      <Card p={5}>
+        <Heading size="sm" mb={3}>Thông báo gần đây</Heading>
+        {data.recentNotifications.length === 0 ? <Text color="gray.500">Chưa có thông báo.</Text> : (
+          <Stack spacing={2}>
+            {data.recentNotifications.map((n, i) => (
+              <Flex key={i} justify="space-between" gap={3} borderBottomWidth="1px" pb={2}>
+                <Text fontWeight={n.read ? 'normal' : '600'}>{n.message}</Text>
+                <Text fontSize="sm" color="gray.500" whiteSpace="nowrap">{date(n.createdAt)}</Text>
+              </Flex>
+            ))}
+          </Stack>
+        )}
+      </Card>
+    </Stack>
+  );
+}

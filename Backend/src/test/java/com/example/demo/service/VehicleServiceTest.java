@@ -162,6 +162,101 @@ class VehicleServiceTest {
         verify(vehicleRepository, times(2)).search(null, null, null);
     }
 
+    @Test
+    void parkingInfoIsNormalizedAndSaved() {
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of());
+        when(apartmentRepository.findByApartmentNumber("A0001")).thenReturn(apartment("A0001", ApartmentStatus.OCCUPIED));
+        when(vehicleRepository.findByCardNumber("T-0012")).thenReturn(List.of());
+        when(vehicleRepository.findByParkingZoneAndParkingSlot("B1", "015")).thenReturn(List.of());
+        when(vehicleRepository.save(any(Vehicle.class))).thenAnswer(inv -> inv.getArgument(0));
+        VehicleRequest req = request("30A-123.45", VehicleType.O_TO, "A0001", null);
+        req.setCardNumber(" t-0012 ");
+        req.setParkingZone("b1");
+        req.setParkingSlot("015");
+        req.setOwnerName("  Nguyễn Văn A ");
+
+        VehicleResponse saved = vehicleService.create(req);
+
+        assertThat(saved.cardNumber()).isEqualTo("T-0012");
+        assertThat(saved.parkingZone()).isEqualTo("B1");
+        assertThat(saved.parkingSlot()).isEqualTo("015");
+        assertThat(saved.ownerName()).isEqualTo("Nguyễn Văn A");
+    }
+
+    @Test
+    void cardNumberUsedByAnotherVehicleIsRejected() {
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of());
+        when(apartmentRepository.findByApartmentNumber("A0001")).thenReturn(apartment("A0001", ApartmentStatus.OCCUPIED));
+        when(vehicleRepository.findByCardNumber("T-0012")).thenReturn(List.of(vehicle(7L, "29B-555.55", "A0002")));
+        VehicleRequest req = request("30A-123.45", VehicleType.O_TO, "A0001", null);
+        req.setCardNumber("T-0012");
+
+        assertThatThrownBy(() -> vehicleService.create(req))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Thẻ T-0012 đang cấp cho xe 29B-555.55");
+    }
+
+    @Test
+    void occupiedSlotIsRejectedButOwnSlotIsKept() {
+        Vehicle other = vehicle(7L, "29B-555.55", "A0002");
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of());
+        when(apartmentRepository.findByApartmentNumber("A0001")).thenReturn(apartment("A0001", ApartmentStatus.OCCUPIED));
+        when(vehicleRepository.findByParkingZoneAndParkingSlot("B1", "015")).thenReturn(List.of(other));
+        VehicleRequest req = request("30A-123.45", VehicleType.O_TO, "A0001", null);
+        req.setParkingZone("B1");
+        req.setParkingSlot("015");
+
+        assertThatThrownBy(() -> vehicleService.create(req))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Vị trí B1-015 đang có xe 29B-555.55 (căn A0002)");
+
+        // Sửa chính xe đang đỗ ở B1-015 thì không bị coi là trùng
+        when(vehicleRepository.findById(7L)).thenReturn(Optional.of(other));
+        when(vehicleRepository.findByPlateKey("29B55555")).thenReturn(List.of(other));
+        when(vehicleRepository.save(other)).thenReturn(other);
+        VehicleRequest same = request("29B-555.55", VehicleType.O_TO, "A0001", null);
+        same.setParkingZone("B1");
+        same.setParkingSlot("015");
+        assertThat(vehicleService.update(7L, same).parkingSlot()).isEqualTo("015");
+    }
+
+    @Test
+    void slotWithoutZoneIsRejected() {
+        when(vehicleRepository.findByPlateKey("30A12345")).thenReturn(List.of());
+        when(apartmentRepository.findByApartmentNumber("A0001")).thenReturn(apartment("A0001", ApartmentStatus.OCCUPIED));
+        VehicleRequest req = request("30A-123.45", VehicleType.O_TO, "A0001", null);
+        req.setParkingSlot("015");
+
+        assertThatThrownBy(() -> vehicleService.create(req))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Vui lòng chọn khu đỗ trước khi nhập vị trí");
+    }
+
+    @Test
+    void statsCountByTypeZoneAndMissingInfo() {
+        Vehicle a = vehicle(1L, "30A-111.11", "A0001");
+        a.setType(VehicleType.O_TO);
+        a.setParkingZone("B1");
+        a.setParkingSlot("001");
+        a.setCardNumber("T1");
+        Vehicle b = vehicle(2L, "29X1-222.22", "A0001");
+        b.setType(VehicleType.XE_MAY);
+        b.setParkingZone("B1");
+        Vehicle c = vehicle(3L, "29X1-333.33", "A0002");
+        c.setType(VehicleType.XE_MAY);
+        when(vehicleRepository.findAll()).thenReturn(List.of(a, b, c));
+
+        var stats = vehicleService.stats();
+
+        assertThat(stats.get("total")).isEqualTo(3L);
+        assertThat(stats.get("cars")).isEqualTo(1L);
+        assertThat(stats.get("motorbikes")).isEqualTo(2L);
+        assertThat(stats.get("withoutCard")).isEqualTo(2L);
+        assertThat(stats.get("withoutSlot")).isEqualTo(2L);
+        assertThat(stats.get("apartmentsWithVehicles")).isEqualTo(2L);
+        assertThat((List<?>) stats.get("byZone")).hasSize(2);
+    }
+
     private static VehicleRequest request(String plate, VehicleType type, String apartment, String note) {
         VehicleRequest request = new VehicleRequest();
         request.setLicensePlate(plate);

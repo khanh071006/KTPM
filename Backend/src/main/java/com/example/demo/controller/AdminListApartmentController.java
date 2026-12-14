@@ -67,8 +67,14 @@ public class AdminListApartmentController {
         apartmentDTO.setFloor(apartment.getFloor());
         apartmentDTO.setStatus(apartment.getStatus());
         apartmentDTO.setType(apartment.getType());
+        apartmentDTO.setOwnerName(apartment.getOwnerName());
+        apartmentDTO.setOwnerPhone(apartment.getOwnerPhone());
 
-        apartmentService.updateApartment(apartmentDTO);
+        try {
+            apartmentService.updateApartment(apartmentDTO);
+        } catch (com.example.demo.exception.ResourceNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
         return ResponseEntity.ok("Apartment updated successfully");
     }
 

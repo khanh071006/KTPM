@@ -33,4 +33,8 @@ public class ApartmentDTO {
     private ApartmentStatus status;
 
     private ApartmentType type;
+
+    private String ownerName;
+
+    private String ownerPhone;
 }

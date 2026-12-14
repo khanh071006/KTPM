@@ -11,5 +11,6 @@ public record UnpaidBillResponse(
         String billingPeriod,
         Double amount,
         LocalDate dueDate,
-        String description) {
+        String description,
+        boolean transferPending) {
 }

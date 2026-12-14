@@ -3,7 +3,6 @@ package com.example.demo.service;
 import com.example.demo.dto.ApartmentDTO;
 import com.example.demo.dto.ResidentDTO;
 import com.example.demo.entity.Apartment;
-import com.example.demo.entity.ApartmentFeeUnit;
 import com.example.demo.entity.Bill;
 import com.example.demo.entity.Resident;
 import com.example.demo.enums.ApartmentStatus;
@@ -27,10 +26,6 @@ public class ApartmentService {
 
     @Autowired
     private ApartmentRepository apartmentRepository;
-    @Autowired
-    private BillService billService;
-    @Autowired
-    private ApartmentFeeUnitService apartmentFeeUnitService;
     @Autowired
     private ResidentRepository residentRepository;
     @Autowired
@@ -79,18 +74,37 @@ public class ApartmentService {
         apartment.setFloor(apartmentDTO.getFloor());
         apartment.setArea(apartmentDTO.getArea());
         apartment.setType(apartmentDTO.getType());
+        // Trước đây bỏ qua trạng thái chọn trên form, căn mới luôn thành "Đang trống"
+        if (apartmentDTO.getStatus() != null) {
+            apartment.setStatus(apartmentDTO.getStatus());
+        }
+        apartment.setOwnerName(trimToNull(apartmentDTO.getOwnerName()));
+        apartment.setOwnerPhone(trimToNull(apartmentDTO.getOwnerPhone()));
 
         apartmentRepository.save(apartment);
     }
 
     public void updateApartment(ApartmentDTO apartmentDTO) {
         Apartment apartment = getApartmentByNumber(apartmentDTO.getApartmentNumber());
+        if (apartment == null) {
+            throw new com.example.demo.exception.ResourceNotFoundException(
+                    "Không tìm thấy căn hộ " + apartmentDTO.getApartmentNumber());
+        }
+        if (apartmentDTO.getType() != null) {
+            apartment.setType(apartmentDTO.getType());
+        }
         apartment.setRoomNumber(apartmentDTO.getRoomNumber());
         apartment.setFloor(apartmentDTO.getFloor());
         apartment.setArea(apartmentDTO.getArea());
         apartment.setStatus(apartmentDTO.getStatus());
+        apartment.setOwnerName(trimToNull(apartmentDTO.getOwnerName()));
+        apartment.setOwnerPhone(trimToNull(apartmentDTO.getOwnerPhone()));
 
         apartmentRepository.save(apartment);
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public void deleteResident(Set<String> apartmentNumbers, Resident resident) {
@@ -138,11 +152,8 @@ public class ApartmentService {
 
             apartmentRepository.save(apartment);
 
-            if (isFirstResident){
-                ApartmentFeeUnit apartmentFeeUnit = apartmentFeeUnitService.getFeeUnit();
-                if (apartment.getStatus() == ApartmentStatus.RENT) {
-                    billService.saveApartmentBill(apartment, "phí thuê căn hộ " + apartment.getApartmentNumber(), apartmentFeeUnit.getApartmentPricePerM2());
-                }
+            if (isFirstResident) {
+                // Nhập cư dân không phải là lập hợp đồng thuê.
                 // Phí dịch vụ / phí quản lý: lấy đơn giá từ cấu hình, gắn khoản thu + kỳ
                 // để lần tạo hóa đơn hàng loạt cùng kỳ không tạo trùng
                 billGenerationService.createMoveInBills(apartment);

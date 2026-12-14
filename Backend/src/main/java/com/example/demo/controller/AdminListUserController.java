@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.security.Roles;
+
 import com.example.demo.dto.ManualUserDTO;
 import com.example.demo.dto.ResidentDTO;
 import com.example.demo.entity.Apartment;
@@ -35,10 +37,108 @@ public class AdminListUserController {
     @Autowired
     private ApartmentService apartmentService;
 
+    @Autowired
+    private com.example.demo.service.NotificationService notificationService;
+
+    @Autowired
+    private com.example.demo.service.ManualNotificationService manualNotificationService;
+
+    /** Gửi thông báo cho các tài khoản đã chọn ở màn Quản lý cư dân (nút "Gửi thông báo"). */
+    @PostMapping("/batch/notify")
+    public ResponseEntity<?> batchNotify(@RequestBody Map<String, Object> request) {
+        Object rawIds = request.get("ids");
+        String message = request.get("message") == null ? null : String.valueOf(request.get("message")).trim();
+        if (!(rawIds instanceof List<?> idList) || idList.isEmpty()) {
+            return ResponseEntity.badRequest().body("Vui lòng chọn ít nhất một tài khoản");
+        }
+        if (message == null || message.isBlank()) {
+            return ResponseEntity.badRequest().body("Vui lòng nhập nội dung thông báo");
+        }
+        List<Long> residentIds = new java.util.ArrayList<>();
+        for (Object o : idList) {
+            User u = userService.findById(Long.valueOf(String.valueOf(o)));
+            if (u != null && u.getResidentId() != null && !residentIds.contains(u.getResidentId())) {
+                residentIds.add(u.getResidentId());
+            }
+        }
+        if (residentIds.isEmpty()) {
+            return ResponseEntity.badRequest().body("Các tài khoản đã chọn chưa gắn hồ sơ cư dân");
+        }
+        for (Long residentId : residentIds) {
+            notificationService.createNotification(residentId, message, null, null);
+        }
+        manualNotificationService.createManualNotification(residentIds, message);
+        return ResponseEntity.ok(Map.of("sent", residentIds.size()));
+    }
+
     private boolean isCurrentUserSuperAdmin() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String currentUsername = authentication.getName();
         return "admin".equals(currentUsername);
+    }
+
+    /** Chỉ quản trị hệ thống được tạo hoặc đổi tài khoản nhân viên; Ban quản lý chỉ quản lý tài khoản cư dân. */
+    private boolean isCurrentUserSystemAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> Roles.ROLE_ADMIN.equals(a.getAuthority()));
+    }
+
+    /** Trả lỗi nếu vai trò không hợp lệ hoặc người đang đăng nhập không được gán vai trò đó; null nếu hợp lệ. */
+    private ResponseEntity<String> checkRoleChange(String requestedRole, User target) {
+        if (requestedRole != null && !Roles.isValid(requestedRole)) {
+            return ResponseEntity.badRequest().body("Vai trò không hợp lệ: " + requestedRole);
+        }
+        if (isCurrentUserSystemAdmin()) {
+            return null;
+        }
+        boolean wantsStaffRole = requestedRole != null && !Roles.USER.equals(requestedRole);
+        boolean targetIsStaff = target != null && Roles.STAFF.contains(target.getRole());
+        if (wantsStaffRole || targetIsStaff) {
+            return ResponseEntity.status(403).body("Chỉ quản trị hệ thống được gán vai trò nhân viên.");
+        }
+        return null;
+    }
+
+    /** Thống kê tài khoản cho trang tổng quan của quản trị hệ thống. */
+    @GetMapping("/stats")
+    public ResponseEntity<Map<String, Object>> getUserStats() {
+        List<User> users = userService.allUsers();
+        Map<String, Long> byRole = new java.util.LinkedHashMap<>();
+        for (String role : Roles.ALL) {
+            byRole.put(role, users.stream().filter(u -> role.equals(u.getRole())).count());
+        }
+        List<Map<String, Object>> roleList = new java.util.ArrayList<>();
+        for (String role : Roles.ALL) {
+            Map<String, Object> r = new HashMap<>();
+            r.put("role", role);
+            r.put("label", Roles.label(role));
+            r.put("count", byRole.get(role));
+            roleList.add(r);
+        }
+        long active = users.stream().filter(User::isActivation).count();
+        Map<String, Object> body = new HashMap<>();
+        body.put("total", users.size());
+        body.put("active", active);
+        body.put("inactive", users.size() - active);
+        body.put("staff", users.stream().filter(u -> Roles.STAFF.contains(u.getRole())).count());
+        body.put("residents", byRole.get(Roles.USER));
+        body.put("byRole", roleList);
+        return ResponseEntity.ok(body);
+    }
+
+    /** Danh sách vai trò để giao diện hiển thị ô chọn. */
+    @GetMapping("/roles")
+    public ResponseEntity<List<Map<String, String>>> getRoles() {
+        boolean sysAdmin = isCurrentUserSystemAdmin();
+        List<Map<String, String>> list = new java.util.ArrayList<>();
+        for (String role : Roles.ALL) {
+            if (!sysAdmin && !Roles.USER.equals(role)) {
+                continue;
+            }
+            list.add(Map.of("value", role, "label", Roles.label(role)));
+        }
+        return ResponseEntity.ok(list);
     }
 
     private User getCurrentUser() {
@@ -61,7 +161,9 @@ public class AdminListUserController {
             item.put("activation", user.isActivation());
 
             boolean canEdit = (isSuperAdmin || !"ADMIN".equals(user.getRole())) &&
-                              !user.getId().equals(currentUser.getId());
+                              !user.getId().equals(currentUser.getId()) &&
+                              (isCurrentUserSystemAdmin() || !Roles.STAFF.contains(user.getRole()));
+            item.put("roleLabel", Roles.label(user.getRole()));
             item.put("canEdit", canEdit);
 
             if (user.getResidentId() != null) {
@@ -101,6 +203,13 @@ public class AdminListUserController {
             return ResponseEntity.badRequest().body(errors);
         }
 
+        if (manualUserDTO.getRole() == null || manualUserDTO.getRole().isBlank()) {
+            manualUserDTO.setRole(Roles.USER);
+        }
+        ResponseEntity<String> roleError = checkRoleChange(manualUserDTO.getRole(), null);
+        if (roleError != null) {
+            return roleError;
+        }
         try {
             userService.addUser(manualUserDTO);
             return ResponseEntity.ok("User added successfully");
@@ -131,6 +240,13 @@ public class AdminListUserController {
     public ResponseEntity<String> editUser(@PathVariable Long id, @Valid @RequestBody ResidentDTO dto) {
         User user = userService.findById(id);
         if (user == null || user.getResidentId() == null) return ResponseEntity.status(404).body("User not found");
+        if (dto.getRole() == null || dto.getRole().isBlank()) {
+            dto.setRole(user.getRole());
+        }
+        ResponseEntity<String> roleError = checkRoleChange(dto.getRole(), user);
+        if (roleError != null) {
+            return roleError;
+        }
         Resident resident = residentService.findById(user.getResidentId());
         try {
             residentService.validateResidentRules(user.getResidentId(), dto);

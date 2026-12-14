@@ -1,4 +1,5 @@
 import React from 'react';
+import { ROLES } from 'variables/roles';
 import { Icon } from '@chakra-ui/react';
 import {
   MdBarChart,
@@ -26,6 +27,8 @@ import {
 
 // Admin, user Imports
 import Profile from 'views/admin/profile';
+import AccountOverview from 'views/admin/accounts';
+import CashierDesk from 'views/admin/cashier';
 import UserProfile from 'views/user/profile';
 import Bill from "views/admin/bill";
 import UserPay from 'views/user/payment';
@@ -46,13 +49,41 @@ import ContributionCampaigns from 'views/admin/contributions';
 import UserTable from 'views/admin/user';
 import ResidentChanges from 'views/admin/residentChanges';
 import UserHomePage from 'views/user/homepage';
+import MyHousehold from 'views/user/household';
+import ResidentFeedback from 'views/user/feedback';
+import FeedbackInbox from 'views/admin/feedback';
 import AdminHomePage from 'views/admin/homepage';
 // Admin routes
 export const adminRoutes = [
   {
+    name: 'Tổng quan tài khoản',
+    layout: '/admin',
+    path: '/accounts-overview',
+    roles: [ROLES.ADMIN],
+    icon: <Icon as={MdPeople} width="20px" height="20px" color="inherit" />,
+    component: <AccountOverview />,
+  },
+  {
+    name: 'Quầy thu ngân',
+    layout: '/admin',
+    path: '/cashier',
+    roles: [ROLES.MANAGER, ROLES.CASHIER],
+    icon: <Icon as={MdPayment} width="20px" height="20px" color="inherit" />,
+    component: <CashierDesk />,
+  },
+  {
+    name: 'Phản ánh cư dân',
+    layout: '/admin',
+    path: '/feedback',
+    roles: [ROLES.MANAGER],
+    icon: <Icon as={MdFeedback} width="20px" height="20px" color="inherit" />,
+    component: <FeedbackInbox />,
+  },
+  {
     name: 'Tổng quan',
     layout: '/admin',
     path: '/data-tables',
+    roles: [ROLES.MANAGER],
     icon: (
       <Icon
         as={MdLocationCity}
@@ -68,6 +99,7 @@ export const adminRoutes = [
     name: 'Hồ sơ cá nhân',
     layout: '/admin',
     path: '/profile',
+    roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.CASHIER, ROLES.PARKING],
     icon: <Icon as={MdPerson} width="20px" height="20px" color="inherit" />,
     component: <Profile />,
   },
@@ -75,6 +107,7 @@ export const adminRoutes = [
     name: 'Quản lý căn hộ',
     layout: '/admin',
     path: '/apartment',
+    roles: [ROLES.MANAGER],
     icon: <Icon as={MdHome} width="20px" height="20px" color="inherit" />,
     component: <AdminApartment />,
   },
@@ -82,6 +115,7 @@ export const adminRoutes = [
     name: 'Quản lý cư dân',
     layout: '/admin',
     path: '/resident',
+    roles: [ROLES.ADMIN, ROLES.MANAGER],
     icon: <Icon as={MdPeople} width="20px" height="20px" color="inherit" />,
     component: <UserTable />,
   },
@@ -89,6 +123,7 @@ export const adminRoutes = [
     name: 'Quản lý khoản thu',
     layout: '/admin',
     path: '/fees',
+    roles: [ROLES.MANAGER],
     icon: <Icon as={MdAttachMoney} width="20px" height="20px" color="inherit" />,
     component: <FeeList />,
   },
@@ -96,6 +131,7 @@ export const adminRoutes = [
     name: 'Thu phí',
     layout: '/admin',
     path: '/payments',
+    roles: [ROLES.MANAGER, ROLES.CASHIER],
     icon: <Icon as={MdPayment} width="20px" height="20px" color="inherit" />,
     component: <RecordPayment />,
   },
@@ -103,6 +139,7 @@ export const adminRoutes = [
     name: 'Đợt đóng góp tự nguyện',
     layout: '/admin',
     path: '/contributions',
+    roles: [ROLES.MANAGER],
     icon: <Icon as={MdVolunteerActivism} width="20px" height="20px" color="inherit" />,
     component: <ContributionCampaigns />,
   },
@@ -110,6 +147,7 @@ export const adminRoutes = [
     name: 'Quản lý phương tiện',
     layout: '/admin',
     path: '/vehicles',
+    roles: [ROLES.MANAGER, ROLES.PARKING],
     icon: <Icon as={MdDirectionsCar} width="20px" height="20px" color="inherit" />,
     component: <VehiclesPage />,
   },
@@ -117,6 +155,7 @@ export const adminRoutes = [
     name: 'Thu hộ điện, nước, internet',
     layout: '/admin',
     path: '/utility-bills',
+    roles: [ROLES.MANAGER],
     icon: <Icon as={MdWaterDrop} width="20px" height="20px" color="inherit" />,
     component: <UtilityBillEntry />,
   },
@@ -124,6 +163,7 @@ export const adminRoutes = [
     name: 'Cấu hình đơn giá',
     layout: '/admin',
     path: '/fee-config',
+    roles: [ROLES.MANAGER],
     icon: <Icon as={MdTune} width="20px" height="20px" color="inherit" />,
     component: <FeeConfig />,
   },
@@ -131,6 +171,7 @@ export const adminRoutes = [
     name: 'Quản lý hóa đơn',
     layout: '/admin',
     path: '/bill',
+    roles: [ROLES.MANAGER],
     icon: <Icon as={MdReceiptLong} width="20px" height="20px" color="inherit" />,
     component: <Bill />,
   },
@@ -138,6 +179,7 @@ export const adminRoutes = [
     name: 'Biến đổi nhân khẩu',
     layout: '/admin',
     path: '/changes',
+    roles: [ROLES.MANAGER],
     icon: <Icon as={MdPeople} width="20px" height="20px" color="inherit" />,
     component: <ResidentChanges />,
   },
@@ -145,6 +187,7 @@ export const adminRoutes = [
     name: 'Hộ chưa nộp',
     layout: '/admin',
     path: '/unpaid-households',
+    roles: [ROLES.MANAGER, ROLES.CASHIER],
     icon: <Icon as={MdNotifications} width="20px" height="20px" color="inherit" />,
     component: <UnpaidHouseholds />,
   },
@@ -162,8 +205,22 @@ export const userRoutes = [
     name: 'Trang chủ',
     layout: '/user',
     path: '/profile',
-    icon: <Icon as={MdPerson} width="20px" height="20px" color="inherit" />,
+    icon: <Icon as={MdHome} width="20px" height="20px" color="inherit" />,
     component: <UserHomePage />,
+  },
+  {
+    name: 'Hộ của tôi',
+    layout: '/user',
+    path: '/household',
+    icon: <Icon as={MdPeople} width="20px" height="20px" color="inherit" />,
+    component: <MyHousehold />,
+  },
+  {
+    name: 'Phản ánh, yêu cầu',
+    layout: '/user',
+    path: '/feedback',
+    icon: <Icon as={MdFeedback} width="20px" height="20px" color="inherit" />,
+    component: <ResidentFeedback />,
   },
   {
     name: 'Thanh toán hóa đơn',

@@ -104,7 +104,7 @@ public class UtilityBillService {
     public UtilityGridResponse grid(String period) {
         String billingPeriod = month(period);
         Map<UtilityType, Fee> fees = fees();
-        Map<String, Map<UtilityType, Bill>> bills = billsByApartment(fees, billingPeriod);
+        Map<String, Map<UtilityType, Bill>> bills = billsByApartment(fees, billingPeriod, false);
 
         Set<String> apartments = new TreeSet<>(bills.keySet());
         apartmentRepository.findByStatusNotOrderByApartmentNumberAsc(ApartmentStatus.VACANT)
@@ -145,7 +145,7 @@ public class UtilityBillService {
         Map<UtilityType, Fee> fees = fees();
         // Kỳ thu và hạn nộp theo cùng quy tắc với các khoản thu khác (3 tháng trước đến 1 tháng sau)
         String billingPeriod = billGenerationService.resolvePeriod(fees.get(UtilityType.ELECTRICITY), period);
-        Map<String, Map<UtilityType, Bill>> existing = billsByApartment(fees, billingPeriod);
+        Map<String, Map<UtilityType, Bill>> existing = billsByApartment(fees, billingPeriod, true);
         Map<String, Apartment> apartments = new HashMap<>();
         Map<String, Integer> seen = new HashMap<>();
 
@@ -184,6 +184,9 @@ public class UtilityBillService {
                             + label(billingPeriod) + " của " + number + " đã nộp, không sửa được"));
                 } else if (Math.round(bill.getAmount()) == amount) {
                     unchanged++;
+                } else if (bill.isTransferPending()) {
+                    errors.add(new RowError(line.row(), number, line.type(),
+                            "Hóa đơn đang chờ xác nhận chuyển khoản, không thể sửa số tiền"));
                 } else {
                     bill.setAmount((double) amount);
                     billRepository.save(bill);
@@ -311,8 +314,10 @@ public class UtilityBillService {
         if (type == CellType.NUMERIC) {
             return BigDecimal.valueOf(cell.getNumericCellValue());
         }
-        String digits = raw.replaceAll("[\\s.,]", "");
-        return digits.matches("-?\\d+") ? new BigDecimal(digits) : null;
+        if (raw.matches("-?[0-9]+")) return new BigDecimal(raw);
+        // Chỉ bỏ dấu phân nhóm khi các nhóm sau đều đủ ba chữ số và dùng cùng dấu.
+        if (!raw.matches("-?[1-9][0-9]{0,2}([., ])[0-9]{3}(?:\\1[0-9]{3})*")) return null;
+        return new BigDecimal(raw.replaceAll("[., ]", ""));
     }
 
     // ===================== Hỗ trợ =====================
@@ -327,11 +332,14 @@ public class UtilityBillService {
         return fees;
     }
 
-    private Map<String, Map<UtilityType, Bill>> billsByApartment(Map<UtilityType, Fee> fees, String billingPeriod) {
+    private Map<String, Map<UtilityType, Bill>> billsByApartment(Map<UtilityType, Fee> fees, String billingPeriod, boolean forUpdate) {
         Map<Long, UtilityType> typeByFeeId = new HashMap<>();
         fees.forEach((type, fee) -> typeByFeeId.put(fee.getId(), type));
         Map<String, Map<UtilityType, Bill>> result = new TreeMap<>();
-        for (Bill bill : billRepository.findByFeeIdInAndBillingPeriod(typeByFeeId.keySet(), billingPeriod)) {
+        List<Bill> bills = forUpdate
+                ? billRepository.findAllByFeeIdInAndBillingPeriodOrderByIdAsc(typeByFeeId.keySet(), billingPeriod)
+                : billRepository.findByFeeIdInAndBillingPeriod(typeByFeeId.keySet(), billingPeriod);
+        for (Bill bill : bills) {
             result.computeIfAbsent(bill.getApartmentNumber(), k -> new EnumMap<>(UtilityType.class))
                     .put(typeByFeeId.get(bill.getFeeId()), bill);
         }
@@ -352,7 +360,7 @@ public class UtilityBillService {
 
     private static UtilityGridResponse.Cell cell(Bill bill) {
         return bill == null ? null
-                : new UtilityGridResponse.Cell(bill.getId(), Math.round(bill.getAmount()), bill.getStatus().name());
+                : new UtilityGridResponse.Cell(bill.getId(), Math.round(bill.getAmount()), bill.isTransferPending() ? "PENDING" : bill.getStatus().name());
     }
 
     private static Bill newBill(Fee fee, UtilityType type, String billingPeriod, Apartment apartment,

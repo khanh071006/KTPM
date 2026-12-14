@@ -84,6 +84,27 @@ public class Bill {
     @Column(name = "invoice_id")
     private Long invoiceId;
 
+    /** Cư dân báo đã chuyển khoản lúc nào (null = chưa báo). Hóa đơn vẫn UNPAID cho tới khi thu ngân xác nhận. */
+    @Column(name = "transfer_reported_at")
+    private LocalDateTime transferReportedAt;
+
+    /** Tên đăng nhập của người báo chuyển khoản. */
+    @Column(name = "transfer_reported_by")
+    private String transferReportedBy;
+
+    /** Ghi chú của cư dân khi báo chuyển khoản (ví dụ mã giao dịch ngân hàng). */
+    @Column(name = "transfer_note", length = 500)
+    private String transferNote;
+
+    /** Lý do thu ngân từ chối lần báo chuyển khoản gần nhất. */
+    @Column(name = "transfer_reject_reason", length = 500)
+    private String transferRejectReason;
+
+    /** Đang chờ thu ngân xác nhận chuyển khoản. */
+    public boolean isTransferPending() {
+        return !isPaid() && transferReportedAt != null;
+    }
+
     public void markAsPaid() {
         this.status = BillStatus.PAID;
     }

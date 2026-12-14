@@ -30,6 +30,7 @@ import {
 } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import api from '../../../services/apiConfig';
+import { formatDate } from 'variables/displayLabels';
 
 const CHANGE_LABELS = {
   MOVE_IN: { label: 'Chuyển đến', color: 'green' },
@@ -177,7 +178,7 @@ export default function ResidentChanges() {
             <FormControl maxW="180px">
               <FormLabel fontSize="sm">Mã căn hộ</FormLabel>
               <Input
-                placeholder="VD: P101"
+                placeholder="VD: A0001"
                 value={filterApartment}
                 onChange={(e) => setFilterApartment(e.target.value)}
               />
@@ -252,8 +253,8 @@ export default function ResidentChanges() {
                         <Td>
                           <Badge colorScheme={info.color}>{info.label}</Badge>
                         </Td>
-                        <Td>{row.startDate}</Td>
-                        <Td>{row.endDate || '—'}</Td>
+                        <Td>{formatDate(row.startDate)}</Td>
+                        <Td>{formatDate(row.endDate)}</Td>
                         <Td>{row.reason || '—'}</Td>
                         <Td>{row.createdBy}</Td>
                       </Tr>
@@ -290,7 +291,7 @@ export default function ResidentChanges() {
             <FormControl mb={3} isRequired>
               <FormLabel>Mã căn hộ</FormLabel>
               <Input
-                placeholder="VD: P101"
+                placeholder="VD: A0001"
                 value={form.apartmentNumber}
                 onChange={(e) => setForm({ ...form, apartmentNumber: e.target.value })}
               />

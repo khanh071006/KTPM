@@ -8,6 +8,7 @@ import { SidebarContext } from 'contexts/SidebarContext';
 import React, { useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import {userRoutes} from 'routes.js';
+import { getCurrentRole, homePathFor, ROLES } from 'variables/roles';
 // Custom Chakra theme
 export default function Dashboard(props) {
   const { ...rest } = props;
@@ -99,6 +100,11 @@ export default function Dashboard(props) {
   const { onOpen } = useDisclosure();
   document.documentElement.dir = 'ltr';
   console.log("User Routes:", userRoutes);
+  // Nhân viên đăng nhập thì về khu quản trị theo vai trò.
+  const currentRole = getCurrentRole();
+  if (currentRole !== ROLES.USER) {
+    return <Navigate to={homePathFor(currentRole)} replace />;
+  }
   return (
     <Box>
       <Box>
@@ -149,7 +155,7 @@ export default function Dashboard(props) {
                   {getRoutes(userRoutes)}
                   <Route
                     path="/"
-                    element={<Navigate to="/user/default" replace />}
+                    element={<Navigate to="/user/profile" replace />}
                   />
                 </Routes>
               </Box>

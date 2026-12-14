@@ -53,7 +53,7 @@ class VehicleControllerTest {
     @Test
     void createReturns201WithVehicle() throws Exception {
         when(vehicleService.create(any(VehicleRequest.class))).thenReturn(new VehicleResponse(1L, "30A-123.45",
-                VehicleType.O_TO, "Ô tô", "A0001", null, LocalDateTime.of(2026, 12, 12, 20, 15)));
+                VehicleType.O_TO, "Ô tô", "A0001", null, LocalDateTime.of(2026, 12, 12, 20, 15), null, null, null, null));
 
         mockMvc.perform(post("/api/admin/vehicles").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"licensePlate\":\"30a-123.45\",\"type\":\"O_TO\",\"apartmentNumber\":\"a0001\"}"))

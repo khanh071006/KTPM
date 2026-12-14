@@ -34,6 +34,9 @@ public interface BillRepository extends JpaRepository<Bill, Long>, JpaSpecificat
     /** Hóa đơn của các khoản thu trong một kỳ (bảng nhập thu hộ, issue #21). */
     List<Bill> findByFeeIdInAndBillingPeriod(Collection<Long> feeIds, String billingPeriod);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<Bill> findAllByFeeIdInAndBillingPeriodOrderByIdAsc(Collection<Long> feeIds, String billingPeriod);
+
     /** Khóa dòng hóa đơn (SELECT ... FOR UPDATE) để hai người ghi nhận nộp cùng lúc phải xếp hàng. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Bill b WHERE b.id = :id")
@@ -52,6 +55,9 @@ public interface BillRepository extends JpaRepository<Bill, Long>, JpaSpecificat
                             @Param("apartmentNumber") String apartmentNumber);
     
     List<Bill> findByStatus(BillStatus status);
+
+    /** Hóa đơn cư dân đã báo chuyển khoản, đang chờ thu ngân xác nhận. */
+    List<Bill> findByStatusAndTransferReportedAtIsNotNullOrderByTransferReportedAtAsc(BillStatus status);
 
     /** Lịch sử hóa đơn của một căn hộ, hạn nộp mới nhất trước. */
     List<Bill> findByApartmentNumberOrderByDueDateDescIdDesc(String apartmentNumber);

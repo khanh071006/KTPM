@@ -51,8 +51,8 @@ public class UserApartmentDetailController {
 					.body(Map.of("message", "Bạn chỉ được xem thông tin căn hộ của mình."));
 		}
 
-		// Lấy danh sách hóa đơn
-		Set<Bill> bills = billService.findByIdIn(apartment.getBillIds());
+		// Lấy theo mã căn: hóa đơn sinh từ khoản thu, phí xe, điện nước không nằm trong apartment.billIds
+		List<Bill> bills = billService.findByApartmentNumber(apartment.getApartmentNumber());
 
 		// Lấy danh sách cư dân
 		Set<Resident> residents = residentService.findByIdIn(apartment.getResidentIds());
@@ -71,8 +71,11 @@ public class UserApartmentDetailController {
 		if (authentication == null) {
 			return false;
 		}
+		// Nhân viên nghiệp vụ (Ban quản lý, thu ngân, nhà xe) xem được mọi căn.
 		boolean isAdmin = authentication.getAuthorities().stream()
-				.anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+				.anyMatch(a -> com.example.demo.security.Roles.ROLE_MANAGER.equals(a.getAuthority())
+						|| com.example.demo.security.Roles.ROLE_CASHIER.equals(a.getAuthority())
+						|| com.example.demo.security.Roles.ROLE_PARKING.equals(a.getAuthority()));
 		if (isAdmin) {
 			return true;
 		}

@@ -223,7 +223,7 @@ export default function RecordPayment() {
           <FormControl isRequired isDisabled={!bills?.length || saving} isInvalid={Boolean(fieldErrors.billId)}>
             <FormLabel>Hóa đơn chưa nộp</FormLabel>
             <Select value={billId} onChange={chooseBill} placeholder="Chọn hóa đơn">
-              {bills?.map((bill) => <option key={bill.billId} value={bill.billId}>{billLabel(bill)}</option>)}
+              {bills?.map((bill) => <option key={bill.billId} value={bill.billId} disabled={bill.transferPending}>{billLabel(bill)}{bill.transferPending ? " · Chờ xác nhận chuyển khoản" : ""}</option>)}
             </Select>
             <FormErrorMessage>{fieldErrors.billId}</FormErrorMessage>
           </FormControl>

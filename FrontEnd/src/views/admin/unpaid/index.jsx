@@ -32,6 +32,13 @@ import {
 import { useEffect, useState } from 'react';
 import api from '../../../services/apiConfig';
 import { listFees } from '../../../services/feesApi';
+import { formatDate } from 'variables/displayLabels';
+import { getCurrentRole, ROLES } from 'variables/roles';
+
+// Gửi thông báo nhắc nộp là việc của Ban quản lý; thu ngân chỉ xem danh sách.
+function canSendReminder() {
+  return getCurrentRole() === ROLES.MANAGER;
+}
 
 function formatMoney(value) {
   return `${Number(value || 0).toLocaleString('vi-VN')} đ`;
@@ -181,6 +188,7 @@ export default function UnpaidHouseholds() {
               <b>{formatMoney(totalDebt)}</b>
             </Text>
           </Box>
+          {canSendReminder() && (
           <Button
             colorScheme="orange"
             onClick={openBatchNoti}
@@ -188,6 +196,7 @@ export default function UnpaidHouseholds() {
           >
             Gửi thông báo nhắc nộp tất cả
           </Button>
+          )}
         </Flex>
 
         <Box as="form" onSubmit={handleFilterSubmit} mb={5}>
@@ -248,13 +257,13 @@ export default function UnpaidHouseholds() {
                   <Th>Kỳ thu</Th>
                   <Th>Hạn nộp</Th>
                   <Th isNumeric>Số tiền còn nợ</Th>
-                  <Th>Thao tác</Th>
+                  {canSendReminder() && <Th>Thao tác</Th>}
                 </Tr>
               </Thead>
               <Tbody>
                 {rows.length === 0 ? (
                   <Tr>
-                    <Td colSpan={8} textAlign="center" py={6} color="gray.500">
+                    <Td colSpan={canSendReminder() ? 8 : 7} textAlign="center" py={6} color="gray.500">
                       Không có hộ nào chưa nộp theo bộ lọc hiện tại.
                     </Td>
                   </Tr>
@@ -268,10 +277,11 @@ export default function UnpaidHouseholds() {
                       <Td>
                         <Badge colorScheme="purple">{row.billingPeriod || '—'}</Badge>
                       </Td>
-                      <Td>{row.dueDate || '—'}</Td>
+                      <Td>{formatDate(row.dueDate)}</Td>
                       <Td isNumeric fontWeight="semibold" color="red.600">
                         {formatMoney(row.debtAmount)}
                       </Td>
+                      {canSendReminder() && (
                       <Td>
                         <Button
                           size="xs"
@@ -281,6 +291,7 @@ export default function UnpaidHouseholds() {
                           Nhắc nộp
                         </Button>
                       </Td>
+                      )}
                     </Tr>
                   ))
                 )}

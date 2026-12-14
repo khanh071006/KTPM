@@ -109,6 +109,8 @@ public class ParkingBillService {
                 .stream().collect(Collectors.groupingBy(Vehicle::getApartmentNumber, TreeMap::new, Collectors.toList()));
         Set<String> alreadyBilled = billRepository.findApartmentNumbersByFeeIdAndBillingPeriod(fee.getId(), billingPeriod);
 
+        Set<String> laterArrivals = apartmentRepository.movedInAfter(YearMonth.parse(billingPeriod).atEndOfMonth());
+        int skipped = 0;
         int created = 0;
         long total = 0;
         int vacant = 0;
@@ -117,6 +119,10 @@ public class ParkingBillService {
             Apartment apartment = apartmentRepository.findByApartmentNumber(entry.getKey());
             if (apartment == null || apartment.getStatus() == ApartmentStatus.VACANT) {
                 vacant++; // hộ đã chuyển đi nhưng chưa xóa xe: không thu
+                continue;
+            }
+            if (laterArrivals.contains(entry.getKey())) {
+                skipped++;
                 continue;
             }
             if (alreadyBilled.contains(apartment.getApartmentNumber())) {
@@ -132,7 +138,8 @@ public class ParkingBillService {
         }
 
         return new BillGenerationResponse(fee.getId(), fee.getName(), billingPeriod, dueDate, created, total,
-                existing, List.of(), summary(created, existing.size(), vacant, byApartment.isEmpty()));
+                existing, List.of(), summary(created, existing.size(), vacant, byApartment.isEmpty())
+                        + (skipped == 0 ? "" : ". Bỏ qua " + skipped + " hộ chuyển đến sau kỳ thu"));
     }
 
     private Fee getParkingFee() {
