@@ -160,6 +160,38 @@ public class BillAPIController {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Đổi trạng thái nhiều hóa đơn cùng lúc (nút trên màn Quản lý hóa đơn). Chỉ áp dụng cho hóa đơn tạo tay:
+     * hóa đơn thuộc khoản thu phải nộp qua màn Thu phí để có phiếu thu, thống kê mới khớp.
+     */
+    @PostMapping("/batch-update-status")
+    public ResponseEntity<Map<String, Object>> batchUpdateStatus(@RequestBody Map<String, Object> request, Principal principal) {
+        Object rawIds = request.get("ids");
+        String status = request.get("status") == null ? null : String.valueOf(request.get("status"));
+        if (!(rawIds instanceof List<?> idList) || idList.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng chọn ít nhất một hóa đơn"));
+        }
+        if (!"PAID".equals(status)) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Chỉ hỗ trợ đánh dấu Đã nộp. Muốn hủy nộp, hãy hủy phiếu thu ở màn Thu phí"));
+        }
+        int updated = 0;
+        List<String> errors = new ArrayList<>();
+        for (Object o : idList) {
+            Long id = Long.valueOf(String.valueOf(o));
+            try {
+                billService.confirmPayment(id, principal == null ? "unknown" : principal.getName(), true);
+                updated++;
+            } catch (RuntimeException e) {
+                errors.add("HĐ " + id + ": " + e.getMessage());
+            }
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("updated", updated);
+        body.put("errors", errors);
+        return ResponseEntity.ok(body);
+    }
+
     @PostMapping("/{id}/mark-paid")
     public Map<String, String> markBillAsPaid(@PathVariable Long id, Principal principal) {
         billService.confirmPayment(id, principal.getName(), true);

@@ -41,7 +41,7 @@ export function homePathFor(role) {
     case ROLES.MANAGER:
       return '/admin/data-tables';
     case ROLES.CASHIER:
-      return '/admin/payments';
+      return '/admin/cashier';
     case ROLES.PARKING:
       return '/admin/vehicles';
     case ROLES.USER:

@@ -37,6 +37,40 @@ public class AdminListUserController {
     @Autowired
     private ApartmentService apartmentService;
 
+    @Autowired
+    private com.example.demo.service.NotificationService notificationService;
+
+    @Autowired
+    private com.example.demo.service.ManualNotificationService manualNotificationService;
+
+    /** Gửi thông báo cho các tài khoản đã chọn ở màn Quản lý cư dân (nút "Gửi thông báo"). */
+    @PostMapping("/batch/notify")
+    public ResponseEntity<?> batchNotify(@RequestBody Map<String, Object> request) {
+        Object rawIds = request.get("ids");
+        String message = request.get("message") == null ? null : String.valueOf(request.get("message")).trim();
+        if (!(rawIds instanceof List<?> idList) || idList.isEmpty()) {
+            return ResponseEntity.badRequest().body("Vui lòng chọn ít nhất một tài khoản");
+        }
+        if (message == null || message.isBlank()) {
+            return ResponseEntity.badRequest().body("Vui lòng nhập nội dung thông báo");
+        }
+        List<Long> residentIds = new java.util.ArrayList<>();
+        for (Object o : idList) {
+            User u = userService.findById(Long.valueOf(String.valueOf(o)));
+            if (u != null && u.getResidentId() != null && !residentIds.contains(u.getResidentId())) {
+                residentIds.add(u.getResidentId());
+            }
+        }
+        if (residentIds.isEmpty()) {
+            return ResponseEntity.badRequest().body("Các tài khoản đã chọn chưa gắn hồ sơ cư dân");
+        }
+        for (Long residentId : residentIds) {
+            notificationService.createNotification(residentId, message, null, null);
+        }
+        manualNotificationService.createManualNotification(residentIds, message);
+        return ResponseEntity.ok(Map.of("sent", residentIds.size()));
+    }
+
     private boolean isCurrentUserSuperAdmin() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String currentUsername = authentication.getName();

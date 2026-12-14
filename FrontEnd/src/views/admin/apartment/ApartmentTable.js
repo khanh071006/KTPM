@@ -261,7 +261,7 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
         throw new Error('Authentication failed: No token found!');
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/export/apartments`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/export/apartments`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -331,7 +331,8 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
       const rawData = await response.text();
       console.log('Raw response:', rawData);
 
-      if (rawData === expectedResponse) {
+      // Trước đây so chuỗi phản hồi với expectedResponse nhưng backend trả câu khác, nên thêm/sửa xong không đóng form
+      if (response.ok) {
         toast({
           title: successTitle,
           status: 'success',
@@ -343,9 +344,6 @@ export default function ColumnTable({ tableData, columnsConfig, refreshData }) {
           const updatedApartment = {
             id: idEdit,
             ...formData,
-            billIds: [],
-            residentIds: [],
-            parkingRentals: []
           };
           setData((prevData) =>
             prevData.map((item) =>

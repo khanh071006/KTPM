@@ -85,6 +85,13 @@ public class ApartmentService {
 
     public void updateApartment(ApartmentDTO apartmentDTO) {
         Apartment apartment = getApartmentByNumber(apartmentDTO.getApartmentNumber());
+        if (apartment == null) {
+            throw new com.example.demo.exception.ResourceNotFoundException(
+                    "Không tìm thấy căn hộ " + apartmentDTO.getApartmentNumber());
+        }
+        if (apartmentDTO.getType() != null) {
+            apartment.setType(apartmentDTO.getType());
+        }
         apartment.setRoomNumber(apartmentDTO.getRoomNumber());
         apartment.setFloor(apartmentDTO.getFloor());
         apartment.setArea(apartmentDTO.getArea());

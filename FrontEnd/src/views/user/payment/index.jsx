@@ -57,7 +57,9 @@ export default function Settings() {
       );
 
       const apartmentDetails = response.data || {};
-      const bills = apartmentDetails.bills || [];
+      // Hóa đơn đã báo chuyển khoản mà chưa được xác nhận hiển thị là "Chờ xác nhận"
+      const bills = (apartmentDetails.bills || []).map((b) =>
+        b.status === 'UNPAID' && b.transferReportedAt ? { ...b, status: 'PENDING' } : b);
       setTableBillData(bills);
       setError("");
     } catch (error) {

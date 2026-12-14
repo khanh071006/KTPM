@@ -69,7 +69,7 @@ public class AdminBillController {
     }
     
     @PostMapping("/{id}/confirm-payment")
-    @PreAuthorize("hasRole('ADMIN')")
+    // Quyền: Ban quản lý và thu ngân (HomeSecurity)
     public ResponseEntity<?> confirmPayment(@PathVariable Long id) {
         try {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

@@ -53,6 +53,9 @@ public interface BillRepository extends JpaRepository<Bill, Long>, JpaSpecificat
     
     List<Bill> findByStatus(BillStatus status);
 
+    /** Hóa đơn cư dân đã báo chuyển khoản, đang chờ thu ngân xác nhận. */
+    List<Bill> findByStatusAndTransferReportedAtIsNotNullOrderByTransferReportedAtAsc(BillStatus status);
+
     /** Lịch sử hóa đơn của một căn hộ, hạn nộp mới nhất trước. */
     List<Bill> findByApartmentNumberOrderByDueDateDescIdDesc(String apartmentNumber);
 

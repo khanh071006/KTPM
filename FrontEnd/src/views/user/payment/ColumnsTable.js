@@ -66,50 +66,8 @@ import {
       type: 'Payment',
     });
   
-    const handleSubmit = async (formData) => {
-      setError([]);
-      try {
-        const token = localStorage.getItem('token');
-        if (!token) {
-          throw new Error('Authentication failed: No token found!');
-        }
-  
-        const response = await axios.post(
-          `${API_BASE_URL}/api/payments/process`,
-          formData,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-          },
-        );
-  
-        if (response.status === 200) {
-          toast({
-            title: 'Đã gửi yêu cầu thanh toán',
-            description: 'Hệ thống đã nhận yêu cầu thanh toán của bạn.',
-            status: 'success',
-            duration: 2000,
-            isClosable: true,
-          });
-          refreshData();
-          onClose();
-        }
-      } catch (err) {
-        console.error('Submit Error:', err);
-        const errorMessage = err.response?.data?.message || 'Không thể xử lý yêu cầu. Vui lòng thử lại.';
-        setError([errorMessage]);
-        toast({
-          title: 'Thanh toán thất bại',
-          description: errorMessage,
-          status: 'error',
-          duration: 2000,
-          isClosable: true,
-        });
-      }
-    };
-  
+    // Thanh toán: xem PaymentModal (mã VietQR + báo đã chuyển khoản)
+
     React.useEffect(() => {
       if (Array.isArray(tableData)) {
         console.log('tableData:', tableData); // Debug: Inspect tableData
@@ -153,7 +111,7 @@ import {
               let statusText, icon, iconColor;
               switch (value) {
                 case 'PENDING':
-                  statusText = 'Đang chờ xử lý';
+                  statusText = 'Chờ xác nhận';
                   icon = MdHourglassEmpty;
                   iconColor = 'yellow.500';
                   break;
@@ -255,6 +213,7 @@ import {
         cell: (info) => {
           const row = info.row.original;
           const isDisabled = row.status === 'PAID';
+          const isPending = row.status === 'PENDING';
           return (
             <Button
               colorScheme="green"
@@ -270,7 +229,7 @@ import {
                 onOpen();
               }}
             >
-              Thanh toán
+              {isPending ? 'Xem' : 'Thanh toán'}
             </Button>
           );
         },
@@ -412,6 +371,7 @@ import {
             isOpen={isOpen}
             onClose={onClose}
             id={selectedBillId}
+            onReported={refreshData}
             />
   
         <Modal isOpen={contentDisclosure.isOpen} onClose={contentDisclosure.onClose} size="2xl">

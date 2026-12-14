@@ -308,7 +308,7 @@ const exportToExcel = async (toast) => {
           return;
       }
 
-      const response = await axios.get(`${API_BASE_URL}/api/export/users`, {
+      const response = await axios.get(`${API_BASE_URL}/api/admin/users/export`, {
           headers: {
               Authorization: `Bearer ${token}`,
           },
