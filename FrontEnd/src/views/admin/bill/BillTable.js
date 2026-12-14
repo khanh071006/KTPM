@@ -1,4 +1,4 @@
-import { displayLabel } from "variables/displayLabels";
+import { displayLabel, formatDate, formatMoney } from "variables/displayLabels";
 import { matchesSearch } from "variables/search";
 import {
     Flex,
@@ -181,7 +181,13 @@ import {
   
             return (
               <Text color={textColor} fontSize="sm" fontWeight="700">
-                {['billType', 'status'].includes(accessor) ? displayLabel(cellValue) : cellValue}
+                {['billType', 'status'].includes(accessor)
+                  ? displayLabel(cellValue)
+                  : accessor === 'amount'
+                  ? formatMoney(cellValue)
+                  : ['dueDate', 'createdAt'].includes(accessor)
+                  ? formatDate(cellValue)
+                  : cellValue}
               </Text>
             );
           },
@@ -636,7 +642,7 @@ import {
         flexDirection="column"
         w="100%"
         px="0px"
-        overflowX={{ sm: 'scroll', lg: 'hidden' }}
+        overflowX="auto"
       >
         <Flex px="25px" mb="8px" justifyContent="space-between" align="center">
           <Flex align="center">

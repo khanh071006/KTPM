@@ -32,6 +32,7 @@ import {
 import { useEffect, useState } from 'react';
 import api from '../../../services/apiConfig';
 import { listFees } from '../../../services/feesApi';
+import { formatDate } from 'variables/displayLabels';
 
 function formatMoney(value) {
   return `${Number(value || 0).toLocaleString('vi-VN')} đ`;
@@ -268,7 +269,7 @@ export default function UnpaidHouseholds() {
                       <Td>
                         <Badge colorScheme="purple">{row.billingPeriod || '—'}</Badge>
                       </Td>
-                      <Td>{row.dueDate || '—'}</Td>
+                      <Td>{formatDate(row.dueDate)}</Td>
                       <Td isNumeric fontWeight="semibold" color="red.600">
                         {formatMoney(row.debtAmount)}
                       </Td>

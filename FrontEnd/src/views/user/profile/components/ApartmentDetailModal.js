@@ -16,6 +16,7 @@ import {
     useColorModeValue,
   } from '@chakra-ui/react';
   import { useState, useEffect } from 'react';
+  import { displayLabel } from 'variables/displayLabels';
   
   const AppartmentModal = ({ isOpen, onClose, userData}) => {
     console.log("log : ", userData)
@@ -26,7 +27,7 @@ import {
        roomNumber: '', 
        floor: '' , 
        area: '', 
-       dateCreated: '',
+       type: '',
     });
     useEffect(() => {
       console.log("userData in useEffect:", userData); // Kiểm tra dữ liệu truyền vào
@@ -161,19 +162,17 @@ import {
                     color={textColor}
                     mb="8px"
                   >
-                    Ngày tạo<Text color={brandStars}>*</Text>
+                    Loại căn hộ
                   </FormLabel>
                   <Input
-                    name="dateCreated"
-                    isRequired={true}
+                    name="type"
                     variant="auth"
                     fontSize="sm"
                     ms={{ base: '0px', md: '0px' }}
                     mb="24px"
                     fontWeight="500"
                     size="lg"
-                    value={formData.area}
-                    onChange={handleChange}
+                    value={displayLabel(formData?.type)}
                     isReadOnly={true}
                   />
 

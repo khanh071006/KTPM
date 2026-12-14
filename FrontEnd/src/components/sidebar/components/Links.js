@@ -18,9 +18,10 @@ export function SidebarLinks(props) {
 
   const { routes } = props;
 
-  // verifies if routeName is the one active (in browser input)
+  // Mục đang mở: so khớp cả đoạn đường dẫn, để "/profile" không sáng cùng "/profile-user"
   const activeRoute = (routeName) => {
-    return location.pathname.includes(routeName);
+    const path = location.pathname.toLowerCase();
+    return path.endsWith(routeName) || path.includes(routeName + "/");
   };
 
   // this function creates the links from the secondary accordions (for example auth -> sign-in -> default)
